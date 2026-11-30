@@ -161,7 +161,9 @@ test('destroy leaves no running timer', () => {
 
 test('a dragged piece lands where it was dropped, and can be dragged away', () => {
   expect(dropPiece([1, 2], 5, 1)).toEqual([1, 5, 2]);
-  expect(dropPiece([1, 2, 3], 1, 2)).toEqual([2, 3, 1]);
+  expect(dropPiece([1, 2, 3], 1, 2)).toEqual([2, 1, 3]);
+  expect(dropPiece([1, 2, 3], 1, 3)).toEqual([2, 3, 1]);
+  expect(dropPiece([1, 2, 3], 3, 0)).toEqual([3, 1, 2]);
   expect(dropPiece([1, 2], 5, undefined)).toEqual([1, 2, 5]);
   expect(removePiece([1, 2], 1)).toEqual([2]);
 });

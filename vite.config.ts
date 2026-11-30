@@ -2,6 +2,8 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   base: './',
+  // Polling works even when the machine has no file-watch slots left.
+  server: { watch: { usePolling: true, interval: 500 } },
   test: {
     globals: true,
     environment: 'happy-dom',

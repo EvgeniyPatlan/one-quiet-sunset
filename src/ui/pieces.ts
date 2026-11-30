@@ -7,11 +7,10 @@ const DRAG_THRESHOLD = 8;
 
 export const removePiece = (order: Order, id: number): Order => order.filter((x) => x !== id);
 
-/** Places a piece before `slot`, or last when there is no slot. */
-export function dropPiece(order: Order, id: number, slot: number | undefined): Order {
-  const rest = removePiece(order, id);
-  const at = slot ?? rest.length;
-  return [...rest.slice(0, at), id, ...rest.slice(at)];
+/** Moves a piece into the gap before position `gap` of the current order, or last without one. */
+export function dropPiece(order: Order, id: number, gap: number | undefined): Order {
+  const at = gap ?? order.length;
+  return [...removePiece(order.slice(0, at), id), id, ...removePiece(order.slice(at), id)];
 }
 
 interface PiecesProps {
@@ -20,11 +19,14 @@ interface PiecesProps {
   readonly onChange: (order: Order) => void;
 }
 
-function dropTarget(e: PointerEvent): { zone?: string; slot?: number } {
+function dropTarget(e: PointerEvent): { zone?: string; gap?: number } {
   const under = document.elementFromPoint(e.clientX, e.clientY);
   const zone = under?.closest<HTMLElement>('[data-zone]')?.dataset['zone'];
-  const slot = under?.closest<HTMLElement>('[data-slot]')?.dataset['slot'];
-  return { zone, slot: slot === undefined ? undefined : Number(slot) };
+  const piece = under?.closest<HTMLElement>('[data-slot]');
+  if (!piece) return { zone };
+  const { left, width } = piece.getBoundingClientRect();
+  const after = e.clientX > left + width / 2 ? 1 : 0;
+  return { zone, gap: Number(piece.dataset['slot']) + after };
 }
 
 /** Mouse and pen dragging. Touch players tap, so that swiping still scrolls the page. */
@@ -69,7 +71,7 @@ export function piecesView({ texts, order, onChange }: PiecesProps): HTMLElement
     if (placed) node.dataset['slot'] = String(slot);
     makeDraggable(node, (e) => {
       const target = dropTarget(e);
-      if (target.zone === 'answer') onChange(dropPiece(order, id, target.slot));
+      if (target.zone === 'answer') onChange(dropPiece(order, id, target.gap));
       else if (placed) onChange(removePiece(order, id));
     });
     return node;
