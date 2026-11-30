@@ -1,0 +1,18 @@
+export const UI = {
+  camp: 'MySQL Lake',
+  height: (metres: number): string => `${metres.toLocaleString('en-US')} m`,
+  submit: 'Try the fix',
+  retry: 'Try again',
+  climb: 'Climb on',
+  hay: (left: number): string => `Eat hay (${left} left)`,
+  hintsTitle: 'Old Marmot says',
+  timerOff: 'Timer off',
+  timerOn: 'Timer on',
+  seconds: (n: number): string => `${n} s`,
+  timerStopped: 'No rush',
+  fainted: 'Pixel fainted. The clock starts again. Nothing is lost.',
+  answerLabel: 'Your answer',
+  answerEmpty: 'Pick pieces below. Pick one again to take it back.',
+  bankLabel: 'Pieces',
+  optionsLabel: 'Options',
+} as const;

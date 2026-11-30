@@ -1,0 +1,83 @@
+import { UI } from '../content/ui';
+import { button, el } from './dom';
+
+export type Order = readonly number[];
+
+const DRAG_THRESHOLD = 8;
+
+export const removePiece = (order: Order, id: number): Order => order.filter((x) => x !== id);
+
+/** Places a piece before `slot`, or last when there is no slot. */
+export function dropPiece(order: Order, id: number, slot: number | undefined): Order {
+  const rest = removePiece(order, id);
+  const at = slot ?? rest.length;
+  return [...rest.slice(0, at), id, ...rest.slice(at)];
+}
+
+interface PiecesProps {
+  readonly texts: readonly string[];
+  readonly order: Order;
+  readonly onChange: (order: Order) => void;
+}
+
+function dropTarget(e: PointerEvent): { zone?: string; slot?: number } {
+  const under = document.elementFromPoint(e.clientX, e.clientY);
+  const zone = under?.closest<HTMLElement>('[data-zone]')?.dataset['zone'];
+  const slot = under?.closest<HTMLElement>('[data-slot]')?.dataset['slot'];
+  return { zone, slot: slot === undefined ? undefined : Number(slot) };
+}
+
+/** Mouse and pen dragging. Touch players tap, so that swiping still scrolls the page. */
+function makeDraggable(node: HTMLElement, onDrop: (e: PointerEvent) => void): void {
+  node.addEventListener('pointerdown', (down) => {
+    if (down.pointerType === 'touch' || down.button !== 0) return;
+    let dragging = false;
+    const move = (e: PointerEvent): void => {
+      const [dx, dy] = [e.clientX - down.clientX, e.clientY - down.clientY];
+      dragging ||= Math.hypot(dx, dy) > DRAG_THRESHOLD;
+      if (!dragging) return;
+      node.classList.add('dragging');
+      node.style.transform = `translate(${dx}px, ${dy}px)`;
+    };
+    const stop = (e: PointerEvent): void => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', stop);
+      window.removeEventListener('pointercancel', stop);
+      if (!dragging) return;
+      node.style.transform = '';
+      window.addEventListener('click', swallow, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 0);
+      if (e.type === 'pointerup') onDrop(e);
+      node.classList.remove('dragging');
+    };
+    const swallow = (e: Event): void => e.stopPropagation();
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', stop);
+    window.addEventListener('pointercancel', stop);
+  });
+}
+
+export function piecesView({ texts, order, onChange }: PiecesProps): HTMLElement {
+  const piece = (id: number, slot?: number): HTMLElement => {
+    const placed = slot !== undefined;
+    const node = button({
+      label: texts[id] ?? '',
+      key: `piece-${id}`,
+      className: 'piece',
+      onPress: () => onChange(placed ? removePiece(order, id) : [...order, id]),
+    });
+    if (placed) node.dataset['slot'] = String(slot);
+    makeDraggable(node, (e) => {
+      const target = dropTarget(e);
+      if (target.zone === 'answer') onChange(dropPiece(order, id, target.slot));
+      else if (placed) onChange(removePiece(order, id));
+    });
+    return node;
+  };
+  const bank = texts.map((_, id) => id).filter((id) => !order.includes(id));
+  const answer = order.length > 0 ? order.map((id, slot) => piece(id, slot)) : [UI.answerEmpty];
+  return el('div', { class: 'pieces' }, [
+    el('div', { class: 'answer', 'data-zone': 'answer', role: 'group', 'aria-label': UI.answerLabel }, answer),
+    el('div', { class: 'bank', 'data-zone': 'bank', role: 'group', 'aria-label': UI.bankLabel }, bank.map((id) => piece(id))),
+  ]);
+}

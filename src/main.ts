@@ -1,0 +1,12 @@
+import '@fontsource/baloo-2/latin-500.css';
+import '@fontsource/baloo-2/latin-700.css';
+import '@fontsource/baloo-2/latin-800.css';
+import '@fontsource/jetbrains-mono/latin-500.css';
+import './style.css';
+import { MYSQL_LEVELS } from './content/mysql';
+import { drawCamp } from './game/draw';
+import { mountApp } from './ui/app';
+
+const root = document.getElementById('app');
+if (!root) throw new Error('Missing #app element');
+mountApp(root, { levels: drawCamp(MYSQL_LEVELS, Math.random), rng: Math.random });
