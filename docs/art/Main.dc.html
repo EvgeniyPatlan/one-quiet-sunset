@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paper mountain level screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+body{margin:0}
+a{color:#1d4f73}a:hover{color:#0f2f47}
+</style>
+</helmet>
+<div style="position: relative; width: 1200px; height: 750px; overflow: hidden; background: #bfe0ea; font-family: 'Baloo 2', sans-serif; color: #14354a">
+<svg role="img" aria-label="A small white goat on a paper-cut ledge above a lake" width="1200" height="750" viewBox="0 0 1200 750" style="position: absolute; left: 0; top: 0">
+<circle cx="520" cy="150" r="62" fill="#ffd27a"></circle>
+<path d="M0 430 L130 270 L220 350 L350 190 L470 330 L580 240 L760 450 L760 750 L0 750Z" fill="#93c4d6"></path>
+<path d="M350 190 L398 246 L366 238 L344 262 L318 230Z" fill="#f7fbfc"></path>
+<path d="M0 520 L110 430 L260 500 L420 390 L560 470 L760 420 L760 750 L0 750Z" fill="#5c9fb8"></path>
+<path d="M230 600 Q440 560 760 598 L760 750 L230 750Z" fill="#2f7fa6"></path>
+<path d="M330 628 H470 M520 650 H660 M400 690 H500" stroke="#8cc9e0" stroke-width="5" stroke-linecap="round"></path>
+<path d="M0 470 L150 462 L300 476 L352 506 L322 548 L338 610 L280 664 L296 750 L0 750Z" fill="#1d4f73"></path>
+<path d="M0 470 L150 462 L300 476 L352 506 L300 516 L150 500 L0 508Z" fill="#6fa95c"></path>
+<path d="M0 226 L70 218 L118 238 L84 262 L0 268Z" fill="#1d4f73"></path>
+<path d="M0 226 L70 218 L118 238 L60 244 L0 246Z" fill="#6fa95c"></path>
+<g transform="translate(116 324)">
+<rect x="52" y="108" width="15" height="48" rx="6" fill="#cfdbe2"></rect>
+<rect x="104" y="108" width="15" height="48" rx="6" fill="#cfdbe2"></rect>
+<path d="M36 82 Q10 66 18 48 Q38 54 48 76Z" fill="#ffffff"></path>
+<rect x="30" y="64" width="106" height="62" rx="31" fill="#ffffff"></rect>
+<rect x="36" y="110" width="16" height="50" rx="6" fill="#ffffff"></rect>
+<rect x="116" y="104" width="16" height="56" rx="6" fill="#ffffff"></rect>
+<rect x="36" y="150" width="16" height="11" rx="4" fill="#14354a"></rect>
+<rect x="116" y="150" width="16" height="11" rx="4" fill="#14354a"></rect>
+<path d="M102 94 L118 34 L156 46 L138 108Z" fill="#ffffff"></path>
+<path d="M130 22 Q120 -4 94 -6 Q112 6 118 28Z" fill="#c99a5b"></path>
+<path d="M118 24 Q138 8 158 24 L186 42 Q194 56 178 61 L144 64 Q114 58 118 24Z" fill="#ffffff"></path>
+<path d="M122 32 Q98 28 88 44 Q108 54 126 44Z" fill="#f3b9ad"></path>
+<path d="M166 61 Q166 80 154 88 Q149 74 150 62Z" fill="#e6eef2"></path>
+<circle cx="152" cy="36" r="4.5" fill="#14354a"></circle>
+<circle cx="181" cy="49" r="2.5" fill="#14354a"></circle>
+<path d="M110 68 L147 78 L144 88 L107 78Z" fill="#e8663d"></path>
+<rect x="128" y="82" width="22" height="16" rx="4" fill="#14354a"></rect>
+<rect x="132" y="86" width="14" height="5" fill="#ffd27a"></rect>
+</g>
+<g transform="translate(520 560)">
+<ellipse cx="60" cy="62" rx="62" ry="26" fill="#7b4f3a"></ellipse>
+<circle cx="56" cy="30" r="28" fill="#8d5f47"></circle>
+<ellipse cx="56" cy="40" rx="17" ry="12" fill="#e9cfae"></ellipse>
+<circle cx="46" cy="25" r="4" fill="#14354a"></circle>
+<circle cx="67" cy="25" r="4" fill="#14354a"></circle>
+<ellipse cx="56" cy="35" rx="6" ry="4" fill="#14354a"></ellipse>
+</g>
+</svg>
+<div style="position: absolute; left: 32px; top: 28px; display: flex; gap: 12px">
+<div style="background: #14354a; color: #ffffff; border-radius: 12px; padding: 6px 16px; font-size: 20px; font-weight: 700">MySQL Lake</div>
+<div style="background: #ffffff; border-radius: 12px; padding: 6px 16px; font-size: 20px; font-weight: 700">860 m</div>
+</div>
+<div style="position: absolute; left: 700px; top: 40px; width: 460px; height: 670px; box-sizing: border-box; padding: 30px; background: #ffffff; border-radius: 24px; display: flex; flex-direction: column; gap: 16px">
+<h1 style="margin: 0; font-size: 32px; line-height: 36px; font-weight: 800">The Index Nobody Used</h1>
+<p style="margin: 0; font-size: 18px; line-height: 25px">This query takes nine minutes. Rebuild the condition so MySQL can use the index on created_at.</p>
+<pre style="margin: 0; padding: 14px; background: #e6f1f5; border-radius: 12px; font: 500 14px/22px 'JetBrains Mono', monospace">SELECT * FROM orders
+WHERE DATE(created_at) = '2026-11-30'</pre>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 2px dashed #5c8ca3; border-radius: 12px; font: 500 14px/22px 'JetBrains Mono', monospace">
+<div>WHERE created_at &gt;= '2026-11-30'</div>
+<div style="color: #4a6b7d">drop the next piece here</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<button style="min-height: 46px; border: 0; border-radius: 12px; padding: 0 14px; background: #1d4f73; color: #ffffff; font: 500 14px 'JetBrains Mono', monospace">AND</button>
+<button style="min-height: 46px; border: 0; border-radius: 12px; padding: 0 14px; background: #1d4f73; color: #ffffff; font: 500 14px 'JetBrains Mono', monospace">OR</button>
+<button style="min-height: 46px; border: 0; border-radius: 12px; padding: 0 14px; background: #1d4f73; color: #ffffff; font: 500 14px 'JetBrains Mono', monospace">YEAR(created_at) = 2026</button>
+<button style="min-height: 46px; border: 0; border-radius: 12px; padding: 0 14px; background: #1d4f73; color: #ffffff; font: 500 14px 'JetBrains Mono', monospace">created_at &lt; '2026-12-01'</button>
+</div>
+<div style="margin-top: auto; display: flex; justify-content: space-between; gap: 12px">
+<button style="min-height: 52px; border: 2px solid #14354a; border-radius: 14px; padding: 0 20px; background: #ffd27a; color: #14354a; font: 700 18px 'Baloo 2', sans-serif">Eat hay (3 left)</button>
+<button style="min-height: 52px; border: 0; border-radius: 14px; padding: 0 32px; background: #14354a; color: #ffffff; font: 700 18px 'Baloo 2', sans-serif">Try the fix</button>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":750}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

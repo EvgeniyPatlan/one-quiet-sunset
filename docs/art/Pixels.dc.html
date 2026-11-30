@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pixel terminal level screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&display=swap">
+<style>
+body{margin:0}
+a{color:#ffb454}a:hover{color:#ffd9a0}
+</style>
+</helmet>
+<div style="position: relative; width: 1200px; height: 750px; overflow: hidden; background: #27304f; font-family: 'VT323', monospace; color: #f4f1e6">
+<svg role="img" aria-label="A small white pixel-art goat on a blocky ledge above a lake" width="1200" height="430" viewBox="0 0 120 43" shape-rendering="crispEdges" style="position: absolute; left: 0; top: 0">
+<path d="M0 0H120V43H0Z" fill="#6f8fc0"></path>
+<path d="M0 12H120V24H0Z" fill="#8fadd2"></path>
+<path d="M0 24H120V43H0Z" fill="#b5cbe2"></path>
+<path d="M96 4H102V5H103V11H102V12H96V11H95V5H96Z" fill="#ffd866"></path>
+<path d="M8 6H20V7H24V9H6V7H8Z M66 8H76V9H80V11H64V9H66Z" fill="#e8f0f7"></path>
+<path d="M30 43V30H34V26H38V22H42V18H46V14H48V10H52V14H55V18H59V22H63V26H67V30H71V34H75V43Z" fill="#586f9f"></path>
+<path d="M46 14H48V10H52V14H55V18H53V16H51V18H48V16H46Z" fill="#f4f7fa"></path>
+<path d="M66 43V34H72V30H78V26H84V22H90V26H95V30H101V34H108V30H114V26H120V43Z" fill="#46598a"></path>
+<path d="M44 38H120V43H44Z" fill="#2f6f9e"></path>
+<path d="M60 39H66V40H60Z M82 40H90V41H82Z M100 39H104V40H100Z" fill="#8cc4df"></path>
+<path d="M0 30H46V33H50V36H46V40H48V43H0Z" fill="#3a3350"></path>
+<path d="M0 30H46V31H50V33H46V32H38V33H30V32H20V33H10V32H0Z" fill="#6fae5a"></path>
+<path d="M4 36H8V37H4Z M22 38H27V39H22Z M36 36H40V37H36Z" fill="#544a70"></path>
+<g transform="translate(16 15)">
+<path d="M9 0H11V1H12V3H10V1H9Z" fill="#c99a5b"></path>
+<path d="M10 2H15V3H16V4H17V5H16V6H14V8H14V12H12V15H10V12H5V15H3V12H2V8H1V6H2V7H10Z" fill="#ffffff"></path>
+<path d="M8 3H10V4H8Z" fill="#f0b0a4"></path>
+<path d="M6 12H7V14H6Z M13 11H14V14H13Z" fill="#c3cede"></path>
+<path d="M3 14H5V15H3Z M10 14H12V15H10Z" fill="#27304f"></path>
+<path d="M13 3H14V4H13Z M16 4H17V5H16Z" fill="#27304f"></path>
+<path d="M14 6H15V8H14Z" fill="#d5deea"></path>
+<path d="M10 6H14V7H10Z" fill="#f2703f"></path>
+<path d="M12 7H14V9H12Z" fill="#27304f"></path>
+<path d="M12 7H13V8H12Z" fill="#ff4d4d"></path>
+</g>
+<g transform="translate(84 32)">
+<path d="M2 0H8V1H9V5H10V8H0V5H1V1H2Z" fill="#8a5c44"></path>
+<path d="M3 3H7V6H3Z" fill="#e7cba8"></path>
+<path d="M3 2H4V3H3Z M6 2H7V3H6Z M4 4H6V5H4Z" fill="#27304f"></path>
+</g>
+</svg>
+<div style="position: absolute; left: 30px; top: 26px; display: flex; gap: 10px; font: 700 18px 'Silkscreen', monospace">
+<div style="background: #27304f; padding: 8px 14px">MYSQL LAKE</div>
+<div style="background: #27304f; padding: 8px 14px">860 M</div>
+</div>
+<div style="position: absolute; left: 0; top: 430px; width: 1200px; height: 320px; box-sizing: border-box; padding: 24px 30px; background: #171c30; border-top: 8px solid #f4f1e6; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<h1 style="margin: 0; font: 700 22px 'Silkscreen', monospace; color: #ffd866">THE INDEX NOBODY USED</h1>
+<p style="margin: 0; font-size: 24px; line-height: 26px">Nine minutes and counting. Rebuild the condition so MySQL can use the index on created_at.</p>
+<pre style="margin: 0; font: 24px/27px 'VT323', monospace; color: #9fe0b0">goat@lake:~$ SELECT * FROM orders
+ WHERE DATE(created_at) = '2026-11-30';</pre>
+<div style="margin-top: auto; font-size: 24px; line-height: 28px; color: #b8c6e8">&gt; WHERE created_at &gt;= '2026-11-30' [____] [____]</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<button style="min-height: 48px; border: 4px solid #8fadd2; padding: 0 14px; background: #27304f; color: #f4f1e6; font: 24px 'VT323', monospace">AND</button>
+<button style="min-height: 48px; border: 4px solid #8fadd2; padding: 0 14px; background: #27304f; color: #f4f1e6; font: 24px 'VT323', monospace">OR</button>
+<button style="min-height: 48px; border: 4px solid #8fadd2; padding: 0 14px; background: #27304f; color: #f4f1e6; font: 24px 'VT323', monospace">YEAR(created_at) = 2026</button>
+<button style="min-height: 48px; border: 4px solid #8fadd2; padding: 0 14px; background: #27304f; color: #f4f1e6; font: 24px 'VT323', monospace">created_at &lt; '2026-12-01'</button>
+</div>
+<div style="margin-top: auto; display: flex; justify-content: space-between; gap: 12px">
+<button style="min-height: 52px; border: 4px solid #ffd866; padding: 0 18px; background: #171c30; color: #ffd866; font: 400 18px 'Silkscreen', monospace">HAY X3</button>
+<button style="min-height: 52px; border: 4px solid #ffd866; padding: 0 24px; background: #ffd866; color: #171c30; font: 700 18px 'Silkscreen', monospace">RUN FIX</button>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":750}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
