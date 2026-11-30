@@ -13,8 +13,23 @@ export interface Stage {
 
 const ledgeOf = (s: GameState): 0 | 1 => (s.index % 2 === 0 ? 0 : 1);
 
+const TAPS = 5;
+const TAP_WINDOW_MS = 3000;
+
+/** Calls back after several quick taps. */
+function onQuickTaps(node: HTMLElement, callback: () => void): void {
+  let taps: readonly number[] = [];
+  node.addEventListener('click', () => {
+    const now = performance.now();
+    taps = [...taps.filter((t) => now - t < TAP_WINDOW_MS), now];
+    if (taps.length < TAPS) return;
+    taps = [];
+    callback();
+  });
+}
+
 /** The picture beside the question. Redraws only what changed, so nothing flickers. */
-export function createStage(): Stage {
+export function createStage(onTapped: () => void): Stage {
   const height = el('span', { class: 'badge' });
   const scene = el('div', { class: 'scene' });
   const goat = el('div', { class: 'goat', 'data-part': 'goat' });
@@ -24,6 +39,7 @@ export function createStage(): Stage {
     el('div', { class: 'badges' }, [el('span', { class: 'badge dark' }, [UI.camp]), height]),
     bubble,
   ]);
+  onQuickTaps(goat, onTapped);
   let pose: Pose | undefined;
   let ledge: 0 | 1 | undefined;
 

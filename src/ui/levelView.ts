@@ -3,6 +3,7 @@ import { HAY_PER_LEVEL, PANIC_SECONDS, currentLevel, hints } from '../game/state
 import type { Action, GameState } from '../game/state';
 import type { Submission } from '../game/check';
 import type { Level } from '../game/types';
+import { codeView } from './codeView';
 import { choiceView } from './choice';
 import { button, el } from './dom';
 import { piecesView } from './pieces';
@@ -19,6 +20,7 @@ export interface Draft {
 export interface LevelProps {
   readonly state: GameState;
   readonly draft: Draft;
+  readonly codeOpen: boolean;
   readonly dispatch: (a: Action) => void;
   readonly setDraft: (d: Draft) => void;
 }
@@ -89,6 +91,13 @@ function controlsView(props: LevelProps, level: Level): HTMLElement {
   const { state, draft, dispatch } = props;
   const submission = submissionOf(level, draft);
   const left = HAY_PER_LEVEL - state.hayUsed;
+  const help = button({
+    label: UI.help(state.helpsLeft),
+    key: 'help',
+    className: 'hay',
+    spent: state.helped || state.helpsLeft === 0,
+    onPress: () => dispatch({ type: 'help' }),
+  });
   return el('div', { class: 'controls' }, [
     button({
       label: UI.hay(left),
@@ -97,6 +106,7 @@ function controlsView(props: LevelProps, level: Level): HTMLElement {
       spent: left === 0,
       onPress: () => dispatch({ type: 'hay' }),
     }),
+    ...(state.helpsTaken ? [help] : []),
     button({
       label: UI.submit,
       key: 'submit',
@@ -128,7 +138,7 @@ export function levelView(props: LevelProps): HTMLElement {
     ...(level.code ? [el('pre', {}, [level.code])] : []),
     el('p', { class: 'task' }, [level.task]),
     ...(playing && level.type === 'Panic' ? [timerView(state, dispatch)] : []),
-    ...(playing ? [answerView(level, props), ...hintsView(state), controlsView(props, level)] : [resultView(props, level)]),
+    ...(playing ? [answerView(level, props), ...hintsView(state), controlsView(props, level), ...(props.codeOpen ? [codeView(state, (code) => dispatch({ type: 'cheat', code }))] : [])] : [resultView(props, level)]),
   ]);
   updateTimer(panel, state);
   return panel;

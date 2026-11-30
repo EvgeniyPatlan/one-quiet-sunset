@@ -1,8 +1,11 @@
+import { cheatFor } from './cheats';
 import { answerText, checkAnswer } from './check';
 import type { Submission, Verdict } from './check';
 import type { Level } from './types';
 
 export type Phase = 'playing' | 'disaster' | 'success' | 'summit';
+
+export type Notice = 'helps' | 'spent' | 'jump' | 'there' | 'unknown';
 
 export interface GameState {
   readonly levels: readonly Level[];
@@ -17,17 +20,27 @@ export interface GameState {
   readonly faints: number;
   /** True after a wrong answer on this level. */
   readonly stumbled: boolean;
+  /** Levels really fixed. Skipped ones do not count. */
+  readonly passed: number;
+  readonly helpsLeft: number;
+  readonly helpsTaken: boolean;
+  /** True once a help has been spent on this level. */
+  readonly helped: boolean;
+  readonly notice?: Notice;
 }
 
 export type Action =
   | { readonly type: 'submit'; readonly submission: Submission }
   | { readonly type: 'continue' }
   | { readonly type: 'hay' }
+  | { readonly type: 'cheat'; readonly code: string }
+  | { readonly type: 'help' }
   | { readonly type: 'tick' }
   | { readonly type: 'toggleTimer' };
 
 export const PANIC_SECONDS = 30;
 export const HAY_PER_LEVEL = 3;
+export const HELP_COUNT = 10;
 const CAMP_HEIGHT = 800;
 const LEDGE_HEIGHT = 200;
 const SUMMIT_HEIGHT = 2800;
@@ -45,6 +58,10 @@ export function newGame(levels: readonly Level[], timerOn = true): GameState {
     secondsLeft: PANIC_SECONDS,
     faints: 0,
     stumbled: false,
+    passed: 0,
+    helpsLeft: 0,
+    helpsTaken: false,
+    helped: false,
   };
 }
 
@@ -54,8 +71,9 @@ export function currentLevel(s: GameState): Level {
   return level;
 }
 
-function submit(s: GameState, submission: Submission): GameState {
-  if (s.phase !== 'playing') return s;
+function submit(before: GameState, submission: Submission): GameState {
+  if (before.phase !== 'playing') return before;
+  const s = { ...before, notice: undefined };
   const verdict = checkAnswer(currentLevel(s), submission);
   if (verdict.ok) return { ...s, verdict, phase: 'success' };
   return { ...s, verdict, phase: 'disaster', stumbled: true, disasters: [...s.disasters, verdict.disaster] };
@@ -65,10 +83,16 @@ function retry(s: GameState): GameState {
   return { ...s, phase: 'playing', verdict: undefined, secondsLeft: PANIC_SECONDS };
 }
 
+/** A level with nothing used up yet. */
+function freshLevel(s: GameState, index: number): GameState {
+  return { ...retry(s), index, hayUsed: 0, faints: 0, stumbled: false, helped: false, notice: undefined };
+}
+
 function climb(s: GameState): GameState {
   const hayLeftTotal = s.hayLeftTotal + HAY_PER_LEVEL - s.hayUsed;
-  if (s.index === s.levels.length - 1) return { ...s, phase: 'summit', hayLeftTotal, verdict: undefined };
-  return { ...retry(s), index: s.index + 1, hayUsed: 0, faints: 0, stumbled: false, hayLeftTotal };
+  const won = { ...s, hayLeftTotal, passed: s.passed + 1 };
+  if (s.index === s.levels.length - 1) return { ...won, phase: 'summit', verdict: undefined };
+  return freshLevel(won, s.index + 1);
 }
 
 function next(s: GameState): GameState {
@@ -78,7 +102,30 @@ function next(s: GameState): GameState {
 
 function eatHay(s: GameState): GameState {
   if (s.phase !== 'playing' || s.hayUsed >= HAY_PER_LEVEL) return s;
-  return { ...s, hayUsed: s.hayUsed + 1 };
+  return { ...s, hayUsed: s.hayUsed + 1, notice: undefined };
+}
+
+function giveHelps(s: GameState): GameState {
+  if (s.helpsTaken) return { ...s, notice: 'spent' };
+  return { ...s, helpsTaken: true, helpsLeft: HELP_COUNT, notice: 'helps' };
+}
+
+function jumpToLast(s: GameState): GameState {
+  const last = s.levels.length - 1;
+  if (s.index === last) return { ...s, notice: 'there' };
+  return { ...freshLevel(s, last), notice: 'jump' };
+}
+
+function enterCode(s: GameState, code: string): GameState {
+  if (s.phase !== 'playing') return s;
+  const cheat = cheatFor(code);
+  if (!cheat) return { ...s, notice: 'unknown' };
+  return cheat === 'helps' ? giveHelps(s) : jumpToLast(s);
+}
+
+function useHelp(s: GameState): GameState {
+  if (s.phase !== 'playing' || s.helped || s.helpsLeft === 0) return s;
+  return { ...s, helped: true, helpsLeft: s.helpsLeft - 1, notice: undefined };
 }
 
 function tick(s: GameState): GameState {
@@ -95,10 +142,14 @@ export function reduce(s: GameState, a: Action): GameState {
       return next(s);
     case 'hay':
       return eatHay(s);
+    case 'cheat':
+      return enterCode(s, a.code);
+    case 'help':
+      return useHelp(s);
     case 'tick':
       return tick(s);
     case 'toggleTimer':
-      return { ...s, timerOn: !s.timerOn };
+      return { ...s, timerOn: !s.timerOn, notice: undefined };
   }
 }
 

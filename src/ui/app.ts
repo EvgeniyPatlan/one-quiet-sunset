@@ -6,6 +6,7 @@ import type { Level } from '../game/types';
 import { el } from './dom';
 import { levelView, updateTimer } from './levelView';
 import type { Draft } from './levelView';
+import { UI } from '../content/ui';
 import { createStage } from './stage';
 import { summitView } from './summitView';
 
@@ -33,7 +34,21 @@ function newDraft({ answer }: Level, rng: Rng): Draft {
   return { order: [], texts, shown: [] };
 }
 
+/** The draft with the right answer put in. */
+function solvedDraft(draft: Draft, { answer }: Level): Draft {
+  if (answer.kind === 'choice') return { ...draft, choice: answer.options.findIndex((o) => !o.disaster) };
+  const order = (answer.accepted[0] ?? []).map((piece) => draft.texts.indexOf(piece));
+  return { ...draft, order };
+}
+
 const RESULT_FOCUS: Partial<Record<Phase, string>> = { disaster: 'status', success: 'status', summit: 'summit' };
+
+/** What a screen reader should hear after an action, if anything. */
+function announcement(action: Action, s: GameState): string | undefined {
+  if (action.type === 'hay') return hints(s).at(-1);
+  if (action.type === 'help') return UI.helpGiven;
+  return action.type === 'cheat' && s.notice ? UI.notices[s.notice] : undefined;
+}
 
 function focusKey(root: HTMLElement, key: string | undefined, options?: FocusOptions): void {
   if (!key) return;
@@ -55,7 +70,14 @@ function openAtTop(root: HTMLElement, key: string): void {
 export function mountApp(root: HTMLElement, { levels, rng, redraw }: AppOptions): AppHandle {
   let state = newGame(levels);
   let draft = newDraft(currentLevel(state), rng);
-  let stage = createStage();
+  let codeOpen = false;
+  const openCode = (): void => {
+    if (state.phase !== 'playing') return;
+    codeOpen = true;
+    renderPanel();
+    focusKey(root, 'code');
+  };
+  let stage = createStage(openCode);
   let panel = el('section');
   const view = el('div');
   // Stays in place for the whole game, so screen readers notice each new hint.
@@ -63,14 +85,15 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw }: AppOptions)
   root.replaceChildren(view, announcer);
 
   const renderPanel = (): void => {
-    const next = levelView({ state, draft, dispatch, setDraft });
+    const next = levelView({ state, draft, codeOpen, dispatch, setDraft });
     panel.replaceWith(next);
     panel = next;
     stage.update(state);
   };
 
   const showGame = (): void => {
-    stage = createStage();
+    codeOpen = false;
+    stage = createStage(openCode);
     view.replaceChildren(el('main', { class: 'game' }, [stage.node, panel]));
     renderPanel();
   };
@@ -107,8 +130,10 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw }: AppOptions)
       stage.update(state);
       return;
     }
-    if (action.type === 'hay') announcer.textContent = hints(state).at(-1) ?? '';
     if (state.index !== before.index) draft = newDraft(currentLevel(state), rng);
+    if (action.type === 'help') draft = solvedDraft(draft, currentLevel(state));
+    const spoken = announcement(action, state);
+    if (spoken !== undefined) announcer.textContent = spoken;
     show(before);
   };
 

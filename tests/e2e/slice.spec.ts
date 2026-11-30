@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { localCodes } from '../unit/localCodes';
 
 const START = '/?levels=M1,M6';
 const GE = "created_at >= '2026-11-30'";
@@ -165,6 +166,28 @@ test('Pixel does not move when hints make the panel taller', async ({ page }) =>
   for (const n of [3, 2, 1]) await button(page, `Eat hay (${n} left)`).click();
   await page.evaluate(() => window.scrollTo(0, 0));
   expect(Math.abs((await top()) - before)).toBeLessThan(1);
+});
+
+test('secret codes work', async ({ page }) => {
+  const codes = localCodes();
+  test.skip(!codes, 'needs codes.local.json');
+  await page.goto(START);
+  const whisper = async (code: string) => {
+    const box = page.getByRole('textbox', { name: 'Secret code' });
+    if (!(await box.isVisible())) await page.locator('[data-part="goat"]').click({ clickCount: 5 });
+    await box.fill(code);
+    await page.keyboard.press('Enter');
+  };
+  await whisper(codes!.helps);
+  await expect(page.getByText('Percona to the rescue!').first()).toBeVisible();
+  await button(page, 'Percona help (10 left)').click();
+  await page.screenshot({ path: `${SHOTS}/help-wide.png`, fullPage: true });
+  await whisper(codes!.jumps[1]!);
+  await expect(page.getByRole('heading', { name: 'Flooded with Binlogs' })).toBeVisible();
+  await button(page, 'Percona help (9 left)').click();
+  await button(page, 'Try the fix').click();
+  await button(page, 'Climb on').click();
+  await expect(page.getByText('1 incident fixed.')).toBeVisible();
 });
 
 const SIZES = [

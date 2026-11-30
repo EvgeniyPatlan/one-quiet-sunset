@@ -20,4 +20,15 @@ export const UI = {
   hayLeft: (n: number): string => `Hay left: ${n}`,
   funniest: (disaster: string): string => `Funniest disaster: ${disaster}`,
   again: 'Climb again',
+  help: (left: number): string => `Percona help (${left} left)`,
+  helpGiven: 'Percona filled in the answer. Try the fix.',
+  codeLabel: 'Secret code',
+  codeSubmit: 'Whisper it',
+  notices: {
+    helps: 'Percona to the rescue! 10 helps packed in hay.',
+    spent: 'Percona already came by on this climb.',
+    jump: 'Someone knows a shortcut. Pixel is on the last ledge and slightly dizzy.',
+    there: 'This is the last ledge. The only way is up.',
+    unknown: "Old Marmot squints. That's not a code.",
+  },
 } as const;
