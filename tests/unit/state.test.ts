@@ -108,3 +108,13 @@ test('height climbs by ledge up to the summit', () => {
 test('a game needs at least one level', () => {
   expect(() => newGame([])).toThrow('A game needs at least one level');
 });
+
+test('a stumble is remembered until the next ledge', () => {
+  expect(play(start(), WRONG_M1, { type: 'continue' }).stumbled).toBe(true);
+  expect(play(start(), WRONG_M1, { type: 'continue' }, RIGHT_M1, { type: 'continue' }).stumbled).toBe(false);
+});
+
+test('faints do not carry over to the next level', () => {
+  const s = play(newGame([m6, m1]), ...ticks(PANIC_SECONDS), RIGHT_M6, { type: 'continue' });
+  expect(s.faints).toBe(0);
+});

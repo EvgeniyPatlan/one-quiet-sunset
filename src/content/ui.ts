@@ -15,4 +15,9 @@ export const UI = {
   answerEmpty: 'Pick pieces below. Pick one again to take it back.',
   bankLabel: 'Pieces',
   optionsLabel: 'Options',
+  arrival: "Gill: \"The replica lake is behind. It still thinks it's Tuesday.\"",
+  finalLine: (n: number): string => `${n} ${n === 1 ? 'incident' : 'incidents'} fixed. 0 pages. Uptime: one whole sunset.`,
+  hayLeft: (n: number): string => `Hay left: ${n}`,
+  funniest: (disaster: string): string => `Funniest disaster: ${disaster}`,
+  again: 'Climb again',
 } as const;

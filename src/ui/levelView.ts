@@ -123,7 +123,7 @@ export function levelView(props: LevelProps): HTMLElement {
   const level = currentLevel(state);
   const playing = state.phase === 'playing';
   const panel = el('section', { class: 'panel' }, [
-    el('h1', {}, [level.name]),
+    el('h1', { tabindex: '-1', 'data-key': 'heading' }, [level.name]),
     el('p', {}, [level.scene]),
     ...(level.code ? [el('pre', {}, [level.code])] : []),
     el('p', { class: 'task' }, [level.task]),

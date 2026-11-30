@@ -1,16 +1,19 @@
-import { UI } from '../content/ui';
 import { shuffle } from '../game/draw';
 import type { Rng } from '../game/draw';
-import { currentLevel, heightOf, newGame, reduce } from '../game/state';
-import type { Action, GameState } from '../game/state';
+import { currentLevel, newGame, reduce } from '../game/state';
+import type { Action, GameState, Phase } from '../game/state';
 import type { Level } from '../game/types';
 import { el } from './dom';
 import { levelView, updateTimer } from './levelView';
 import type { Draft } from './levelView';
+import { createStage } from './stage';
+import { summitView } from './summitView';
 
 export interface AppOptions {
   readonly levels: readonly Level[];
   readonly rng: Rng;
+  /** Levels for the next climb. Without it, the same levels are climbed again. */
+  readonly redraw?: () => readonly Level[];
 }
 
 export interface AppHandle {
@@ -30,39 +33,58 @@ function newDraft({ answer }: Level, rng: Rng): Draft {
   return { order: [], texts, shown: [] };
 }
 
-function badges(s: GameState): HTMLElement {
-  return el('div', { class: 'badges' }, [
-    el('span', { class: 'badge dark' }, [UI.camp]),
-    el('span', { class: 'badge' }, [UI.height(heightOf(s))]),
-  ]);
-}
+const RESULT_FOCUS: Partial<Record<Phase, string>> = { disaster: 'status', success: 'status', summit: 'summit' };
 
-function restoreFocus(root: HTMLElement, key: string | undefined, resultShown: boolean): void {
-  const wanted = resultShown ? 'status' : key;
-  if (!wanted) return;
-  const target = [...root.querySelectorAll<HTMLElement>('[data-key]')].find((n) => n.dataset['key'] === wanted);
+function focusKey(root: HTMLElement, key: string | undefined): void {
+  if (!key) return;
+  const target = [...root.querySelectorAll<HTMLElement>('[data-key]')].find((n) => n.dataset['key'] === key);
   target?.focus();
 }
 
-export function mountApp(root: HTMLElement, { levels, rng }: AppOptions): AppHandle {
+function focusedKey(root: HTMLElement): string | undefined {
+  const active = document.activeElement;
+  return active instanceof HTMLElement && root.contains(active) ? active.dataset['key'] : undefined;
+}
+
+export function mountApp(root: HTMLElement, { levels, rng, redraw }: AppOptions): AppHandle {
   let state = newGame(levels);
   let draft = newDraft(currentLevel(state), rng);
+  let stage = createStage();
+  let panel = el('section');
 
-  const focusedKey = (): string | undefined => {
-    const active = document.activeElement;
-    return active instanceof HTMLElement && root.contains(active) ? active.dataset['key'] : undefined;
+  const renderPanel = (): void => {
+    const next = levelView({ state, draft, dispatch, setDraft });
+    panel.replaceWith(next);
+    panel = next;
+    stage.update(state);
   };
 
-  const render = (phaseChanged: boolean): void => {
-    const key = focusedKey();
-    const stage = el('div', { class: 'stage' }, [badges(state)]);
-    root.replaceChildren(el('main', { class: 'game' }, [stage, levelView({ state, draft, dispatch, setDraft })]));
-    restoreFocus(root, key, phaseChanged && (state.phase === 'disaster' || state.phase === 'success'));
+  const showGame = (): void => {
+    stage = createStage();
+    root.replaceChildren(el('main', { class: 'game' }, [stage.node, panel]));
+    renderPanel();
+  };
+
+  const climbAgain = (): void => {
+    state = newGame(redraw?.() ?? levels);
+    draft = newDraft(currentLevel(state), rng);
+    showGame();
+    focusKey(root, 'heading');
   };
 
   const setDraft = (next: Draft): void => {
+    const key = focusedKey(root);
     draft = next;
-    render(false);
+    renderPanel();
+    focusKey(root, key);
+  };
+
+  const show = (before: GameState): void => {
+    const key = focusedKey(root);
+    if (state.phase === 'summit') root.replaceChildren(summitView(state, climbAgain));
+    else renderPanel();
+    if (state.phase === before.phase) focusKey(root, key);
+    else focusKey(root, RESULT_FOCUS[state.phase] ?? 'heading');
   };
 
   const dispatch = (action: Action): void => {
@@ -71,13 +93,14 @@ export function mountApp(root: HTMLElement, { levels, rng }: AppOptions): AppHan
     if (state === before) return;
     if (action.type === 'tick') {
       updateTimer(root, state);
+      stage.update(state);
       return;
     }
     if (state.index !== before.index) draft = newDraft(currentLevel(state), rng);
-    render(state.phase !== before.phase);
+    show(before);
   };
 
   const timer = setInterval(() => dispatch({ type: 'tick' }), TICK_MS);
-  render(false);
+  showGame();
   return { getState: () => state, dispatch, destroy: () => clearInterval(timer) };
 }

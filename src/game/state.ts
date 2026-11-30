@@ -15,6 +15,8 @@ export interface GameState {
   readonly timerOn: boolean;
   readonly secondsLeft: number;
   readonly faints: number;
+  /** True after a wrong answer on this level. */
+  readonly stumbled: boolean;
 }
 
 export type Action =
@@ -42,6 +44,7 @@ export function newGame(levels: readonly Level[]): GameState {
     timerOn: true,
     secondsLeft: PANIC_SECONDS,
     faints: 0,
+    stumbled: false,
   };
 }
 
@@ -55,7 +58,7 @@ function submit(s: GameState, submission: Submission): GameState {
   if (s.phase !== 'playing') return s;
   const verdict = checkAnswer(currentLevel(s), submission);
   if (verdict.ok) return { ...s, verdict, phase: 'success' };
-  return { ...s, verdict, phase: 'disaster', disasters: [...s.disasters, verdict.disaster] };
+  return { ...s, verdict, phase: 'disaster', stumbled: true, disasters: [...s.disasters, verdict.disaster] };
 }
 
 function retry(s: GameState): GameState {
@@ -65,7 +68,7 @@ function retry(s: GameState): GameState {
 function climb(s: GameState): GameState {
   const hayLeftTotal = s.hayLeftTotal + HAY_PER_LEVEL - s.hayUsed;
   if (s.index === s.levels.length - 1) return { ...s, phase: 'summit', hayLeftTotal, verdict: undefined };
-  return { ...retry(s), index: s.index + 1, hayUsed: 0, hayLeftTotal };
+  return { ...retry(s), index: s.index + 1, hayUsed: 0, faints: 0, stumbled: false, hayLeftTotal };
 }
 
 function next(s: GameState): GameState {

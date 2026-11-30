@@ -39,3 +39,12 @@ export function button({ label, key, onPress, className, disabled, pressed }: Bu
   node.addEventListener('click', onPress);
   return node;
 }
+
+/** Turns one of our own drawings into an element. Only ever pass markup from src/art. */
+export function drawingNode(svg: string): Element {
+  const holder = document.createElement('template');
+  holder.innerHTML = svg;
+  const node = holder.content.firstElementChild;
+  if (!node) throw new Error('Drawing has no element');
+  return node;
+}
