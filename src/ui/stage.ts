@@ -34,7 +34,7 @@ export function createStage(): Stage {
       const climbed = ledge !== undefined;
       ledge = ledgeOf(s);
       scene.replaceChildren(drawingNode(lakeScene(ledge)));
-      goat.dataset['ledge'] = String(ledge);
+      node.dataset['ledge'] = String(ledge);
       goat.classList.toggle('arrive', climbed);
     }
     if (pose !== poseFor(s)) {

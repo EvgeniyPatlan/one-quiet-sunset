@@ -32,7 +32,7 @@ const CAMP_HEIGHT = 800;
 const LEDGE_HEIGHT = 200;
 const SUMMIT_HEIGHT = 2800;
 
-export function newGame(levels: readonly Level[]): GameState {
+export function newGame(levels: readonly Level[], timerOn = true): GameState {
   if (levels.length === 0) throw new Error('A game needs at least one level');
   return {
     levels,
@@ -41,7 +41,7 @@ export function newGame(levels: readonly Level[]): GameState {
     hayUsed: 0,
     hayLeftTotal: 0,
     disasters: [],
-    timerOn: true,
+    timerOn,
     secondsLeft: PANIC_SECONDS,
     faints: 0,
     stumbled: false,

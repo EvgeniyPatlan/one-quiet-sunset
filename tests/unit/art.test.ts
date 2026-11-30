@@ -121,3 +121,13 @@ test('the goat stays the same drawing while a piece is picked, so it does not fl
   expect(root.querySelector('[data-part="goat"]')).toBe(before);
   app.destroy();
 });
+
+test('climb again remembers that the timer was switched off', () => {
+  const { root, app } = mountAtSummit(() => [m6]);
+  app.destroy();
+  const again = mountApp(root, { levels: [m6], rng: () => 0.5 });
+  for (const a of [{ type: 'toggleTimer' }, RIGHT, NEXT] as Action[]) again.dispatch(a);
+  [...root.querySelectorAll('button')].find((b) => b.textContent === 'Climb again')!.click();
+  expect(again.getState()).toMatchObject({ phase: 'playing', timerOn: false });
+  again.destroy();
+});

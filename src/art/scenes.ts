@@ -109,6 +109,6 @@ export function sunsetScene(hayLeft: number, lights: number): string {
     '<path d="M200 640 L280 628 L520 630 L590 652 L500 644 L300 642Z" fill="#7d6a4e"/>' +
     lightsMarkup(lights) +
     balesMarkup(hayLeft) +
-    `<g transform="translate(300 402)">${GOAT_AT_PEACE}</g></svg>`
+    `<g data-part="pixel" transform="translate(300 402)">${GOAT_AT_PEACE}</g></svg>`
   );
 }

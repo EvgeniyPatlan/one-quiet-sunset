@@ -20,17 +20,20 @@ interface ButtonOptions {
   readonly onPress: () => void;
   readonly className?: string;
   readonly disabled?: boolean;
+  /** Used up: does nothing, but keeps keyboard focus, unlike disabled. */
+  readonly spent?: boolean;
   readonly pressed?: boolean;
 }
 
 /** `key` lets focus return to the same control after a redraw. */
-export function button({ label, key, onPress, className, disabled, pressed }: ButtonOptions): HTMLButtonElement {
+export function button({ label, key, onPress, className, disabled, spent, pressed }: ButtonOptions): HTMLButtonElement {
   const node = el(
     'button',
     {
       type: 'button',
       class: className,
       'data-key': key,
+      'aria-disabled': spent ? 'true' : undefined,
       'aria-pressed': pressed === undefined ? undefined : String(pressed),
     },
     [label],

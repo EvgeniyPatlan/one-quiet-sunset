@@ -92,7 +92,25 @@ test('hay counts down, shows hints and runs out', () => {
   expect(root.textContent).toContain(m1.hay[0]);
   press('Eat hay (2 left)', 'Eat hay (1 left)');
   expect(root.textContent).toContain(`Answer: ${GE} AND ${LT}`);
-  expect(button('Eat hay (0 left)').disabled).toBe(true);
+  expect(button('Eat hay (0 left)').getAttribute('aria-disabled')).toBe('true');
+});
+
+test('focus stays on the hay button when the last bale is eaten', () => {
+  mount();
+  button('Eat hay (3 left)').focus();
+  press('Eat hay (3 left)', 'Eat hay (2 left)', 'Eat hay (1 left)');
+  expect(document.activeElement?.textContent).toBe('Eat hay (0 left)');
+});
+
+test('each hint is written into an announcer that outlives redraws', () => {
+  mount();
+  const announcer = root.querySelector('[data-part="announcer"]')!;
+  expect(announcer.getAttribute('aria-live')).toBe('polite');
+  press('Eat hay (3 left)');
+  expect(announcer.textContent).toBe(m1.hay[0]);
+  press('Eat hay (2 left)');
+  expect(root.querySelector('[data-part="announcer"]')).toBe(announcer);
+  expect(announcer.textContent).toBe(m1.hay[1]);
 });
 
 test('nothing can be submitted before an answer exists', () => {

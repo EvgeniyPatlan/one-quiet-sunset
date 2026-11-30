@@ -49,7 +49,8 @@ function makeDraggable(node: HTMLElement, onDrop: (e: PointerEvent) => void): vo
       node.style.transform = '';
       window.addEventListener('click', swallow, { capture: true, once: true });
       setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 0);
-      if (e.type === 'pointerup') onDrop(e);
+      // A redraw during the drag means this piece, and what it knows, is out of date.
+      if (e.type === 'pointerup' && node.isConnected) onDrop(e);
       node.classList.remove('dragging');
     };
     const swallow = (e: Event): void => e.stopPropagation();

@@ -94,7 +94,7 @@ function controlsView(props: LevelProps, level: Level): HTMLElement {
       label: UI.hay(left),
       key: 'hay',
       className: 'hay',
-      disabled: left === 0,
+      spent: left === 0,
       onPress: () => dispatch({ type: 'hay' }),
     }),
     button({
@@ -111,7 +111,7 @@ function hintsView(s: GameState): HTMLElement[] {
   const lines = hints(s);
   if (lines.length === 0) return [];
   return [
-    el('div', { class: 'hints', 'aria-live': 'polite' }, [
+    el('div', { class: 'hints' }, [
       el('h2', {}, [UI.hintsTitle]),
       el('ul', {}, lines.map((line) => el('li', {}, [line]))),
     ]),

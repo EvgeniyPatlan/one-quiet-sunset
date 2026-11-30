@@ -112,12 +112,97 @@ test('code shows >= as typed, not as one symbol', async ({ page }) => {
   expect(ligatures).toBe('none');
 });
 
-test('reduced motion still reaches the sunset', async ({ page }) => {
+const animations = (page: Page) => page.evaluate(() => document.getAnimations().length);
+
+test('reduced motion removes every animation and still reaches the sunset', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(START);
-  await climb(page, (name) => button(page, name).click());
-  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  await button(page, 'OR').click();
+  await button(page, 'Try the fix').click();
+  expect(await animations(page)).toBe(0);
+  await button(page, 'Try again').click();
+  await button(page, 'OR').click();
+  await climb(page, async (name) => {
+    await button(page, name).click();
+    expect(await animations(page)).toBe(0);
+  });
 });
+
+test('a double click on Try the fix counts once', async ({ page }) => {
+  await page.goto(START);
+  for (const name of [GE, 'AND', LT]) await button(page, name).click();
+  await button(page, 'Try the fix').dblclick();
+  await expect(button(page, 'Climb on')).toBeVisible();
+  await expect(page.getByText('800 m')).toBeVisible();
+});
+
+test('letting go of a piece after its level is over does not break the next level', async ({ page }) => {
+  await page.goto(START);
+  for (const name of [GE, 'AND', LT]) await button(page, name).click();
+  await button(page, GE).hover();
+  await page.mouse.down();
+  await page.mouse.move(400, 300, { steps: 4 });
+  for (const name of ['Try the fix', 'Climb on']) {
+    await button(page, name).focus();
+    await page.keyboard.press('Enter');
+  }
+  await page.mouse.up();
+  await expect(page.locator('[data-zone="options"]').getByRole('button')).toHaveCount(3);
+});
+
+test('eating the last bale by keyboard keeps the place', async ({ page }) => {
+  await page.goto(START);
+  await button(page, 'Eat hay (3 left)').focus();
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Enter');
+  await expect(button(page, 'Eat hay (0 left)')).toBeFocused();
+});
+
+test('Pixel does not move when hints make the panel taller', async ({ page }) => {
+  await page.goto('/?levels=M6');
+  const top = async () => (await page.locator('[data-part="goat"]').boundingBox())!.y;
+  await page.waitForTimeout(200);
+  const before = await top();
+  for (const n of [3, 2, 1]) await button(page, `Eat hay (${n} left)`).click();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  expect(Math.abs((await top()) - before)).toBeLessThan(1);
+});
+
+const SIZES = [
+  [320, 700], [390, 844], [768, 1024], [820, 1180], [1024, 1366], [844, 390], [667, 375], [640, 400],
+  [900, 700], [1024, 768], [1024, 1000], [1280, 800], [1920, 1080], [2560, 1080],
+] as const;
+
+for (const [width, height] of SIZES) {
+  test(`Pixel and the sun are in view at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(START);
+    const goatIsClear = async () => {
+      await page.waitForTimeout(900);
+      const goat = (await page.locator('[data-part="goat"]').boundingBox())!;
+      const panel = (await page.locator('.panel').boundingBox())!;
+      expect(goat.y).toBeGreaterThanOrEqual(0);
+      expect(goat.x).toBeGreaterThanOrEqual(0);
+      const beside = goat.x + goat.width <= panel.x + 12;
+      const above = goat.y + goat.height <= panel.y + 12;
+      expect(beside || above).toBe(true);
+    };
+    await goatIsClear();
+    for (const name of [GE, 'AND', LT, 'Try the fix', 'Climb on']) await button(page, name).click();
+    await goatIsClear();
+    await page.screenshot({ path: `${SHOTS}/ledge2-${width}x${height}.png` });
+    for (const name of [/^Check what the replicas/, 'Try the fix', 'Climb on']) await button(page, name).click();
+    const sun = (await page.locator('[data-part="sun"]').boundingBox())!;
+    expect(sun.x).toBeGreaterThanOrEqual(0);
+    expect(sun.y).toBeGreaterThanOrEqual(0);
+    expect(sun.x + sun.width).toBeLessThanOrEqual(width);
+    expect(sun.y + sun.height).toBeLessThanOrEqual(height);
+    const card = (await page.locator('.card').boundingBox())!;
+    expect(sun.x >= card.x + card.width || sun.y + sun.height <= card.y).toBe(true);
+    const pixel = (await page.locator('[data-part="pixel"]').boundingBox())!;
+    expect(pixel.y >= card.y + card.height || pixel.y + pixel.height <= card.y + 1).toBe(true);
+    await page.screenshot({ path: `${SHOTS}/sunset-${width}x${height}.png` });
+  });
+}
 
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });

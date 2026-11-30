@@ -1,6 +1,6 @@
 import { shuffle } from '../game/draw';
 import type { Rng } from '../game/draw';
-import { currentLevel, newGame, reduce } from '../game/state';
+import { currentLevel, hints, newGame, reduce } from '../game/state';
 import type { Action, GameState, Phase } from '../game/state';
 import type { Level } from '../game/types';
 import { el } from './dom';
@@ -35,10 +35,10 @@ function newDraft({ answer }: Level, rng: Rng): Draft {
 
 const RESULT_FOCUS: Partial<Record<Phase, string>> = { disaster: 'status', success: 'status', summit: 'summit' };
 
-function focusKey(root: HTMLElement, key: string | undefined): void {
+function focusKey(root: HTMLElement, key: string | undefined, options?: FocusOptions): void {
   if (!key) return;
   const target = [...root.querySelectorAll<HTMLElement>('[data-key]')].find((n) => n.dataset['key'] === key);
-  target?.focus();
+  target?.focus(options);
 }
 
 function focusedKey(root: HTMLElement): string | undefined {
@@ -46,11 +46,21 @@ function focusedKey(root: HTMLElement): string | undefined {
   return active instanceof HTMLElement && root.contains(active) ? active.dataset['key'] : undefined;
 }
 
+/** Moves focus to a new screen and shows it from the top, picture first. */
+function openAtTop(root: HTMLElement, key: string): void {
+  focusKey(root, key, { preventScroll: true });
+  window.scrollTo(0, 0);
+}
+
 export function mountApp(root: HTMLElement, { levels, rng, redraw }: AppOptions): AppHandle {
   let state = newGame(levels);
   let draft = newDraft(currentLevel(state), rng);
   let stage = createStage();
   let panel = el('section');
+  const view = el('div');
+  // Stays in place for the whole game, so screen readers notice each new hint.
+  const announcer = el('div', { class: 'sr-only', 'aria-live': 'polite', 'data-part': 'announcer' });
+  root.replaceChildren(view, announcer);
 
   const renderPanel = (): void => {
     const next = levelView({ state, draft, dispatch, setDraft });
@@ -61,15 +71,15 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw }: AppOptions)
 
   const showGame = (): void => {
     stage = createStage();
-    root.replaceChildren(el('main', { class: 'game' }, [stage.node, panel]));
+    view.replaceChildren(el('main', { class: 'game' }, [stage.node, panel]));
     renderPanel();
   };
 
   const climbAgain = (): void => {
-    state = newGame(redraw?.() ?? levels);
+    state = newGame(redraw?.() ?? levels, state.timerOn);
     draft = newDraft(currentLevel(state), rng);
     showGame();
-    focusKey(root, 'heading');
+    openAtTop(root, 'heading');
   };
 
   const setDraft = (next: Draft): void => {
@@ -81,9 +91,10 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw }: AppOptions)
 
   const show = (before: GameState): void => {
     const key = focusedKey(root);
-    if (state.phase === 'summit') root.replaceChildren(summitView(state, climbAgain));
+    if (state.phase === 'summit') view.replaceChildren(summitView(state, climbAgain));
     else renderPanel();
     if (state.phase === before.phase) focusKey(root, key);
+    else if (state.phase === 'summit' || state.index !== before.index) openAtTop(root, RESULT_FOCUS[state.phase] ?? 'heading');
     else focusKey(root, RESULT_FOCUS[state.phase] ?? 'heading');
   };
 
@@ -96,6 +107,7 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw }: AppOptions)
       stage.update(state);
       return;
     }
+    if (action.type === 'hay') announcer.textContent = hints(state).at(-1) ?? '';
     if (state.index !== before.index) draft = newDraft(currentLevel(state), rng);
     show(before);
   };
