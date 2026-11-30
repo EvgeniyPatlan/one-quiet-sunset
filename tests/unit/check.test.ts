@@ -53,3 +53,19 @@ test('answerText shows the first accepted answer', () => {
   expect(answerText(m1)).toBe("created_at >= '2026-11-30' AND created_at < '2026-12-01'");
   expect(answerText(m2)).toBe('A primary key');
 });
+
+test('M3 accepts the comparison written either way round', () => {
+  const m3 = MYSQL_LEVELS[2]!;
+  for (const pieces of [['WHERE', 'phone', '=', "'5551234'"], ['WHERE', "'5551234'", '=', 'phone']]) {
+    expect(checkAnswer(m3, { kind: 'pieces', pieces })).toEqual({ ok: true });
+  }
+});
+
+test('M1 explains a wrong answer without assuming which mistake was made', () => {
+  const pieces = ["created_at >= '2026-11-30'", 'OR', "created_at < '2026-12-01'"];
+  const verdict = checkAnswer(m1, { kind: 'pieces', pieces });
+  expect(verdict).toMatchObject({
+    disaster:
+      'The goat reads every order ever placed, aloud. The index helps when the column stands bare and the range covers exactly one day.',
+  });
+});

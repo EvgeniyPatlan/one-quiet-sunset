@@ -16,7 +16,7 @@ export const MYSQL_LEVELS: readonly Level[] = [
       ],
       decoys: ['YEAR(created_at) = 2026', 'OR', "created_at LIKE '2026-11-30%'"],
       disaster:
-        'The goat reads every order ever placed, aloud. A function around the column hides the plain index.',
+        'The goat reads every order ever placed, aloud. The index helps when the column stands bare and the range covers exactly one day.',
     },
     hay: ['Leave the column bare.', 'A day has a start and a next day.'],
     success: 'Nine minutes to nine milliseconds. The goat had already ordered lunch.',
@@ -48,7 +48,10 @@ export const MYSQL_LEVELS: readonly Level[] = [
     task: 'Rebuild the condition.',
     answer: {
       kind: 'pieces',
-      accepted: [['WHERE', 'phone', '=', "'5551234'"]],
+      accepted: [
+        ['WHERE', 'phone', '=', "'5551234'"],
+        ['WHERE', "'5551234'", '=', 'phone'],
+      ],
       decoys: ['5551234', 'phone + 0', "LIKE '%5551234%'"],
       disaster: 'The goat does maths on every fish.',
     },
