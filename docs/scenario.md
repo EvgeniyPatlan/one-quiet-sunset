@@ -575,8 +575,8 @@ Success: *The disk: "I like being busy."*
 
 **L8 · Who Ate the Disk?** (Build, Pieces)
 Scene: Something on the /var filesystem is enormous.
-Task: Build a command that lists files over 1 GB on that filesystem only.
-Answer: `find /var` `-xdev` `-type f` `-size +1G`
+Task: Build a command that lists files over 1 GiB on that filesystem only.
+Answer: `find /var` `-xdev` `-type f` `-size +1G`; or `find /var` `-xdev` `-size +1G` `-type f`; or `find /var` `-type f` `-xdev` `-size +1G`; or `find /var` `-type f` `-size +1G` `-xdev`; or `find /var` `-size +1G` `-xdev` `-type f`; or `find /var` `-size +1G` `-type f` `-xdev`
 Decoys: `-delete`, `-name 1G`, `rm -rf`
 Wrong: The goat finds everything, including things it can never unsee. The size test keeps the big ones, and -xdev stays on one filesystem.
 Hay 1: "Start at the place, then narrow it down." Hay 2: "-xdev does not cross into other filesystems."
@@ -607,7 +607,7 @@ Task: Match them.
 Answer: SIGTERM → please stop and tidy up; SIGKILL → stop now, no tidying; SIGHUP → many services reload their config; SIGSTOP → pause until told to continue
 Wrong: The goat says please with SIGKILL. The database wakes up in crash recovery.
 Reason: Only some signals give a process the chance to clean up.
-Hay 1: "TERM is the polite one." Hay 2: "Nobody can ignore KILL. HUP often means reload."
+Hay 1: "TERM is the polite one." Hay 2: "No ordinary process can ignore KILL. HUP often means reload."
 Success: *The processes form an orderly queue. One is paused, politely.*
 
 **L12 · The Log That Grew** (Panic, Choice)
@@ -644,7 +644,7 @@ Success: *Four doors open. One of them says PONG.*
 **N9 · The Secret Tunnel** (Fix, Pieces)
 Scene: db.goat only accepts connections from bastion.goat. You need it on local port 5433 of your laptop.
 Task: Build the tunnel.
-Answer: `ssh` `-L 5433:db.goat:5432` `bastion.goat`
+Answer: `ssh` `-L 5433:db.goat:5432` `bastion.goat`; or `ssh` `bastion.goat` `-L 5433:db.goat:5432`
 Decoys: `-R 5433:db.goat:5432`, `-X`, `db.goat`
 Wrong: The tunnel opens at the wrong end. A surprised bastion connects to your laptop.
 Reason: -L opens a port on your machine and forwards it through the server you log in to.
@@ -673,10 +673,10 @@ Success: *Troll: "Firm. Encrypted. Nine out of ten."*
 **N12 · The Wrong Door** (Panic, Choice)
 Scene: A bad DNS change sends the apps to an old database that still accepts writes. The TTL is five minutes.
 Task: Pick the first moves.
-Answer: Stop writes on the old database, put the right record back, and wait for caches to expire
+Answer: Stop writes on the old database, put the right record back, let caches expire and make the apps reconnect
 ✗ Only restart the apps: The apps wake up, ask the same cache and walk to the same wrong door.
 ✗ Wait, DNS fixes itself: DNS fixes nothing. It remembers.
-Reason: Until caches expire, clients still reach the old server, so its writes must stop.
+Reason: Caches and open connections still lead to the old server, so its writes must stop.
 Hay 1: "Two things are wrong: where they go, and what they can do there." Hay 2: "Stop the writes while the caches forget."
 Success: *Five minutes of silence. Then everybody is home.*
 
@@ -688,7 +688,7 @@ Task: What does the column need?
 Answer: The character set utf8mb4
 ✗ A longer VARCHAR: More room for three-byte letters. The emoji still needs four.
 ✗ A BLOB for every text: It stores. It can no longer be searched like text. Gill cries.
-Reason: utf8mb3 stores at most three bytes per character, and emoji need four.
+Reason: utf8mb3 stores at most three bytes per character, and the goat emoji needs four.
 Hay 1: "The emoji needs four bytes." Hay 2: "mb3 has three. Count one more."
 Success: *The goat emoji is saved. It looks nothing like Pixel.*
 
@@ -717,8 +717,8 @@ Success: *Twenty rows. The other million sleep through it.*
 Scene: Error 1213: deadlock found. One transaction updates account A, then B. Another updates B, then A.
 Task: What is the lasting fix?
 Answer: Lock the rows in the same order everywhere, and retry when a deadlock still happens
-✗ Raise innodb_lock_wait_timeout: They wait longer in lovely silence. A detected deadlock does not wait for the timeout.
-✗ Remove the transactions: No more deadlocks. Also no more correct balances.
+✗ Raise innodb_lock_wait_timeout: Nothing changes. A detected deadlock never waits for the timeout.
+✗ Remove the transactions: Fewer deadlocks. Also no more correct balances.
 Reason: Opposite lock orders create a cycle, and the same order prevents it.
 Hay 1: "They meet in the doorway." Hay 2: "Everybody goes through the same door first."
 Success: *Both leave through the door. One even says thanks.*
@@ -728,8 +728,8 @@ Scene: The primary moves to new hardware tonight. A replica is ready and all cli
 Task: Arrange a planned switchover.
 Answer: stop writes on the old primary → wait until the replica has applied everything → allow writes on the replica → point the apps at it
 Wrong: The apps arrive before the data. They write history on both sides of the lake.
-Reason: If both servers accept writes, or the replica is behind, data is lost or splits.
-Hay 1: "No new writes, then catch up." Hay 2: "One writable server at any time."
+Reason: If both servers accept writes, or the replica is behind, data is lost or splits. If the apps arrive before writes are allowed, their writes fail.
+Hay 1: "No new writes, then catch up." Hay 2: "Never two writable servers. And open the door before the guests arrive."
 Success: *Gill did not panic once. Gill is panicking about that.*
 
 **M12 · DELETE, Enter, Oh** (Panic, Choice)
@@ -754,7 +754,7 @@ Reason: A write acknowledged by a majority is not rolled back when a new primary
 Hay 1: "One member knowing is a secret, not a promise." Hay 2: "How many members are more than half?"
 Success: *Fern: "Most of us remember. That is enough."*
 
-**G8 · Count the Colours** (Build, Pieces)
+**G8 · Count the Colors** (Build, Pieces)
 Scene: Count the goats of each color, only in the north herd.
 Task: Build the pipeline.
 Answer: `db.goats.aggregate([` `{$match: {herd: "north"}},` `{$group: {_id: "$color", n: {$sum: 1}}}` `])`
@@ -767,7 +767,7 @@ Success: *White: 41. Moss: 1. Fern insists it is a goat.*
 **G9 · Small Words, Big Dollars** (Build, Pieces: match pairs)
 Scene: Four operators, four jobs.
 Task: Match them.
-Answer: $in → the value is one of a list; $exists → the field is there; $push → add to an array; $inc → add to a number
+Answer: $in → the value is one of a list; $exists → is the field there?; $push → add to an array; $inc → add to a number
 Wrong: The goat increments an array. The array takes it personally.
 Reason: Query operators test documents and update operators change them.
 Hay 1: "Two ask questions and two change things." Hay 2: "inc is short for increment."
@@ -796,7 +796,7 @@ Success: *Three upgrades, one short election, no speeches.*
 Scene: One ad hoc query scans a huge collection, and the primary can hardly breathe.
 Task: Pick the first move.
 Answer: Find that operation in currentOp, kill just that one, then look at its index
-✗ Restart every member at once: The query is gone. So is the replica set.
+✗ Restart every member at once: The query is gone. So is everybody else, for a while.
 ✗ Drop the collection: The scan finishes at once. There is nothing left to scan.
 Reason: Stopping the one operation relieves the server without hurting anyone else.
 Hay 1: "One guest is eating the whole buffet." Hay 2: "currentOp knows who. killOp asks them to leave."
@@ -818,7 +818,7 @@ Scene: The table goats has four rows and an index on id. The plan for one id sti
 Task: Why?
 Answer: Reading one small page is cheaper than going through the index
 ✗ The index is broken: The goat rebuilds it eleven times. Still four rows.
-✗ Postgres does not like it: Crag: "I have no feelings about indexes." It does.
+✗ Postgres does not like it: Crag: "Postgres has no feelings about indexes." The goat checks twice.
 Reason: For a tiny table the planner expects a sequential scan to cost less.
 Hay 1: "How many pages do four rows need?" Hay 2: "The planner compares costs."
 Success: *Crag: "See page 602. It is a short page."*
@@ -836,14 +836,14 @@ Success: *Bramble: "Zero. As I have said several times."*
 Scene: CREATE INDEX CONCURRENTLY failed half way. Now the index is listed as INVALID and the writes are slower.
 Task: What now?
 Answer: Drop the invalid index, fix the cause, and build it again
-✗ Keep it, it may heal: It does not heal. Every write still looks after it.
+✗ Keep it, it may heal: It does not heal. The writes still look after it.
 ✗ Restart the server: The server is well rested. The index is as invalid as before.
 Reason: Queries ignore an invalid index, but writes may still have to maintain it.
 Hay 1: "It does work for nobody, and it costs." Hay 2: "Remove the ruin before you build again."
 Success: *Crag: "Invalid. A strong word. I use it often."*
 
 **P11 · No More NULLs** (Order, Order)
-Scene: A huge, busy table needs a column to be NOT NULL, with as little blocking as possible.
+Scene: A huge, busy table needs a column to be NOT NULL, with little blocking. New NULLs still arrive and must be refused first.
 Task: Arrange the steps.
 Answer: add CHECK (x IS NOT NULL) NOT VALID → fill in the missing values → VALIDATE the CHECK → SET NOT NULL → drop the CHECK
 Wrong: The ledge stands still while every row is read under a heavy lock.
@@ -864,12 +864,12 @@ Success: *Crag: "It waited for them since spring. I respect that."*
 #### Valkey Ridge
 
 **V7 · A Very Large Goodbye** (Quick, Choice)
-Scene: Deleting one set with fifty million members freezes every client for a moment.
-Task: What removes the key but frees the memory in the background?
+Scene: On this server every lazyfree setting is no. One DEL of a set with fifty million members freezes every client for a moment.
+Task: Without changing settings, what removes the key and frees the memory in the background?
 Answer: UNLINK
 ✗ DEL, but at night: The freeze moves to night. So does the pager.
-✗ EXPIRE with 0 and a wish: The wish is granted, at once. How much it blocks is up to the settings.
-Reason: UNLINK removes the key at once and can free its memory in another thread.
+✗ RENAME it to old:set: It has a new name and the same fifty million members.
+Reason: UNLINK removes the key at once and frees a big value in another thread, whatever the lazyfree settings say.
 Hay 1: "Take the name away first." Hay 2: "The other word for removing a link."
 Success: *Zip: "Gone? What is gone?"*
 
@@ -878,7 +878,7 @@ Scene: The leaderboard hay:scores is a sorted set.
 Task: Give Pixel a score of 42.
 Answer: `ZADD` `hay:scores` `42` `Pixel`
 Decoys: `SADD`, `HSET`, `INCR`
-Wrong: Pixel gets a score of "Pixel". 42 is confused and so is Zip.
+Wrong: Zip is asked to count "Pixel". Zip refuses, politely.
 Reason: ZADD takes the key, then score and member.
 Hay 1: "Sorted sets begin with Z." Hay 2: "Score first, then the member."
 Success: *Pixel is first. There is only one goat.*
@@ -918,7 +918,7 @@ Answer: Close that app's idle connections, then fix its connection pool
 ✗ FLUSHALL: The data is gone. The connections stay to see what happens.
 ✗ Set maxclients to ten million: The operating system laughs, in file descriptors.
 Reason: A leaking pool fills any limit, so it has to be fixed at its source.
-Hay 1: "The birds are not eating. They are only sitting." Hay 2: "Make room, then find out who keeps inviting them."
+Hay 1: "The birds are not eating. They are only sitting." Hay 2: "Make room, from the side of the app if you must, then find out who keeps inviting them."
 Success: *The branch springs back up. Zip is surprised by the view.*
 
 #### Cloud Pass

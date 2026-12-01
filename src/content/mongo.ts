@@ -97,7 +97,7 @@ export const MONGO_LEVELS: readonly Level[] = [
   {
     id: 'G8',
     camp: 'mongo',
-    name: 'Count the Colours',
+    name: 'Count the Colors',
     type: 'Build',
     scene: 'Count the goats of each color, only in the north herd.',
     task: 'Build the pipeline.',
@@ -124,7 +124,7 @@ export const MONGO_LEVELS: readonly Level[] = [
       kind: 'match',
       pairs: [
         ['$in', 'the value is one of a list'],
-        ['$exists', 'the field is there'],
+        ['$exists', 'is the field there?'],
         ['$push', 'add to an array'],
         ['$inc', 'add to a number'],
       ],
@@ -255,7 +255,7 @@ export const MONGO_LEVELS: readonly Level[] = [
         { text: 'Find that operation in currentOp, kill just that one, then look at its index' },
         {
           text: 'Restart every member at once',
-          disaster: 'The query is gone. So is the replica set.',
+          disaster: 'The query is gone. So is everybody else, for a while.',
         },
         {
           text: 'Drop the collection',

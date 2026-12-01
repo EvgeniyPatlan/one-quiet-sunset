@@ -128,6 +128,7 @@ export const NETWORK_LEVELS: readonly Level[] = [
       kind: 'pieces',
       accepted: [
         ['ssh', '-L 5433:db.goat:5432', 'bastion.goat'],
+        ['ssh', 'bastion.goat', '-L 5433:db.goat:5432'],
       ],
       decoys: ['-R 5433:db.goat:5432', '-X', 'db.goat'],
       disaster: 'The tunnel opens at the wrong end. A surprised bastion connects to your laptop.',
@@ -254,7 +255,7 @@ export const NETWORK_LEVELS: readonly Level[] = [
     answer: {
       kind: 'choice',
       options: [
-        { text: 'Stop writes on the old database, put the right record back, and wait for caches to expire' },
+        { text: 'Stop writes on the old database, put the right record back, let caches expire and make the apps reconnect' },
         {
           text: 'Only restart the apps',
           disaster: 'The apps wake up, ask the same cache and walk to the same wrong door.',
@@ -265,7 +266,7 @@ export const NETWORK_LEVELS: readonly Level[] = [
         },
       ],
     },
-    reason: 'Until caches expire, clients still reach the old server, so its writes must stop.',
+    reason: 'Caches and open connections still lead to the old server, so its writes must stop.',
     hay: ['Two things are wrong: where they go, and what they can do there.', 'Stop the writes while the caches forget.'],
     success: 'Five minutes of silence. Then everybody is home.',
   },

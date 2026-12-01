@@ -98,11 +98,16 @@ export const LINUX_LEVELS: readonly Level[] = [
     name: 'Who Ate the Disk?',
     type: 'Build',
     scene: 'Something on the /var filesystem is enormous.',
-    task: 'Build a command that lists files over 1 GB on that filesystem only.',
+    task: 'Build a command that lists files over 1 GiB on that filesystem only.',
     answer: {
       kind: 'pieces',
       accepted: [
         ['find /var', '-xdev', '-type f', '-size +1G'],
+        ['find /var', '-xdev', '-size +1G', '-type f'],
+        ['find /var', '-type f', '-xdev', '-size +1G'],
+        ['find /var', '-type f', '-size +1G', '-xdev'],
+        ['find /var', '-size +1G', '-xdev', '-type f'],
+        ['find /var', '-size +1G', '-type f', '-xdev'],
       ],
       decoys: ['-delete', '-name 1G', 'rm -rf'],
       disaster: 'The goat finds everything, including things it can never unsee. The size test keeps the big ones, and -xdev stays on one filesystem.',
@@ -239,7 +244,7 @@ export const LINUX_LEVELS: readonly Level[] = [
       disaster: 'The goat says please with SIGKILL. The database wakes up in crash recovery.',
     },
     reason: 'Only some signals give a process the chance to clean up.',
-    hay: ['TERM is the polite one.', 'Nobody can ignore KILL. HUP often means reload.'],
+    hay: ['TERM is the polite one.', 'No ordinary process can ignore KILL. HUP often means reload.'],
     success: 'The processes form an orderly queue. One is paused, politely.',
   },
   {

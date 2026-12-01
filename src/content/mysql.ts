@@ -84,7 +84,7 @@ export const MYSQL_LEVELS: readonly Level[] = [
         },
       ],
     },
-    reason: 'utf8mb3 stores at most three bytes per character, and emoji need four.',
+    reason: 'utf8mb3 stores at most three bytes per character, and the goat emoji needs four.',
     hay: ['The emoji needs four bytes.', 'mb3 has three. Count one more.'],
     success: 'The goat emoji is saved. It looks nothing like Pixel.',
   },
@@ -218,11 +218,11 @@ export const MYSQL_LEVELS: readonly Level[] = [
         { text: 'Lock the rows in the same order everywhere, and retry when a deadlock still happens' },
         {
           text: 'Raise innodb_lock_wait_timeout',
-          disaster: 'They wait longer in lovely silence. A detected deadlock does not wait for the timeout.',
+          disaster: 'Nothing changes. A detected deadlock never waits for the timeout.',
         },
         {
           text: 'Remove the transactions',
-          disaster: 'No more deadlocks. Also no more correct balances.',
+          disaster: 'Fewer deadlocks. Also no more correct balances.',
         },
       ],
     },
@@ -247,8 +247,8 @@ export const MYSQL_LEVELS: readonly Level[] = [
       ],
       disaster: 'The apps arrive before the data. They write history on both sides of the lake.',
     },
-    reason: 'If both servers accept writes, or the replica is behind, data is lost or splits.',
-    hay: ['No new writes, then catch up.', 'One writable server at any time.'],
+    reason: 'If both servers accept writes, or the replica is behind, data is lost or splits. If the apps arrive before writes are allowed, their writes fail.',
+    hay: ['No new writes, then catch up.', 'Never two writable servers. And open the door before the guests arrive.'],
     success: 'Gill did not panic once. Gill is panicking about that.',
   },
   {

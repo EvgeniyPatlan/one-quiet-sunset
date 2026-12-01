@@ -92,7 +92,7 @@ export const POSTGRES_LEVELS: readonly Level[] = [
         },
         {
           text: 'Postgres does not like it',
-          disaster: 'Crag: "I have no feelings about indexes." It does.',
+          disaster: 'Crag: "Postgres has no feelings about indexes." The goat checks twice.',
         },
       ],
     },
@@ -194,7 +194,7 @@ export const POSTGRES_LEVELS: readonly Level[] = [
         { text: 'Drop the invalid index, fix the cause, and build it again' },
         {
           text: 'Keep it, it may heal',
-          disaster: 'It does not heal. Every write still looks after it.',
+          disaster: 'It does not heal. The writes still look after it.',
         },
         {
           text: 'Restart the server',
@@ -211,7 +211,7 @@ export const POSTGRES_LEVELS: readonly Level[] = [
     camp: 'postgres',
     name: 'No More NULLs',
     type: 'Order',
-    scene: 'A huge, busy table needs a column to be NOT NULL, with as little blocking as possible.',
+    scene: 'A huge, busy table needs a column to be NOT NULL, with little blocking. New NULLs still arrive and must be refused first.',
     task: 'Arrange the steps.',
     answer: {
       kind: 'order',
