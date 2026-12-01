@@ -2,6 +2,7 @@ import type { CampId, Level } from '../game/types';
 import { CLOUD_LEVELS } from './cloud';
 import { LINUX_LEVELS } from './linux';
 import { MONGO_LEVELS } from './mongo';
+import { MONGO_MORE_GENTLE, MONGO_MORE_STEEP } from './mongoMore';
 import { MYSQL_LEVELS } from './mysql';
 import { MYSQL_MORE_GENTLE, MYSQL_MORE_STEEP } from './mysqlMore';
 import { NETWORK_LEVELS } from './network';
@@ -20,7 +21,7 @@ export const CAMPS: Readonly<Record<CampId, readonly Level[]>> = {
   linux: LINUX_LEVELS,
   network: NETWORK_LEVELS,
   mysql: withMore(MYSQL_LEVELS, MYSQL_MORE_GENTLE, MYSQL_MORE_STEEP),
-  mongo: MONGO_LEVELS,
+  mongo: withMore(MONGO_LEVELS, MONGO_MORE_GENTLE, MONGO_MORE_STEEP),
   postgres: withMore(POSTGRES_LEVELS, POSTGRES_MORE_GENTLE, POSTGRES_MORE_STEEP),
   valkey: VALKEY_LEVELS,
   cloud: CLOUD_LEVELS,
