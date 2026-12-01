@@ -205,7 +205,7 @@ describe('in the game', () => {
     app.dispatch(NEXT);
     press('Headbutt', STORY.summit.silence, STORY.summit.watch);
     vi.advanceTimersByTime(30000);
-    expect(played).toEqual(['page', 'fall', 'win', 'win', 'page', 'fly', 'sunset', 'distant']);
+    expect(played).toEqual(['page', 'buzz', 'fall', 'win', 'buzz', 'win', 'page', 'fly', 'sunset', 'distant']);
   });
 
   test('the button says what it is and whether it is on, and stays through every screen', () => {

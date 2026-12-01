@@ -1,19 +1,30 @@
 import type { GameState } from '../game/state';
 
-export type Pose = 'ready' | 'happy' | 'confused' | 'paged' | 'headbutt' | 'tumble' | 'peace';
+export type Pose = 'ready' | 'happy' | 'confused' | 'paged' | 'sigh' | 'eyeroll' | 'headbutt' | 'tumble' | 'peace';
 
 const INK = '#14354a';
+/** Part of a drawing that turns or stretches around one point. The class says how. */
+const movable = (name: string, [x, y]: readonly [number, number], inner: string): string =>
+  `<g transform="translate(${x} ${y})"><g class="${name}"><g transform="translate(${-x} ${-y})">${inner}</g></g></g>`;
+
 const LEGS =
   '<rect x="60" y="180" width="24" height="54" rx="8" fill="#cddae2"/><rect x="174" y="180" width="24" height="54" rx="8" fill="#cddae2"/>';
 const SPLAYED_LEGS =
   '<rect x="60" y="180" width="24" height="54" rx="8" fill="#cddae2" transform="rotate(24 72 190)"/><rect x="174" y="180" width="24" height="54" rx="8" fill="#cddae2" transform="rotate(-26 186 190)"/>';
-const BODY = '<path d="M30 140 Q24 84 90 86 Q160 78 204 104 Q236 130 222 172 Q206 212 124 212 Q38 212 30 140Z" fill="#fff"/>';
-const TAIL = '<path d="M22 128 Q-10 110 4 88 Q28 96 38 114Z" fill="#fff"/>';
+const BODY = movable('breath', [124, 212], '<path d="M30 140 Q24 84 90 86 Q160 78 204 104 Q236 130 222 172 Q206 212 124 212 Q38 212 30 140Z" fill="#fff"/>');
+const TAIL = movable('tail', [34, 120], '<path d="M22 128 Q-10 110 4 88 Q28 96 38 114Z" fill="#fff"/>');
 const HORNS = '<path d="M176 40 Q152 8 126 14 Q146 24 152 48Z M214 36 Q222 0 250 2 Q234 16 236 42Z" fill="#c99a5b"/>';
 const FACE = '<path d="M146 74 Q148 30 198 30 Q246 32 248 78 Q250 130 198 136 Q144 130 146 74Z" fill="#e9f0f4"/>';
 const COLLAR = '<path d="M152 122 Q196 158 244 118 L246 130 Q196 170 152 134Z" fill="#e8663d"/>';
 
-const ears = (d: string): string => `<path d="${d}" fill="#f3b9ad"/>`;
+/** The left ear, then the right one. */
+function ears(d: string): string {
+  const [left = '', right = ''] = d.split(/(?<=Z) /);
+  const ear = (path: string): string => `<path d="${path}" fill="#f3b9ad"/>`;
+  return movable('ear-left', [154, 70], ear(left)) + movable('ear-right', [240, 66], ear(right));
+}
+const eyes = (inner: string): string => movable('eyes', [199, 76], inner);
+
 const line = (d: string, color = INK): string =>
   `<path d="${d}" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round"/>`;
 const eye = (cx: number, rx = 9, ry = 12): string =>
@@ -24,6 +35,7 @@ const pager = (screen: string): string =>
 const EARS_OUT = 'M150 62 Q116 46 104 62 Q126 82 156 80Z M240 58 Q276 40 290 58 Q266 80 240 76Z';
 const EARS_MIXED = 'M150 62 Q116 40 104 52 Q122 80 156 80Z M240 58 Q258 84 252 112 Q232 94 236 72Z';
 const EARS_UP = 'M152 64 Q128 30 136 10 Q160 26 166 50Z M232 50 Q238 24 262 12 Q268 38 244 64Z';
+const EARS_DOWN = 'M150 66 Q118 84 112 110 Q138 112 158 84Z M240 64 Q272 82 280 108 Q254 112 236 84Z';
 const EARS_WILD = 'M150 62 Q128 24 108 30 Q116 66 152 82Z M240 58 Q272 20 288 34 Q274 70 242 78Z';
 
 const CALM_SCREEN = '#ffd27a';
@@ -39,7 +51,7 @@ interface Look {
 }
 
 const LOOKS: Record<Exclude<Pose, 'peace'>, Look> = {
-  ready: { ears: EARS_OUT, face: eye(178) + eye(222) + line('M186 110 Q200 118 214 110') },
+  ready: { ears: EARS_OUT, face: eyes(eye(178) + eye(222)) + line('M186 110 Q200 118 214 110') },
   happy: {
     ears: EARS_OUT,
     face: line('M166 76 Q178 60 190 76 M208 76 Q220 60 232 76') + `<path d="M180 104 Q198 126 218 104Z" fill="${INK}"/>`,
@@ -47,13 +59,34 @@ const LOOKS: Record<Exclude<Pose, 'peace'>, Look> = {
   confused: {
     ears: EARS_MIXED,
     headTurn: 'rotate(14 198 84)',
-    face: eye(178) + eye(220, 6, 8) + line('M184 112 Q194 104 202 112 Q210 118 218 110'),
+    face: eyes(eye(178) + eye(220, 6, 8)) + line('M184 112 Q194 104 202 112 Q210 118 218 110'),
   },
   paged: {
     ears: EARS_UP,
     screen: '#ff8b6b',
-    face: eye(178, 13, 16) + eye(220, 13, 16) + `<ellipse cx="199" cy="114" rx="8" ry="10" fill="${INK}"/>`,
+    face: eyes(eye(178, 13, 16) + eye(220, 13, 16)) + `<ellipse cx="199" cy="114" rx="8" ry="10" fill="${INK}"/>`,
     extra: line('M234 152 l20 -8 M236 164 h22 M176 152 l-18 -8 M176 164 h-20', '#e8663d'),
+  },
+  // Half-closed eyes, a flat mouth and a small cloud of breath.
+  sigh: {
+    ears: EARS_DOWN,
+    headTurn: 'rotate(7 198 110)',
+    face:
+      eyes(eye(178) + eye(222)) +
+      '<path d="M164 58 H192 V75 H164Z M208 58 H236 V75 H208Z" fill="#e9f0f4"/>' +
+      line('M166 76 H190 M210 76 H234') +
+      line('M188 116 Q200 108 212 116'),
+    extra: '<g class="puff" fill="#fff" opacity="0.9"><circle cx="268" cy="126" r="9"/><circle cx="284" cy="120" r="12"/><circle cx="300" cy="126" r="8"/></g>',
+  },
+  // Looking up at nothing in particular.
+  eyeroll: {
+    ears: EARS_MIXED,
+    headTurn: 'rotate(-6 198 110)',
+    face:
+      eyes(
+        '<circle cx="178" cy="76" r="14" fill="#fff"/><circle cx="222" cy="76" r="14" fill="#fff"/>' +
+          `<g class="pupils"><circle cx="182" cy="67" r="6" fill="${INK}"/><circle cx="226" cy="67" r="6" fill="${INK}"/></g>`,
+      ) + line('M164 58 L190 62 M210 62 L236 58') + line('M188 114 H214'),
   },
   headbutt: {
     ears: EARS_WILD,
@@ -79,6 +112,8 @@ const LABELS: Record<Pose, string> = {
   happy: 'Pixel smiling',
   confused: 'Pixel tilting its head, confused',
   paged: 'Pixel wide-eyed, the pager buzzing',
+  sigh: 'Pixel sighing at the pager',
+  eyeroll: 'Pixel rolling its eyes at the pager',
   headbutt: 'Pixel charging head first',
   tumble: 'Pixel upside down after a fall',
   peace: 'Pixel seen from behind, at peace, the pager gone',

@@ -213,6 +213,12 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
     else runner?.rest();
   };
 
+  /** A new question: the pager buzzes. */
+  const page = (): void => {
+    stage.page(state);
+    sound?.play('buzz');
+  };
+
   const climbAgain = (): void => {
     clearTimeout(beep);
     startingOver = true;
@@ -222,6 +228,7 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
     draft = newDraft(currentLevel(state), rng);
     showGame();
     openAtTop(root, 'heading');
+    page();
   };
 
   const setDraft = (next: Draft): void => {
@@ -289,6 +296,8 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
     if (target === 'same') restorePlace(root, place);
     else if (target === 'top') openAtTop(root, RESULT_FOCUS[state.phase] ?? 'heading');
     else focusKey(root, target);
+    const lifted = state.notice === 'lift';
+    if (target === 'top' && state.phase === 'playing' && !lifted) page();
   };
 
   const keep = (): void => {
@@ -341,7 +350,10 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
   const start = (): void => {
     reading = false;
     if (state.phase === 'break') showBreak();
-    else showGame();
+    else {
+      showGame();
+      page();
+    }
     openAtTop(root, 'heading');
   };
   const begin = (): void => {

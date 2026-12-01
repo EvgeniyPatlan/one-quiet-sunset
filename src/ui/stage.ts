@@ -13,10 +13,18 @@ export interface Stage {
   update(s: GameState): void;
   /** Shows Pixel being carried from another level to this one. */
   lift(s: GameState, fromIndex: number): void;
+  /** The pager buzzes, and Pixel is not pleased. */
+  page(s: GameState): void;
   destroy(): void;
 }
 
 const ledgeOf = (s: GameState): 0 | 1 => (ledgeInCamp(s) % 2 === 0 ? 0 : 1);
+
+/** How long Pixel takes to arrive, then to be startled, then to be annoyed. */
+export const PAGE_TIMES = { arrive: 800, buzz: 1000, mood: 1500 } as const;
+const MOODS: readonly Pose[] = ['sigh', 'eyeroll'];
+
+const prefersStill = (): boolean => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 const TAPS = 5;
 const TAP_WINDOW_MS = 3000;
@@ -55,6 +63,8 @@ export function createStage(onTapped: () => void): Stage {
 
   let landing: ReturnType<typeof setTimeout> | undefined;
   let geared = false;
+  let mood: Pose | undefined;
+  let pageTimer: ReturnType<typeof setTimeout> | undefined;
 
   const showMap = (next: HTMLElement | undefined): void => {
     clearTimeout(landing);
@@ -78,6 +88,45 @@ export function createStage(onTapped: () => void): Stage {
     landing = setTimeout(() => showMap(undefined), LIFT_MS);
   };
 
+  /** A mood only lasts while Pixel would otherwise just stand there. */
+  const showPose = (s: GameState): void => {
+    const usual = poseFor(s);
+    if (usual !== 'ready') calm();
+    const next = mood ?? usual;
+    if (pose === next && geared === s.geared) return;
+    pose = next;
+    geared = s.geared;
+    goat.dataset['pose'] = pose;
+    goat.replaceChildren(drawingNode(goatSvg(pose, geared)));
+  };
+
+  const calm = (): void => {
+    clearTimeout(pageTimer);
+    pageTimer = undefined;
+    mood = undefined;
+  };
+
+  const page = (s: GameState): void => {
+    calm();
+    if (prefersStill()) return;
+    const steps: readonly (readonly [number, Pose | undefined])[] = [
+      [PAGE_TIMES.arrive, 'paged'],
+      [PAGE_TIMES.buzz, MOODS[s.index % MOODS.length]],
+      [PAGE_TIMES.mood, undefined],
+    ];
+    const run = ([step, ...rest]: typeof steps): void => {
+      if (!step) return;
+      pageTimer = setTimeout(() => {
+        mood = step[1];
+        // Otherwise Pixel would hop again when it gets back to work.
+        goat.classList.remove('arrive');
+        showPose(s);
+        run(rest);
+      }, step[0]);
+    };
+    run(steps);
+  };
+
   const update = (s: GameState): void => {
     height.textContent = UI.height(heightOf(s));
     const here = currentLevel(s).camp;
@@ -94,12 +143,11 @@ export function createStage(onTapped: () => void): Stage {
       goat.classList.toggle('arrive', climbed);
     }
     showRoad(s);
-    if (pose !== poseFor(s) || geared !== s.geared) {
-      pose = poseFor(s);
-      geared = s.geared;
-      goat.dataset['pose'] = pose;
-      goat.replaceChildren(drawingNode(goatSvg(pose, geared)));
-    }
+    showPose(s);
   };
-  return { node, update, lift, destroy: () => clearTimeout(landing) };
+  const destroy = (): void => {
+    clearTimeout(landing);
+    calm();
+  };
+  return { node, update, lift, page, destroy };
 }

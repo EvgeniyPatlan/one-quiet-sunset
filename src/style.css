@@ -27,6 +27,25 @@ button { font: inherit; color: inherit; cursor: pointer; min-height: 48px; borde
 .goat[data-pose='happy'] { animation: bounce 600ms ease-out; }
 .goat[data-pose='tumble'] { animation: tumble 900ms ease-in both; }
 .goat.arrive[data-pose='ready'] { animation: hop 700ms ease-out; }
+/* Pixel and the keepers are alive. Slow and small, so nothing distracts from the question. */
+.goat .breath { animation: breathe 3.6s ease-in-out infinite; }
+.goat .tail { animation: wag 5.2s ease-in-out infinite; }
+.goat .eyes { animation: blink 4.7s linear infinite; }
+.goat .ear-left { animation: flick 6.1s ease-in-out infinite; }
+.goat .ear-right { animation: flick 7.9s ease-in-out 2s infinite; }
+.keeper { animation: sway 4.4s ease-in-out infinite; }
+.goat[data-pose='paged'] [data-part='pager'] { animation: buzz-pager 90ms linear 10 alternate; }
+.goat[data-pose='paged'] .eyes, .goat[data-pose='sigh'] .eyes, .goat[data-pose='eyeroll'] .eyes { animation: none; }
+.goat[data-pose='sigh'] .puff { animation: puff 1.4s ease-out both; }
+.goat[data-pose='eyeroll'] .pupils { animation: roll 1.3s ease-in-out both; }
+@keyframes breathe { 50% { transform: scale(1.012, 1.03); } }
+@keyframes wag { 0%, 78%, 100% { transform: rotate(0); } 82%, 90% { transform: rotate(-16deg); } 86%, 94% { transform: rotate(12deg); } }
+@keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.08); } }
+@keyframes flick { 0%, 90%, 100% { transform: rotate(0); } 93% { transform: rotate(-13deg); } 96% { transform: rotate(7deg); } }
+@keyframes sway { 50% { transform: translateY(-5px); } }
+@keyframes buzz-pager { from { transform: translate(-3px, 0); } to { transform: translate(3px, -1px); } }
+@keyframes puff { from { opacity: 0; transform: translate(-26px, 6px); } 40% { opacity: 1; } to { opacity: 0; transform: translate(16px, -8px); } }
+@keyframes roll { from { transform: translate(-9px, 10px); } 50% { transform: translate(-6px, -1px); } to { transform: translate(0, 0); } }
 @keyframes bounce { 40% { transform: translateY(-18%); } }
 @keyframes hop { 0% { transform: translateY(50%); } 60% { transform: translateY(-16%); } }
 @keyframes tumble { 0% { transform: translateY(-20%) rotate(-158deg); } 60% { transform: translateY(6%) rotate(40deg); } }
