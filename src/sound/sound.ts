@@ -56,12 +56,13 @@ function playNote(context: AudioContext, n: Note): void {
   source.stop(end);
 }
 
-function wasOn(store: Store | undefined): boolean {
+/** On, unless the player has switched it off. */
+function startsOn(store: Store | undefined): boolean {
   try {
-    return store?.getItem(KEY) === 'on';
+    return store?.getItem(KEY) !== 'off';
   } catch {
-    // Blocked storage: the player can still switch sound on for this visit.
-    return false;
+    // Blocked storage: the player can still switch sound off for this visit.
+    return true;
   }
 }
 
@@ -78,9 +79,8 @@ async function playWhenAwake(context: AudioContext, name: SoundName, isWanted: (
   TUNES[name].forEach((n) => playNote(context, n));
 }
 
-/** Off until the player asks, because on-call people play at work. */
 export function createSound(makeContext: () => AudioContext, store?: Store): Sound {
-  let on = wasOn(store);
+  let on = startsOn(store);
   let context: AudioContext | undefined;
   const hush = (): void => {
     const ringing = context;

@@ -39,34 +39,31 @@ function fakeContext() {
   return { started, make: vi.fn(() => context as unknown as AudioContext), context };
 }
 
-test('sound is off until asked for, and no audio is made before', () => {
+test('sound is on from the start, but no audio is made before there is something to hear', () => {
   const { make, started } = fakeContext();
   const sound = createSound(make, store());
-  expect(sound.isOn()).toBe(false);
-  sound.play('win');
+  expect(sound.isOn()).toBe(true);
   expect(make).not.toHaveBeenCalled();
-  expect(started).toEqual([]);
+  sound.play('win');
+  expect(started).toHaveLength(TUNES.win.length);
+  expect(make).toHaveBeenCalledTimes(1);
 });
 
-test('once on it plays, wakes the audio, and is remembered', () => {
+test('switching off is remembered, and so is switching on again', () => {
   const { make, started } = fakeContext();
   const kept = store();
   const sound = createSound(make, kept);
   sound.toggle();
-  sound.play('win');
-  expect(started).toHaveLength(TUNES.win.length);
-  expect(make).toHaveBeenCalledTimes(1);
-  expect(createSound(make, kept).isOn()).toBe(true);
-  sound.toggle();
-  expect(createSound(make, kept).isOn()).toBe(false);
   sound.play('fall');
-  expect(started).toHaveLength(TUNES.win.length);
+  expect(started).toEqual([]);
+  expect(createSound(make, kept).isOn()).toBe(false);
+  sound.toggle();
+  expect(createSound(make, kept).isOn()).toBe(true);
 });
 
 test.each(['suspended', 'interrupted'])('%s audio is woken first, so notes are not piled up on a stopped clock', async (stopped) => {
   const { make, started, context } = fakeContext();
   const sound = createSound(make, store());
-  sound.toggle();
   context.state = stopped;
   let wake = (): void => undefined;
   context.resume = vi.fn(() => new Promise<void>((r) => { wake = r; }));
@@ -81,7 +78,6 @@ test.each(['suspended', 'interrupted'])('%s audio is woken first, so notes are n
 test('a sound that could not wake in time is dropped', async () => {
   const { make, started, context } = fakeContext();
   const sound = createSound(make, store());
-  sound.toggle();
   context.state = 'suspended';
   let wake = (): void => undefined;
   context.resume = vi.fn(() => new Promise<void>((r) => { wake = r; }));
@@ -97,7 +93,6 @@ test('a sound that could not wake in time is dropped', async () => {
 test('switching off silences what is still ringing', () => {
   const { make, context } = fakeContext();
   const sound = createSound(make, store());
-  sound.toggle();
   sound.play('sunset');
   sound.toggle();
   expect(context.close).toHaveBeenCalled();
@@ -120,8 +115,8 @@ test('a browser without audio or storage stays silent and does not break', () =>
     getItem: () => { throw new Error('no'); }, setItem: () => { throw new Error('no'); }, removeItem: () => { throw new Error('no'); },
   };
   const sound = createSound(() => { throw new Error('no audio'); }, broken);
-  expect(() => { sound.toggle(); sound.play('win'); }).not.toThrow();
-  expect(sound.isOn()).toBe(true);
+  expect(() => { sound.play('win'); sound.toggle(); }).not.toThrow();
+  expect(sound.isOn()).toBe(false);
 });
 
 test('what happened decides the sound', () => {
