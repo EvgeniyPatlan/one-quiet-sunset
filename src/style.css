@@ -67,7 +67,7 @@ button { font: inherit; color: inherit; cursor: pointer; min-height: 48px; borde
 @keyframes back { 0% { opacity: 1; transform: translate(460px, -260px) rotate(500deg); } 90% { opacity: 1; } 100% { opacity: 0; transform: none; } }
 @keyframes float { 0%, 100% { transform: translateY(-9%); } 50% { transform: translateY(-14%); } }
 /* The world around. Only moves and fades, which are cheap to draw. */
-.stage.mapping .scene { visibility: hidden; }
+.stage.mapping .scene { display: none; }
 .drift-slow { animation: drift-slow 46s ease-in-out infinite alternate; }
 .drift-fast { animation: drift-fast 31s ease-in-out infinite alternate; }
 .glow { animation: glow 5.5s ease-in-out infinite; }

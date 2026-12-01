@@ -15,7 +15,7 @@ export const birds = (places: readonly Place[]): string =>
 
 const WIDTH = 1200;
 const HEIGHT = 750;
-/** Steps that never line up, so the flakes look scattered but stay the same on every redraw. */
+/** Steps that never line up, so the flakes look scattered but are the same in every picture. */
 const STEP_X = 463;
 const STEP_Y = 289;
 const FALL_SECONDS = 13;
