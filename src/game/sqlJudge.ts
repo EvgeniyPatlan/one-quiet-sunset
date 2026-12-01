@@ -1,0 +1,57 @@
+import { UI } from '../content/ui';
+import { failure } from './check';
+import type { Again, Verdict } from './check';
+import { plainText } from './text';
+import type { Level, Row } from './types';
+
+export type SqlOutcome =
+  /** `rows` may be cut short; `count` is the full number. */
+  | { readonly kind: 'rows'; readonly columns: number; readonly count: number; readonly rows: readonly Row[] }
+  | { readonly kind: 'error'; readonly message: string }
+  | { readonly kind: 'timeout' }
+  | { readonly kind: 'unavailable' };
+
+/** Rows as sorted text, so they can be compared whatever their order. JSON keeps NULL apart from 'NULL'. */
+const sorted = (rows: readonly Row[]): readonly string[] => rows.map((row) => JSON.stringify(row)).sort();
+
+function sameRows(a: readonly Row[], b: readonly Row[]): boolean {
+  const [x, y] = [sorted(a), sorted(b)];
+  return x.length === y.length && x.every((row, i) => row === y[i]);
+}
+
+/** True if some column, or neighbouring columns, hold exactly the expected rows. */
+function hidesRows(rows: readonly Row[], columns: number, expected: readonly Row[]): boolean {
+  const width = expected[0]?.length ?? 0;
+  const starts = Array.from({ length: Math.max(0, columns - width + 1) }, (_, i) => i);
+  return starts.some((start) => sameRows(rows.map((row) => row.slice(start, start + width)), expected));
+}
+
+/** SQL with case and spacing evened out, except inside quotes. */
+function evenSql(sql: string): string {
+  const parts = plainText(sql).trim().replace(/\s*;$/, '').split(/('[^']*'|"[^"]*")/);
+  return parts
+    .map((part, i) => (i % 2 === 1 ? part : part.toLowerCase().replace(/\s+/g, ' ').replace(/ ?([=(),.]) ?/g, '$1')))
+    .join('');
+}
+
+function judgeRows(level: Level, expected: readonly Row[], disaster: string, o: Extract<SqlOutcome, { kind: 'rows' }>): Verdict | Again {
+  if (o.columns === 0) return { again: UI.noRows };
+  if (o.count !== expected.length) return failure(level, disaster);
+  if (sameRows(o.rows, expected)) return { ok: true };
+  return hidesRows(o.rows, o.columns, expected) ? { again: UI.extraColumns } : failure(level, disaster);
+}
+
+export function judgeSql(level: Level, text: string, o: SqlOutcome): Verdict | Again {
+  const { answer } = level;
+  if (answer.kind !== 'sql') throw new Error('Not a SQL level');
+  switch (o.kind) {
+    case 'rows':
+      return judgeRows(level, answer.rows, answer.disaster, o);
+    case 'error':
+      return { again: UI.sqlError(o.message) };
+    case 'timeout':
+      return { again: UI.sqlTimeout };
+    case 'unavailable':
+      return evenSql(text) === evenSql(answer.reference) ? { ok: true } : { again: UI.sqlUnavailable };
+  }
+}
