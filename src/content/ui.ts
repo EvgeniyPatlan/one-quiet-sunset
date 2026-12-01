@@ -19,7 +19,7 @@ export const UI = {
     `That was the last life. Pixel rolls back to the start of ${camp}, gets up, and counts five new ones.`,
   hayWarning: 'The third bale costs a life.',
   hayCost: (left: number): string => `Pixel loses a life: ${left} left.`,
-  hayLastLife: 'Pixel eats the third bale and reads the answer on the string.',
+  hayLastLife: 'Pixel eats the third bale and finds the answer inside.',
   healed: 'The keeper patches Pixel up. One life is back.',
   backToCamp: 'Back to camp',
   submit: 'Try the fix',

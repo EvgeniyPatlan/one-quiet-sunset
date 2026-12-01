@@ -15,7 +15,7 @@ async function fall(page: Page, wrong: string): Promise<void> {
 test('the third bale warns and costs a life', async ({ page }) => {
   await page.goto('/?levels=M2');
   for (const n of [3, 2]) await button(page, `Eat hay (${n} left)`).click();
-  await expect(page.getByText('The third bale costs a life.')).toBeVisible();
+  await expect(page.locator('#hay-warning')).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/hay-warning.png` });
   await button(page, 'Eat hay (1 left)').click();
   await expect(page.getByRole('img', { name: 'Lives: 4 of 5' })).toBeVisible();

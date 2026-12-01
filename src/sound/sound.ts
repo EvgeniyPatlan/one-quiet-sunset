@@ -34,6 +34,8 @@ export interface Sound {
   isOn(): boolean;
   toggle(): void;
   play(name: SoundName): void;
+  /** Call inside a tap or key press: iPhones allow audio to start only there. */
+  unlock(): void;
 }
 
 const KEY = 'one-quiet-sunset-sound';
@@ -68,13 +70,23 @@ function startsOn(store: Store | undefined): boolean {
 }
 
 /** A sound that wakes later than this is about something already over. */
-const STALE_MS = 500;
+const STALE_MS = 1500;
+
+/** Starting an empty sound inside the tap is what makes iPhones let audio through. */
+function wake(context: AudioContext): Promise<void> {
+  const resumed = context.resume();
+  const empty = context.createBufferSource();
+  empty.buffer = context.createBuffer(1, 1, context.sampleRate);
+  empty.connect(context.destination);
+  empty.start(0);
+  return resumed;
+}
 
 /** A stopped clock would pile every note up, so the audio wakes first. Phone calls also stop it. */
 async function playWhenAwake(context: AudioContext, name: SoundName, isWanted: () => boolean): Promise<void> {
   if (context.state !== 'running') {
     const asked = performance.now();
-    await context.resume();
+    await wake(context);
     if (performance.now() - asked > STALE_MS || !isWanted()) return;
   }
   TUNES[name].forEach((n) => playNote(context, n));
@@ -97,6 +109,15 @@ export function createSound(makeContext: () => AudioContext, store?: Store): Sou
         store?.setItem(KEY, on ? 'on' : 'off');
       } catch {
         // The choice lasts for this visit only.
+      }
+    },
+    unlock() {
+      if (!on) return;
+      try {
+        const waking = (context ??= makeContext());
+        if (waking.state !== 'running') wake(waking).catch(() => undefined);
+      } catch {
+        // This browser cannot make audio at all.
       }
     },
     play(name) {

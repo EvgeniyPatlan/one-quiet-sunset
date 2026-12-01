@@ -44,12 +44,18 @@ export interface AppHandle {
 
 const TICK_MS = 1000;
 const BEEP_MS = 30000;
+/** What counts as the player's own action for starting audio. */
+const WAKING_EVENTS = ['click', 'touchend', 'keydown'] as const;
 
 const RESULT_FOCUS: Partial<Record<Phase, string>> = { disaster: 'status', success: 'status', summit: 'summit' };
 
-/** A hint, and what the last one cost. */
-const hayLine = (s: GameState): string | undefined =>
-  s.hayUsed === HAY_PER_LEVEL && s.phase === 'playing' ? `${hints(s).at(-1)} ${UI.hayCost(s.lives)}` : hints(s).at(-1);
+/** A hint, with the warning before the costly bale and the price after it. The result speaks for itself. */
+function hayLine(s: GameState): string | undefined {
+  const hint = hints(s).at(-1);
+  if (s.phase !== 'playing') return undefined;
+  if (s.hayUsed === HAY_PER_LEVEL - 1) return `${hint} ${UI.hayWarning}`;
+  return s.hayUsed === HAY_PER_LEVEL ? `${hint}. ${UI.hayCost(s.lives)}` : hint;
+}
 
 /** What a screen reader should hear after an action, if anything. */
 function announcement(action: Action, s: GameState): string | undefined {
@@ -291,11 +297,14 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
     if (action.type === 'submit' && action.submission.kind === 'sql') void askPostgres(action.submission.text);
   };
 
+  const unlock = (): void => sound?.unlock();
+  WAKING_EVENTS.forEach((e) => document.addEventListener(e, unlock, { capture: true }));
   const timer = setInterval(() => dispatch({ type: 'tick' }), TICK_MS);
   const destroy = (): void => {
     destroyed = true;
     clearInterval(timer);
     clearTimeout(beep);
+    WAKING_EVENTS.forEach((e) => document.removeEventListener(e, unlock, { capture: true }));
     runner?.destroy();
   };
   const start = (): void => {

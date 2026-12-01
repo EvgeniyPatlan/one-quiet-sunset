@@ -162,7 +162,7 @@ function next(s: GameState): GameState {
 
 /** The last bale shows the answer, so it costs a life. The last life still buys a look at the answer. */
 function payForAnswer(s: GameState): GameState {
-  const paid = { ...s, lives: s.lives - 1 };
+  const paid = { ...s, lives: s.lives - 1, tries: 0 };
   if (paid.lives > 0) return paid;
   return { ...paid, phase: 'disaster', verdict: { ok: false, disaster: UI.hayLastLife, reason: hints(s).at(-1) } };
 }

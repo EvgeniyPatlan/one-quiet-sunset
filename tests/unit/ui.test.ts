@@ -110,7 +110,7 @@ test('each hint is written into an announcer that outlives redraws', () => {
   expect(announcer.textContent).toBe(m1.hay[0]);
   press('Eat hay (2 left)');
   expect(root.querySelector('[data-part="announcer"]')).toBe(announcer);
-  expect(announcer.textContent).toBe(m1.hay[1]);
+  expect(announcer.textContent).toContain(m1.hay[1]);
 });
 
 test('nothing can be submitted before an answer exists', () => {

@@ -70,6 +70,8 @@ test('two bales are free, and the third costs a life once', () => {
   expect(play(start(), HAY, HAY)).toMatchObject({ hayUsed: 2, lives: 5 });
   expect(play(start(), HAY, HAY, HAY)).toMatchObject({ phase: 'playing', hayUsed: 3, lives: 4, tries: 0 });
   expect(play(start(), HAY, HAY, HAY, HAY).lives).toBe(4);
+  expect(play(start(), ...times(2, WRONG, NEXT), HAY, HAY, HAY)).toMatchObject({ lives: 4, tries: 0 });
+  expect(play(start(), HAY, HAY, HAY, RIGHT, NEXT, HAY, HAY, HAY).lives).toBe(3);
   expect(play(start(), HAY, HAY, HAY, WRONG, NEXT, HAY).lives).toBe(4);
 });
 
@@ -195,14 +197,25 @@ describe('on screen', () => {
   test('the third bale warns first, then says what it cost', () => {
     expect(root.querySelector('.panel')!.textContent).not.toContain(UI.hayWarning);
     press('Eat hay (3 left)');
+    const announced = () => root.querySelector('[data-part="announcer"]')!.textContent;
+    expect(announced()).not.toContain(UI.hayWarning);
     press('Eat hay (2 left)');
+    expect(announced()).toContain(UI.hayWarning);
     expect(root.querySelector('.panel')!.textContent).toContain(UI.hayWarning);
     const button = [...root.querySelectorAll('button')].find((b) => b.textContent === 'Eat hay (1 left)')!;
     expect(root.querySelector(`#${button.getAttribute('aria-describedby')}`)!.textContent).toBe(UI.hayWarning);
     press('Eat hay (1 left)');
     expect(root.querySelector('.panel')!.textContent).not.toContain(UI.hayWarning);
     expect(lives().getAttribute('aria-label')).toBe(UI.lives(4, 5));
-    expect(root.querySelector('[data-part="announcer"]')!.textContent).toBe(`Answer: A primary key ${UI.hayCost(4)}`);
+    expect(root.querySelector('[data-part="announcer"]')!.textContent).toBe(`Answer: A primary key. ${UI.hayCost(4)}`);
+  });
+
+  test('on the last life only the result is read out, not the answer twice', () => {
+    for (const a of [...times(12, WRONG, NEXT), HAY, HAY]) app.dispatch(a);
+    app.dispatch(HAY);
+    expect(status()).toContain('Answer: A primary key');
+    expect(root.querySelector('[data-part="announcer"]')!.textContent).not.toContain('Answer');
+    expect(document.activeElement).toBe(root.querySelector('[role="status"]'));
   });
 
   test('a life given back is announced with the last level of a camp', () => {

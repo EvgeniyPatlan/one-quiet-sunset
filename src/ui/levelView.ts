@@ -172,7 +172,7 @@ function playingView(props: LevelProps, level: Level): HTMLElement[] {
     ...(state.again === undefined ? [] : [el('p', { class: 'again-note' }, [state.again])]),
     ...hintsView(state),
     el('p', { class: 'attempts' }, [UI.attempts(ATTEMPTS - state.tries)]),
-    ...(state.hayUsed === HAY_PER_LEVEL - 1 ? [el('p', { class: 'attempts', id: WARNING_ID }, [UI.hayWarning])] : []),
+    ...(state.hayUsed === HAY_PER_LEVEL - 1 ? [el('p', { class: 'again-note', id: WARNING_ID }, [UI.hayWarning])] : []),
     controlsView(props, level),
     ...(state.notice ? [el('p', { class: 'notice' }, [UI.notices[state.notice]])] : []),
     ...(props.codeOpen ? [codeView((code) => dispatch({ type: 'cheat', code }))] : []),
