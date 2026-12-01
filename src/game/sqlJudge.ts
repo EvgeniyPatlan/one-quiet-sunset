@@ -19,8 +19,15 @@ function sameRows(a: readonly Row[], b: readonly Row[]): boolean {
   return x.length === y.length && x.every((row, i) => row === y[i]);
 }
 
-/** Wider results are not searched: nobody selects that many columns by accident. */
+/** In wider results only neighbouring columns are searched, which stays cheap. */
 const WIDEST = 12;
+
+/** Every run of `width` neighbouring columns. */
+function windows(columns: number, width: number): readonly (readonly number[])[] {
+  return Array.from({ length: Math.max(0, columns - width + 1) }, (_, from) =>
+    Array.from({ length: width }, (_, i) => from + i),
+  );
+}
 
 /** Every way to keep `width` of the columns, in their order. */
 function keeps(columns: number, width: number, from = 0): readonly (readonly number[])[] {
@@ -31,8 +38,9 @@ function keeps(columns: number, width: number, from = 0): readonly (readonly num
 
 /** True if some of the columns, in their order, hold exactly the expected rows. */
 function hidesRows(rows: readonly Row[], columns: number, expected: readonly Row[]): boolean {
-  if (columns > WIDEST) return false;
-  return keeps(columns, expected[0]?.length ?? 0).some((kept) =>
+  const width = expected[0]?.length ?? 0;
+  const choices = columns > WIDEST ? windows(columns, width) : keeps(columns, width);
+  return choices.some((kept) =>
     sameRows(rows.map((row) => kept.map((i) => row[i] ?? null)), expected),
   );
 }
