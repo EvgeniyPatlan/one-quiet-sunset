@@ -43,7 +43,29 @@ test('with reduced motion a scene is told at once and nothing moves', async ({ p
   await button(page, 'Climb on').click();
   for (const beat of SCENES.linux.beats) if (beat.say) await expect(page.locator('.told')).toContainText(beat.say, { timeout: 500 });
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  // The lunch is gone in the last picture, as the story says.
+  await expect(page.locator('.hay-pile')).toHaveCSS('opacity', '0');
 });
+
+for (const [width, height] of [[667, 375], [844, 390], [900, 420]] as const) {
+  test(`a scene and its words fit a phone held sideways at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/?levels=G1,P2&story');
+    await button(page, 'Skip the story').click();
+    await button(page, ANSWERS[3]!).click();
+    await button(page, 'Try the fix').click();
+    await button(page, 'Climb on').click();
+    await expect(page.locator('.told')).toContainText(SCENES.mongo.beats.at(-1)!.say!, { timeout: 9000 });
+    await page.screenshot({ path: `${SHOTS}/scene-side-${width}.png` });
+    const next = (await button(page, SCENES.next).boundingBox())!;
+    const words = (await page.locator('.told').boundingBox())!;
+    const goat = (await page.locator('.goat').boundingBox())!;
+    expect(next.y + next.height).toBeLessThanOrEqual(height);
+    expect(words.y).toBeGreaterThanOrEqual(0);
+    expect(goat.x + goat.width).toBeLessThanOrEqual(words.x + 8);
+    expect(goat.y).toBeGreaterThanOrEqual(0);
+  });
+}
 
 test('every mood', async ({ page }) => {
   await page.goto('/?levels=M2');
@@ -53,5 +75,6 @@ test('every mood', async ({ page }) => {
     const moods = ['sigh', 'eyeroll', 'whistle', 'cover', 'hide', 'stare', 'asleep', 'paged'];
     document.body.innerHTML = `<div style="display:grid;grid-template-columns:repeat(4,300px);background:#8fc4d8">${moods.map((p) => goatSvg(p)).join('')}${moods.map((p) => goatSvg(p, true)).join('')}</div>`;
   });
+  await expect(page.locator('body svg')).toHaveCount(16);
   await page.screenshot({ path: `${SHOTS}/moods.png`, fullPage: true });
 });

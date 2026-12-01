@@ -8,13 +8,11 @@ import type { GameState } from '../game/state';
 import type { CampId } from '../game/types';
 import { drawingNode, el } from './dom';
 import { prefersStill } from './still';
-import { LIFT_MS, liftView, routeView } from './routeView';
+import { routeView } from './routeView';
 
 export interface Stage {
   readonly node: HTMLElement;
   update(s: GameState): void;
-  /** Shows Pixel being carried from another level to this one. */
-  lift(s: GameState, fromIndex: number): void;
   /** The pager buzzes, and Pixel is not pleased. */
   page(s: GameState, onBuzz: () => void): void;
   destroy(): void;
@@ -60,32 +58,18 @@ export function createStage(onTapped: () => void): Stage {
   let closeness = 0;
   let map: HTMLElement | undefined;
 
-  let landing: ReturnType<typeof setTimeout> | undefined;
   let geared = false;
   let mood: Pose | undefined;
   let latest: GameState | undefined;
   let pageTimer: ReturnType<typeof setTimeout> | undefined;
 
-  const showMap = (next: HTMLElement | undefined): void => {
-    clearTimeout(landing);
-    landing = undefined;
-    map?.remove();
-    map = next;
-    if (map) world.append(map);
-    node.classList.toggle('mapping', map !== undefined);
-  };
-
   const showRoad = (s: GameState): void => {
     const won = s.phase === 'success';
-    const inAir = landing !== undefined;
-    // A flight ends by itself, unless the player already fixed something or fell.
-    if (inAir ? s.phase === 'playing' || s.phase === 'checking' : won === (map !== undefined)) return;
-    showMap(won ? routeView(s) : undefined);
-  };
-
-  const lift = (s: GameState, fromIndex: number): void => {
-    showMap(liftView(s, fromIndex));
-    landing = setTimeout(() => showMap(undefined), LIFT_MS);
+    if (won === (map !== undefined)) return;
+    map?.remove();
+    map = won ? routeView(s) : undefined;
+    if (map) world.append(map);
+    node.classList.toggle('mapping', won);
   };
 
   /** A mood only lasts while Pixel would otherwise just stand there. */
@@ -147,9 +131,5 @@ export function createStage(onTapped: () => void): Stage {
     showRoad(s);
     showPose(s);
   };
-  const destroy = (): void => {
-    clearTimeout(landing);
-    calm();
-  };
-  return { node, update, lift, page, destroy };
+  return { node, update, page, destroy: calm };
 }

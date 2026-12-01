@@ -47,10 +47,11 @@ function fly(map: HTMLElement, from: number, to: number): void {
   );
 }
 
-/** Pixel is carried from one level to the one it is on now. */
+/** Pixel is carried from a level to the summit. */
 export function liftView(s: GameState, fromIndex: number): HTMLElement {
   const from = routePlace(s, fromIndex);
-  const map = roadMap(s, from, s.index, true);
-  requestAnimationFrame(() => fly(map, from, routePlace(s, s.index)));
+  const top = s.levels.length;
+  const map = roadMap(s, from, top, true);
+  requestAnimationFrame(() => fly(map, from, routePlace(s, top)));
   return map;
 }

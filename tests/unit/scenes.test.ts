@@ -27,6 +27,14 @@ describe('moods', () => {
     expect(new Set(moods)).toEqual(new Set([...USUAL_MOODS, ...SPECIAL_MOODS]));
   });
 
+  test('short climbs and any place in them have a mood', () => {
+    for (const levels of [LEVELS.slice(0, 1), LEVELS.slice(5, 7), LEVELS.slice(30)]) {
+      for (let index = 0; index < levels.length; index++) {
+        expect([...USUAL_MOODS, ...SPECIAL_MOODS]).toContain(moodFor({ ...newGame(levels), index }));
+      }
+    }
+  });
+
   test('the first question is never a special one, and climbs differ', () => {
     expect(USUAL_MOODS).toContain(moods[0]);
     const other = newGame([...LEVELS.slice(0, 3)].reverse().concat(LEVELS.slice(3)));
@@ -105,6 +113,20 @@ describe('pager scenes', () => {
     play('network');
     for (const beat of SCENES.network.beats) if (beat.say) expect(document.body.textContent).toContain(beat.say);
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  test('a double press on Continue does not skip the game', () => {
+    let left = 0;
+    const view = breakView({ camp: 'mysql', lives: 5, geared: false, rng: () => 0.5, play: () => undefined, onDone: () => { left++; } })!;
+    document.body.replaceChildren(view.node);
+    view.start();
+    const find = (label: string) => [...view.node.querySelectorAll('button')].find((b) => b.textContent === label)!;
+    find(SCENES.next).click();
+    const second = new MouseEvent('click', { bubbles: true, detail: 2 });
+    find(BREAKS.skip).dispatchEvent(second);
+    expect(left).toBe(0);
+    find(BREAKS.skip).click();
+    expect(left).toBe(1);
   });
 
   test('a break starts with the scene, then offers the game', () => {

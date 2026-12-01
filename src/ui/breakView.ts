@@ -82,19 +82,25 @@ export function breakView({ camp, lives, geared, rng, play: playSound, onDone }:
   const node = el('main', { class: 'game' });
   const offer = (): void => {
     const top = heading();
+    const controls = el('div', { class: 'controls' }, [skip(), playButton(BREAKS.play)]);
+    // The second half of a double press on Continue lands here. It means nothing.
+    controls.addEventListener('click', (e) => e.detail > 1 && e.stopPropagation(), { capture: true });
+    node.classList.remove('scene');
     node.replaceChildren(picture('happy', campScene(camp, 0, 0.5), geared), panel);
     panel.replaceChildren(
-    el('aside', { class: 'ad', 'aria-label': BREAKS.adLabel }, [el('b', {}, [BREAKS.adLabel]), el('p', {}, [about.ad])]),
+      el('aside', { class: 'ad', 'aria-label': BREAKS.adLabel }, [el('b', {}, [BREAKS.adLabel]), el('p', {}, [about.ad])]),
       top,
       el('p', {}, [about.how]),
-      el('div', { class: 'controls' }, [skip(), playButton(BREAKS.play)]),
+      controls,
     );
     top.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   };
   const scene = sceneView({ camp, geared, play: playSound, onDone: offer });
-  if (scene) node.append(...scene.nodes);
-  else offer();
+  if (scene) {
+    node.classList.add('scene');
+    node.append(...scene.nodes);
+  } else offer();
   const destroy = (): void => {
     scene?.destroy();
     stop();

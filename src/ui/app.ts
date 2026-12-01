@@ -19,6 +19,8 @@ import { UI } from '../content/ui';
 import { createStage } from './stage';
 import { breakView } from './breakView';
 import type { BreakView } from './breakView';
+import { flightView } from './flightView';
+import type { FlightView } from './flightView';
 import { companyOf, introView, lastAlertView, picnicView, resumeView } from './storyView';
 import { soundButton } from './soundButton';
 import { summitView } from './summitView';
@@ -155,6 +157,7 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
   let destroyed = false;
   let reading = false;
   let rest: BreakView | undefined;
+  let flight: FlightView | undefined;
   // Set when the player starts over, so the first action replaces the kept climb.
   let startingOver = false;
   let beep: ReturnType<typeof setTimeout> | undefined;
@@ -278,6 +281,17 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
     openAtTop(root, 'summit');
   };
 
+  /** Through the air first, then the summit. */
+  const showFlight = (fromIndex: number): void => {
+    stage.destroy();
+    flight = flightView(state, fromIndex, () => {
+      flight = undefined;
+      showSummit();
+      openAtTop(root, 'summit');
+    });
+    view.replaceChildren(flight.node);
+  };
+
   const showSummit = (): void => {
     stage.destroy();
     if (!story) return showSunset();
@@ -292,13 +306,13 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
       showGame();
     } else if (state.phase === 'break') showBreak();
     else if (state.phase !== 'summit') renderPanel();
+    else if (before.phase !== 'summit' && state.notice === 'lift') showFlight(before.index);
     else if (before.phase !== 'summit') showSummit();
     const target = focusFor(before, state);
     if (target === 'same') restorePlace(root, place);
     else if (target === 'top') openAtTop(root, RESULT_FOCUS[state.phase] ?? 'heading');
     else focusKey(root, target);
-    const lifted = state.notice === 'lift';
-    if (target === 'top' && state.phase === 'playing' && !lifted) page();
+    if (target === 'top' && state.phase === 'playing') page();
   };
 
   const keep = (): void => {
@@ -331,7 +345,6 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
     const spoken = announcement(action, state);
     if (spoken !== undefined) announce(announcer, spoken);
     show(before);
-    if (state.notice === 'lift' && action.type === 'cheat') stage.lift(state, before.index);
     if (known && state.index === before.index) focusKey(root, state.helpsTaken ? 'help' : 'heading');
     if (action.type === 'submit' && action.submission.kind === 'sql') void askPostgres(action.submission.text);
   };
@@ -344,6 +357,7 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
     clearInterval(timer);
     clearTimeout(beep);
     endBreak();
+    flight?.destroy();
     stage.destroy();
     WAKING_EVENTS.forEach((e) => document.removeEventListener(e, unlock, { capture: true }));
     runner?.destroy();
