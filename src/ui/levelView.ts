@@ -1,5 +1,5 @@
 import { UI } from '../content/ui';
-import { ATTEMPTS, HAY_PER_LEVEL, MAX_LIVES, PANIC_SECONDS, currentLevel, hints, isCampEnd } from '../game/state';
+import { ATTEMPTS, HAY_PER_LEVEL, PANIC_SECONDS, currentLevel, hints } from '../game/state';
 import type { Action, GameState } from '../game/state';
 import type { Level } from '../game/types';
 import { codeView } from './codeView';
@@ -99,7 +99,7 @@ function costLine(s: GameState, level: Level): string {
 
 function resultView({ state, dispatch, pagerLine }: LevelProps, level: Level): HTMLElement {
   const won = state.phase === 'success';
-  const extra = won ? (isCampEnd(state) && state.lives < MAX_LIVES ? UI.healed : undefined) : costLine(state, level);
+  const extra = won ? undefined : costLine(state, level);
   const again = state.lives === 0 ? UI.backToCamp : UI.retry;
   const lines =
     state.verdict && !state.verdict.ok

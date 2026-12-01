@@ -20,7 +20,6 @@ export const UI = {
   hayWarning: 'The third bale costs a life.',
   hayCost: (left: number): string => `Pixel loses a life: ${left} left.`,
   hayLastLife: 'Pixel eats the third bale and finds the answer inside.',
-  healed: 'The keeper patches Pixel up. One life is back.',
   backToCamp: 'Back to camp',
   summit: 'Summit',
   route: (height: string, summit: string): string => `The road up the mountain. Pixel climbs to ${height} of ${summit}.`,

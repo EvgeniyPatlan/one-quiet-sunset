@@ -4,7 +4,7 @@ import { answerText, checkAnswer } from './check';
 import type { Again, Submission, Verdict } from './check';
 import type { CampId, Level } from './types';
 
-export type Phase = 'playing' | 'checking' | 'disaster' | 'success' | 'summit';
+export type Phase = 'playing' | 'checking' | 'disaster' | 'success' | 'break' | 'summit';
 
 export type Notice = 'helps' | 'spent' | 'gear' | 'lift' | 'there' | 'unknown';
 
@@ -42,12 +42,15 @@ export interface GameState {
   readonly campHay: number;
   /** Pixel wears climbing gear. */
   readonly geared: boolean;
+  /** Whether there is a game to rest with after each camp. */
+  readonly breaks: boolean;
 }
 
 export type Action =
   | { readonly type: 'submit'; readonly submission: Submission }
   | { readonly type: 'judged'; readonly run: number; readonly result: Verdict | Again }
   | { readonly type: 'continue' }
+  | { readonly type: 'rest'; readonly won: boolean }
   | { readonly type: 'hay' }
   | { readonly type: 'cheat'; readonly code: string }
   | { readonly type: 'help' }
@@ -95,6 +98,7 @@ export function newGame(levels: readonly Level[], timerOn = true, run = 0): Game
     campPassed: 0,
     campHay: 0,
     geared: false,
+    breaks: false,
   };
 }
 
@@ -148,7 +152,14 @@ function climb(s: GameState): GameState {
   const won = { ...s, hayLeftTotal, passed: s.passed + 1 };
   if (s.index === s.levels.length - 1) return { ...won, phase: 'summit', verdict: undefined };
   const next = freshLevel(won, s.index + 1);
-  return isCampEnd(s) ? enterCamp({ ...next, lives: Math.min(MAX_LIVES, s.lives + 1) }) : next;
+  if (!isCampEnd(s)) return next;
+  return s.breaks ? { ...enterCamp(next), phase: 'break' } : enterCamp(next);
+}
+
+/** The game is over or skipped. A win gives one missing life back. */
+function endBreak(s: GameState, won: boolean): GameState {
+  if (s.phase !== 'break') return s;
+  return { ...s, phase: 'playing', lives: won ? Math.min(MAX_LIVES, s.lives + 1) : s.lives };
 }
 
 /** Out of lives: the camp starts again, and so does what was earned in it. */
@@ -233,6 +244,8 @@ function act(s: GameState, a: Action): GameState {
       return judged(s, a.run, a.result);
     case 'continue':
       return next(s);
+    case 'rest':
+      return endBreak(s, a.won);
     case 'hay':
       return eatHay(s);
     case 'cheat':

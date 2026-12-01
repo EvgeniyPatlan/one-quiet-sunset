@@ -17,6 +17,8 @@ import type { Draft } from './draft';
 import { levelView, updateSubmit, updateTimer } from './levelView';
 import { UI } from '../content/ui';
 import { createStage } from './stage';
+import { breakView } from './breakView';
+import type { BreakView } from './breakView';
 import { companyOf, introView, lastAlertView, picnicView, resumeView } from './storyView';
 import { soundButton } from './soundButton';
 import { summitView } from './summitView';
@@ -34,6 +36,8 @@ export interface AppOptions {
   readonly storage?: Store;
   readonly pool?: readonly Level[];
   readonly sound?: Sound;
+  /** Offers a small game after each camp. */
+  readonly breaks?: boolean;
 }
 
 export interface AppHandle {
@@ -138,17 +142,19 @@ const needsSql = ({ levels, index }: GameState): boolean =>
 /** Waiting for Postgres keeps focus where it is. Coming back goes to the text. */
 function focusFor(before: GameState, s: GameState): 'same' | 'top' | string {
   if (s.index !== before.index) return 'top';
+  if (before.phase === 'break') return 'top';
   if (s.phase === 'checking' || s.phase === before.phase) return 'same';
   if (s.phase === 'summit') return 'top';
   return RESULT_FOCUS[s.phase] ?? (before.phase === 'checking' ? 'text' : 'heading');
 }
 
-export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story = false, storage, pool = levels, sound }: AppOptions): AppHandle {
-  let state = newGame(levels);
+export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story = false, storage, pool = levels, sound, breaks = false }: AppOptions): AppHandle {
+  let state: GameState = { ...newGame(levels), breaks };
   let draft = newDraft(currentLevel(state), rng);
   let codeOpen = false;
   let destroyed = false;
   let reading = false;
+  let rest: BreakView | undefined;
   // Set when the player starts over, so the first action replaces the kept climb.
   let startingOver = false;
   let beep: ReturnType<typeof setTimeout> | undefined;
@@ -178,6 +184,22 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
     stage.update(state);
   };
 
+  const endBreak = (): void => {
+    rest?.destroy();
+    rest = undefined;
+  };
+
+  /** Rest in the camp that was just finished. A camp without a game is left at once. */
+  const showBreak = (): void => {
+    const camp = state.levels[state.index - 1]?.camp;
+    const { lives, geared } = state;
+    const onDone = (won: boolean): void => dispatch({ type: 'rest', won });
+    rest = camp && breakView({ camp, lives, geared, rng, onDone });
+    if (!rest) return onDone(false);
+    stage.destroy();
+    view.replaceChildren(rest.node);
+  };
+
   const showGame = (): void => {
     codeOpen = false;
     stage.destroy();
@@ -194,7 +216,7 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
   const climbAgain = (): void => {
     clearTimeout(beep);
     startingOver = true;
-    state = newGame(redraw?.() ?? levels, state.timerOn, state.run);
+    state = { ...newGame(redraw?.() ?? levels, state.timerOn, state.run), breaks };
     pagerLines = shuffle(STORY.pagerLines, rng);
     warm();
     draft = newDraft(currentLevel(state), rng);
@@ -257,7 +279,11 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
 
   const show = (before: GameState): void => {
     const place = placeIn(root);
-    if (state.phase !== 'summit') renderPanel();
+    if (before.phase === 'break') {
+      endBreak();
+      showGame();
+    } else if (state.phase === 'break') showBreak();
+    else if (state.phase !== 'summit') renderPanel();
     else if (before.phase !== 'summit') showSummit();
     const target = focusFor(before, state);
     if (target === 'same') restorePlace(root, place);
@@ -307,13 +333,15 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
     destroyed = true;
     clearInterval(timer);
     clearTimeout(beep);
+    endBreak();
     stage.destroy();
     WAKING_EVENTS.forEach((e) => document.removeEventListener(e, unlock, { capture: true }));
     runner?.destroy();
   };
   const start = (): void => {
     reading = false;
-    showGame();
+    if (state.phase === 'break') showBreak();
+    else showGame();
     openAtTop(root, 'heading');
   };
   const begin = (): void => {
@@ -322,7 +350,7 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
   };
 
   const resume = (saved: GameState): void => {
-    state = saved;
+    state = { ...saved, breaks };
     const level = currentLevel(state);
     const fresh = newDraft(level, rng);
     draft = state.helped ? solvedDraft(fresh, level) : fresh;

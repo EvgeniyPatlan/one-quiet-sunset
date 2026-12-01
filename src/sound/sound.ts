@@ -142,6 +142,7 @@ export function soundFor(before: GameState, s: GameState, a: Action): SoundName 
   if (s.faints > before.faints) return 'faint';
   if (s.lives < before.lives) return 'life';
   if (a.type === 'hay') return 'munch';
+  if (a.type === 'rest') return a.won ? 'win' : undefined;
   if (s.phase === before.phase) return undefined;
   if (s.phase === 'success') return 'win';
   return s.phase === 'disaster' ? 'fall' : undefined;

@@ -11,11 +11,12 @@ import { button, drawingNode, el } from './dom';
 const PAGER =
   '<svg aria-hidden="true" viewBox="0 0 32 24"><rect width="32" height="24" rx="5" fill="#14354a"/><rect x="6" y="5" width="20" height="7" fill="#ffd27a"/></svg>';
 
-function picture(pose: Pose): HTMLElement {
+/** Pixel on the lower ledge of some place. */
+export function picture(pose: Pose, scene = dawnScene(), geared = false): HTMLElement {
   return el('div', { class: 'stage', 'data-ledge': '0' }, [
     el('div', { class: 'world' }, [
-      el('div', { class: 'scene' }, [drawingNode(dawnScene())]),
-      el('div', { class: 'goat', 'data-pose': pose }, [drawingNode(goatSvg(pose))]),
+      el('div', { class: 'scene' }, [drawingNode(scene)]),
+      el('div', { class: 'goat', 'data-pose': pose }, [drawingNode(goatSvg(pose, geared))]),
     ]),
   ]);
 }
