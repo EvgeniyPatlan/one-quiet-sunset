@@ -108,6 +108,12 @@ test('command: right, wrong, and not understood', () => {
   expect(checkAnswer(l2, { kind: 'command', text: 'hello' })).toEqual({ again: UI.unknownCommand });
 });
 
+test('C1 accepts the rule with its parts in either order', () => {
+  for (const pieces of [['allow', 'tcp 5432', 'from app-security-group'], ['allow', 'from app-security-group', 'tcp 5432']]) {
+    expect(checkAnswer(byId('C1'), { kind: 'pieces', pieces })).toEqual({ ok: true });
+  }
+});
+
 test('SQL is not judged here', () => {
   expect(() => checkAnswer(byId('P1'), { kind: 'sql', text: 'SELECT 1' })).toThrow();
 });

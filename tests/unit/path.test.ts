@@ -84,7 +84,7 @@ test('the sunset holds a whole climb: every light, and a pile of hay that fits',
 
 test('Postgres waits until its camp is near', () => {
   let warmed = 0;
-  const runner: SqlRunner = { warm: () => { warmed++; }, run: () => new Promise(() => undefined), destroy: () => undefined };
+  const runner: SqlRunner = { warm: () => { warmed++; }, rest: () => undefined, run: () => new Promise(() => undefined), destroy: () => undefined };
   mount(['M2', 'P2', 'P4', 'P6', 'P1'].map(byId), { runner });
   expect(warmed).toBe(0);
   app.dispatch(RIGHT);
@@ -93,6 +93,24 @@ test('Postgres waits until its camp is near', () => {
   app.dispatch(RIGHT);
   app.dispatch(NEXT);
   expect(warmed).toBe(1);
+});
+
+test('Postgres is put away once no level ahead needs it', () => {
+  let rested = 0;
+  const runner: SqlRunner = { warm: () => undefined, rest: () => { rested++; }, run: () => new Promise(() => undefined), destroy: () => undefined };
+  mount(['P2', 'P1'].map(byId), { runner });
+  expect(rested).toBe(0);
+  app.destroy();
+  mount(['M2', 'P2'].map(byId), { runner });
+  app.dispatch(RIGHT);
+  app.dispatch(NEXT);
+  expect(rested).toBeGreaterThan(0);
+});
+
+test('the heading says where on the path the player is', () => {
+  mount(CLIMB);
+  const id = root.querySelector('h1')!.getAttribute('aria-describedby')!;
+  expect(root.querySelector(`#${id}`)!.textContent).toBe(UI.place(1, 3));
 });
 
 describe('coming back', () => {
@@ -126,6 +144,18 @@ describe('coming back', () => {
     expect(heading()).toBe(CLIMB[0]!.name);
     app.dispatch({ type: 'hay' });
     expect(storage.text).not.toBe(kept);
+  });
+
+  test('an answer already filled in is still filled in', () => {
+    const storage = store();
+    mount(CLIMB, { storage, story: true });
+    press(STORY.skip);
+    app.dispatch({ type: 'hay' });
+    storage.text = JSON.stringify({ ...JSON.parse(storage.text!), helpsTaken: true, helpsLeft: 9, helped: true });
+    app.destroy();
+    mount(CLIMB, { storage, story: true });
+    press(STORY.resume, 'Try the fix');
+    expect(app.getState().phase).toBe('success');
   });
 
   test('without a save the story starts as usual, and nothing is saved just by reading', () => {

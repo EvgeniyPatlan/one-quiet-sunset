@@ -69,7 +69,7 @@ describe('intro', () => {
 
   test('Postgres warms up while the player reads', () => {
     let warmed = 0;
-    const runner: SqlRunner = { warm: () => { warmed++; }, run: () => new Promise(() => undefined), destroy: () => undefined };
+    const runner: SqlRunner = { warm: () => { warmed++; }, rest: () => undefined, run: () => new Promise(() => undefined), destroy: () => undefined };
     mount([byId('P1')], true, runner);
     expect(warmed).toBe(1);
   });

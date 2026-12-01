@@ -1,7 +1,7 @@
 import type { Rng } from '../game/draw';
 import { currentLevel, hints, newGame, reduce } from '../game/state';
 import type { Action, GameState, Phase } from '../game/state';
-import { loadGame, saveGame } from '../game/save';
+import { clearSave, loadGame, saveGame } from '../game/save';
 import type { Store } from '../game/save';
 import { judgeSql } from '../game/sqlJudge';
 import type { SqlOutcome } from '../game/sqlJudge';
@@ -134,6 +134,8 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
   let codeOpen = false;
   let destroyed = false;
   let reading = false;
+  // Set when the player starts over, so the first action replaces the kept climb.
+  let startingOver = false;
   let beep: ReturnType<typeof setTimeout> | undefined;
   let pagerLines = shuffle(STORY.pagerLines, rng);
   const openCode = (): void => {
@@ -170,10 +172,12 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
 
   const warm = (): void => {
     if (needsSql(state)) runner?.warm();
+    else runner?.rest();
   };
 
   const climbAgain = (): void => {
     clearTimeout(beep);
+    startingOver = true;
     state = newGame(redraw?.() ?? levels, state.timerOn, state.run);
     pagerLines = shuffle(STORY.pagerLines, rng);
     warm();
@@ -236,6 +240,13 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
     else focusKey(root, target);
   };
 
+  const keep = (): void => {
+    if (!storage) return;
+    if (startingOver) clearSave(storage);
+    startingOver = false;
+    saveGame(storage, state);
+  };
+
   const dispatch = (action: Action): void => {
     if (reading) return;
     const before = state;
@@ -246,7 +257,7 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
       stage.update(state);
       return;
     }
-    if (storage) saveGame(storage, state);
+    keep();
     if (state.index !== before.index) {
       draft = newDraft(currentLevel(state), rng);
       warm();
@@ -277,7 +288,9 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
 
   const resume = (saved: GameState): void => {
     state = saved;
-    draft = newDraft(currentLevel(state), rng);
+    const level = currentLevel(state);
+    const fresh = newDraft(level, rng);
+    draft = state.helped ? solvedDraft(fresh, level) : fresh;
     warm();
     start();
   };
@@ -287,6 +300,7 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
   if (saved) {
     view.replaceChildren(
       resumeView(saved, () => resume(saved), () => {
+        startingOver = true;
         begin();
         openAtTop(root, 'heading');
       }),

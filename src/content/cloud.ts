@@ -13,6 +13,7 @@ export const CLOUD_LEVELS: readonly Level[] = [
       kind: 'pieces',
       accepted: [
         ['allow', 'tcp 5432', 'from app-security-group'],
+        ['allow', 'from app-security-group', 'tcp 5432'],
       ],
       decoys: ['from 0.0.0.0/0', 'all ports', 'from anywhere (temporary)'],
       disaster: 'The strangers bring strangers. "Temporary" turns six this spring.',

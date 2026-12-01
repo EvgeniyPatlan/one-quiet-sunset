@@ -28,9 +28,16 @@ export function clearSave(store: Store): void {
   }
 }
 
+/** True if the store already holds this climb further up, as when an old tab wakes. */
+function isBehind(store: Store, s: GameState): boolean {
+  const kept = loadGame(store, s.levels);
+  return kept !== undefined && kept.index > s.index && kept.levels.every((l, i) => l.id === s.levels[i]?.id);
+}
+
 export function saveGame(store: Store, state: GameState): void {
   if (state.phase === 'summit') return clearSave(store);
   const s = settled(state);
+  if (isBehind(store, s)) return;
   const { index, hayUsed, hayLeftTotal, disasters, timerOn, stumbled, passed, helpsLeft, helpsTaken, helped } = s;
   const ids = s.levels.map((l) => l.id);
   const data = { v: VERSION, ids, index, hayUsed, hayLeftTotal, disasters, timerOn, stumbled, passed, helpsLeft, helpsTaken, helped };

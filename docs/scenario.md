@@ -205,7 +205,7 @@ Hay 1: "A tiny cat can knock." Hay 2: "`nc`, scan only, verbose, host, port."
 Success: *Knock knock. "Who's there?" "SYN." "SYN who?" The troll weeps with joy.*
 
 **N5 · The Forwarding Address** (Fix, Pieces)
-Scene: After failover to `db2.goat.` clients still visit dead `db1`. The record was
+Scene: After failover to `db2.goat`, clients still visit dead `db1`. The record was
 `db.goat. 86400 IN CNAME db1.goat.`
 Task: Build the corrected record, ready for a faster next failover.
 Answer: `db.goat.` `30` `IN CNAME` `db2.goat.`

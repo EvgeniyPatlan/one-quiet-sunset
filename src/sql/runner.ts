@@ -4,6 +4,8 @@ import type { FromWorker, ToWorker } from './protocol';
 export interface SqlRunner {
   /** Starts a sandbox ahead of time. */
   warm(): void;
+  /** Stops a sandbox that is not needed for now. */
+  rest(): void;
   run(sql: string): Promise<SqlOutcome>;
   destroy(): void;
 }
@@ -89,14 +91,18 @@ export function createRunner(makeWorker: () => Worker): SqlRunner {
     return outcome;
   };
 
-  const destroy = (): void => {
-    destroyed = true;
+  const rest = (): void => {
     spare?.worker.terminate();
     spare = undefined;
+  };
+
+  const destroy = (): void => {
+    destroyed = true;
+    rest();
     stops.forEach((stop) => stop());
   };
 
-  return { warm, run, destroy };
+  return { warm, rest, run, destroy };
 }
 
 export const browserRunner = (): SqlRunner =>

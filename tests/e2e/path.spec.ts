@@ -71,6 +71,7 @@ for (const [screen, use] of SCREENS) {
       await expect(page.getByText('42 incidents fixed. 0 pages. Uptime: one whole sunset.')).toBeVisible();
       await page.screenshot({ path: `${SHOTS}/path-${screen}-sunset.png` });
       expect(errors).toEqual([]);
+      expect(postgres.length).toBeGreaterThan(0);
       expect(Math.min(...postgres)).toBeGreaterThan(20);
     });
   });

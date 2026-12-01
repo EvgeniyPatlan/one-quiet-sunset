@@ -93,7 +93,7 @@ export const NETWORK_LEVELS: readonly Level[] = [
     camp: 'network',
     name: 'The Forwarding Address',
     type: 'Fix',
-    scene: 'After failover to db2.goat. clients still visit dead db1. The record was',
+    scene: 'After failover to db2.goat, clients still visit dead db1. The record was',
     code: 'db.goat. 86400 IN CNAME db1.goat.',
     task: 'Build the corrected record, ready for a faster next failover.',
     answer: {

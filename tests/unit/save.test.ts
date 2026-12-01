@@ -47,6 +47,30 @@ test('the last level won is played once more, and the summit leaves nothing to r
   expect(store.text).toBeNull();
 });
 
+test('an old tab does not overwrite newer progress of the same climb', () => {
+  const store = memory();
+  const behind = newGame(climb);
+  saveGame(store, play(behind, RIGHT, NEXT));
+  const newer = store.text;
+  saveGame(store, play(behind, { type: 'hay' }));
+  expect(store.text).toBe(newer);
+});
+
+test('another climb, or the same place, is saved over', () => {
+  const store = memory();
+  saveGame(store, play(newGame(climb), RIGHT, NEXT));
+  saveGame(store, play(newGame(climb), RIGHT, NEXT, { type: 'hay' }));
+  expect(loadGame(store, LEVELS)).toMatchObject({ index: 1, hayUsed: 1 });
+  saveGame(store, newGame([...climb].reverse()));
+  expect(loadGame(store, LEVELS)).toMatchObject({ index: 0 });
+});
+
+test('an unreadable save is simply replaced', () => {
+  const store = memory('{');
+  saveGame(store, newGame(climb));
+  expect(loadGame(store, LEVELS)).toMatchObject({ index: 0 });
+});
+
 const good = (): Record<string, unknown> => {
   const store = memory();
   saveGame(store, play(newGame(climb), RIGHT, NEXT));

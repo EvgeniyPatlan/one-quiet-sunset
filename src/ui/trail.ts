@@ -2,6 +2,8 @@ import { UI } from '../content/ui';
 import type { GameState } from '../game/state';
 import { el } from './dom';
 
+export const PLACE_ID = 'place';
+
 /** The whole path as one row of steps, grouped by camp. */
 export function trailView({ levels, index, phase }: GameState): HTMLElement {
   const done = phase === 'success' ? index + 1 : index;
@@ -14,7 +16,7 @@ export function trailView({ levels, index, phase }: GameState): HTMLElement {
     el('span', { 'data-camp': camp }, steps.filter((s) => s.camp === camp).map((s) => s.node)),
   );
   return el('div', { class: 'trail' }, [
-    el('span', { class: 'place' }, [UI.place(index + 1, levels.length)]),
+    el('span', { class: 'place', id: PLACE_ID }, [UI.place(index + 1, levels.length)]),
     el('span', { class: 'steps-row', 'aria-hidden': 'true' }, groups),
   ]);
 }
