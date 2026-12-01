@@ -63,3 +63,32 @@ test('a camp without real SQL levels, or a climb without Postgres Cliffs, needs 
   const plain = { ...CAMPS, postgres: CAMPS.postgres.filter((l) => !isSql(l)).slice(0, 20) };
   expect(drawRoute(plain, { perCamp: 4, camps: ['postgres'] }, seeded(1))).toHaveLength(4);
 });
+
+const cliffs = CAMPS.postgres;
+const pool = (postgres: readonly Level[]) => ({ ...CAMPS, postgres });
+const onlyCliffs = { perCamp: 2, camps: ['postgres'] } as const;
+const sqlLevels = cliffs.filter(isSql);
+const plainLevels = cliffs.filter((l) => !isSql(l));
+
+test('a draw that already holds a real SQL level is left as drawn', () => {
+  expect(drawRoute(pool(sqlLevels.slice(0, 2)), onlyCliffs, seeded(1))).toEqual(sqlLevels.slice(0, 2));
+});
+
+test('a camp without real SQL levels is left as drawn', () => {
+  expect(drawRoute(pool(plainLevels.slice(0, 2)), onlyCliffs, seeded(1))).toEqual(plainLevels.slice(0, 2));
+});
+
+test.each([0, 1, 2, 3, 4])('a pool of five keeps its steepness with the real SQL level in place %i', (place) => {
+  const five = plainLevels.slice(0, 5).map((l, i) => (i === place ? sqlLevels[0]! : l));
+  for (let seed = 0; seed < 30; seed++) {
+    const [gentle, steep] = drawRoute(pool(five), onlyCliffs, seeded(seed * 37));
+    expect([gentle, steep].includes(sqlLevels[0])).toBe(true);
+    expect(five.indexOf(gentle!) < 2 && five.indexOf(steep!) >= 2).toBe(true);
+  }
+});
+
+test('a constant rng still gives a whole route with real SQL', () => {
+  const route = drawRoute(CAMPS, CHOICE, () => 0.5);
+  expect(new Set(route).size).toBe(28);
+  expect(route.some(isSql)).toBe(true);
+});
