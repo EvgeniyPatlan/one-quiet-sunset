@@ -51,9 +51,13 @@ the mountain, and Pixel walks to the next place on it. The far mountain grows as
 
 **Lives and attempts.** [user, 2026-12-01; the numbers are calls] Pixel has 5 lives and each question 3 attempts.
 A wrong answer uses an attempt. The third costs a life and gives three new attempts; eaten hay stays eaten. With no lives left, Pixel goes
-back to the start of the current camp with 5 new lives; hay and levels earned in that camp are earned again. Finishing
-a camp gives one life back. "Try again" answers and fainting cost nothing, and neither do the first two bales of hay.
+back to the start of the current camp with 5 new lives; hay and levels earned in that camp are earned again. Winning
+a camp game gives one life back. "Try again" answers and fainting cost nothing, and neither do the first two bales of hay.
 The third bale shows the answer and costs a life; the game warns first. [user, 2026-12-01]
+
+**Camp games.** [user, 2026-12-01] After each camp but the last there is a break: an invented ad and a small game
+(campfire jump, toilet maze, shell game, tic-tac-toe, perfect coffee, catch the hay). Games are for resting: they can
+always be skipped, losing costs nothing, and winning gives one missing life back. They work by keyboard, mouse and touch.
 
 **Hints.** Three hay bales per level: hay 1 nudges, hay 2 nudges harder, hay 3 shows the answer (and costs a life), which the
 player then enters. Uneaten bales go to the summit picnic (maximum 126). [call]

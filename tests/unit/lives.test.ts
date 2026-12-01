@@ -57,11 +57,8 @@ test('replaying a camp does not count its levels or hay twice', () => {
   expect(done).toMatchObject({ phase: 'summit', passed: 5, hayLeftTotal: 14 });
 });
 
-test('finishing a camp gives one life back, never more than all', () => {
-  const hurt = play(start(), ...times(3, WRONG, NEXT), RIGHT, NEXT);
-  expect(hurt.lives).toBe(4);
-  expect(play(hurt, RIGHT, NEXT)).toMatchObject({ index: 2, lives: 5 });
-  expect(play(start(), RIGHT, NEXT, RIGHT, NEXT).lives).toBe(5);
+test('finishing a camp gives no life by itself', () => {
+  expect(play(start(), ...times(3, WRONG, NEXT), RIGHT, NEXT, RIGHT, NEXT).lives).toBe(4);
 });
 
 const HAY: Action = { type: 'hay' };
@@ -216,14 +213,6 @@ describe('on screen', () => {
     expect(status()).toContain('Answer: A primary key');
     expect(root.querySelector('[data-part="announcer"]')!.textContent).not.toContain('Answer');
     expect(document.activeElement).toBe(root.querySelector('[role="status"]'));
-  });
-
-  test('a life given back is announced with the last level of a camp', () => {
-    for (const a of [...times(3, WRONG, NEXT), RIGHT]) app.dispatch(a);
-    expect(status()).not.toContain(UI.healed);
-    app.dispatch(NEXT);
-    app.dispatch(RIGHT);
-    expect(status()).toContain(UI.healed);
   });
 });
 

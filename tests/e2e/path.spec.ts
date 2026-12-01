@@ -39,6 +39,13 @@ async function solve(page: Page): Promise<void> {
   await expect(button(page, 'Climb on')).toBeVisible({ timeout: 20000 });
 }
 
+/** On to the next level, past the game that follows each camp. */
+async function climbOn(page: Page): Promise<void> {
+  await button(page, 'Climb on').click();
+  const skip = button(page, 'Skip the game');
+  if (await skip.count()) await skip.click();
+}
+
 const SCREENS = [
   ['desktop', { viewport: { width: 1280, height: 800 } }],
   ['phone', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }],
@@ -68,7 +75,7 @@ for (const [screen, use] of SCREENS) {
           await page.screenshot({ path: `${SHOTS}/path-${screen}-${String(level).padStart(2, '0')}.png` });
         }
         await solve(page);
-        await button(page, 'Climb on').click();
+        await climbOn(page);
       }
       await button(page, 'Acknowledge').click();
       await button(page, 'Enjoy the silence').click();

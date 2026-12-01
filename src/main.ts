@@ -36,4 +36,5 @@ mountApp(root, {
   sound: browserSound(storage),
   storage,
   story,
+  breaks: story,
 });
