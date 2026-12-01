@@ -96,8 +96,8 @@ for (const [screen, use] of SCREENS) {
       await expect(page.getByText('42 incidents fixed. 0 pages. Uptime: one whole sunset.')).toBeVisible();
       await page.screenshot({ path: `${SHOTS}/path-${screen}-sunset.png` });
       expect(errors).toEqual([]);
-      // A route drawn without a real SQL level never downloads Postgres.
-      expect(postgres.length > 0).toBe(sql > 0);
+      expect(sql).toBeGreaterThan(0);
+      expect(postgres.length).toBeGreaterThan(0);
       expect(Math.min(...postgres)).toBeGreaterThan(12);
     });
   });

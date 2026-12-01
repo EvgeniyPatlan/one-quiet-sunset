@@ -37,7 +37,7 @@ knowing something, or an explanation is technically wrong. DBAs will notice.
 **The climb.** All 42 levels in one long path: 7 camps × 6 levels. [user, 2026-12-01; first planned as 14 of 42]
 
 **Choosing a route.** [user, 2026-12-01] Before a climb the player chooses its length (2, 4 or 6 levels per camp) and
-its camps. Levels are drawn at random.
+its camps. Levels are drawn at random, but Postgres Cliffs always has at least one with real SQL.
 
 **Order of levels.** [call] Each camp has three *gentle* levels (1–3) and three *steep* levels (4–6). Camps
 always come in the same order. Inside a camp the gentle levels come first, then the steep ones, and each
