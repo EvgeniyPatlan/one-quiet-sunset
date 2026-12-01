@@ -182,7 +182,7 @@ test('secret codes work', async ({ page }) => {
   await expect(page.getByText('Percona to the rescue!').first()).toBeVisible();
   await button(page, 'Percona help (10 left)').click();
   await page.screenshot({ path: `${SHOTS}/help-wide.png`, fullPage: true });
-  await whisper(codes!.jumps[1]!);
+  await whisper(codes!.jumps[0]!);
   await expect(page.getByRole('heading', { name: 'Flooded with Binlogs' })).toBeVisible();
   await button(page, 'Percona help (9 left)').click();
   await button(page, 'Try the fix').click();

@@ -21,6 +21,8 @@ export const UI = {
   hayCost: (left: number): string => `Pixel loses a life: ${left} left.`,
   hayLastLife: 'Pixel eats the third bale and finds the answer inside.',
   backToCamp: 'Back to camp',
+  flight: 'To the top',
+  land: 'Continue',
   summit: 'Summit',
   route: (height: string, summit: string): string => `The road up the mountain. Pixel climbs to ${height} of ${summit}.`,
   summitHeight: (height: string): string => `Summit: ${height}`,
@@ -65,7 +67,6 @@ export const UI = {
     spent: 'Percona already came by on this climb.',
     gear: 'Yellow cap on, rope packed, ice axe sharp. Pixel is fully equipped and on the last ledge.',
     lift: 'Thup thup thup. Someone up there knows Pixel.',
-    there: 'This is the last ledge. The only way is up.',
     unknown: "Old Marmot squints. That's not a code.",
   },
 } as const;

@@ -6,7 +6,7 @@ import type { CampId, Level } from './types';
 
 export type Phase = 'playing' | 'checking' | 'disaster' | 'success' | 'break' | 'summit';
 
-export type Notice = 'helps' | 'spent' | 'gear' | 'lift' | 'there' | 'unknown';
+export type Notice = 'helps' | 'spent' | 'gear' | 'lift' | 'unknown';
 
 export interface GameState {
   readonly levels: readonly Level[];
@@ -199,10 +199,8 @@ function toLast(s: GameState): GameState {
   return currentLevel(there).camp === currentLevel(s).camp ? there : enterCamp(there);
 }
 
-function lift(s: GameState): GameState {
-  const there = toLast(s);
-  return { ...there, notice: there === s ? 'there' : 'lift' };
-}
+/** To the very end, past everything. */
+const lift = (s: GameState): GameState => ({ ...toLast(s), phase: 'summit', verdict: undefined, notice: 'lift' });
 
 function enterCode(s: GameState, code: string): GameState {
   if (s.phase !== 'playing') return s;

@@ -1,6 +1,6 @@
 import type { GameState } from '../game/state';
 
-export type Pose = 'ready' | 'happy' | 'confused' | 'paged' | 'sigh' | 'eyeroll' | 'headbutt' | 'tumble' | 'peace';
+export type Pose = 'ready' | 'happy' | 'confused' | 'paged' | 'sigh' | 'eyeroll' | 'whistle' | 'cover' | 'hide' | 'stare' | 'asleep' | 'headbutt' | 'tumble' | 'peace';
 
 const INK = '#14354a';
 /** Part of a drawing that turns or stretches around one point. The class says how. */
@@ -89,6 +89,41 @@ const LOOKS: Record<Exclude<Pose, 'peace'>, Look> = {
           `<g class="pupils"><circle cx="182" cy="67" r="6" fill="${INK}"/><circle cx="226" cy="67" r="6" fill="${INK}"/></g>`,
       ) + line('M164 58 L190 62 M210 62 L236 58') + line('M188 114 H214'),
   },
+  // Looking away and whistling, as if nothing had buzzed.
+  whistle: {
+    ears: EARS_OUT,
+    headTurn: 'rotate(-9 198 110)',
+    face: eyes(line('M164 78 Q177 66 190 78 M208 78 Q221 66 234 78')) + `<circle cx="206" cy="112" r="8" fill="${INK}"/><circle cx="206" cy="112" r="3.5" fill="#e9f0f4"/>`,
+    extra:
+      '<g class="notes" fill="#14354a"><path d="M268 84 V58 L288 52 V78" fill="none" stroke="#14354a" stroke-width="4"/><ellipse cx="263" cy="85" rx="7" ry="5"/><ellipse cx="283" cy="79" rx="7" ry="5"/><path d="M300 44 V20" stroke="#14354a" stroke-width="4"/><ellipse cx="295" cy="45" rx="7" ry="5"/></g>',
+  },
+  // Both front hooves pressed on the ears.
+  cover: {
+    ears: EARS_DOWN,
+    face:
+      eyes(line('M164 70 L190 80 M234 70 L208 80')) + line('M184 116 Q191 108 198 116 Q205 124 214 114') +
+      '<g fill="#fff" stroke="#cddae2" stroke-width="4"><path d="M120 190 Q96 130 128 74 Q152 70 154 92 Q134 130 148 178Z"/><path d="M236 182 Q272 138 264 78 Q244 66 234 90 Q246 126 214 170Z"/></g><path d="M124 92 Q134 64 152 74 L154 92Z M268 92 Q262 64 242 72 L236 90Z" fill="#8a97a3"/>',
+  },
+  // Only the horns and the eyes are left above the rock.
+  hide: {
+    ears: EARS_UP,
+    face: eyes(eye(178, 11, 13) + eye(222, 11, 13)),
+    extra: '<path d="M-14 236 Q-6 150 50 140 Q96 98 160 104 Q232 92 268 126 Q306 150 300 236Z" fill="#7d8a94"/><path d="M50 140 Q96 98 160 104 Q232 92 268 126 Q230 120 190 130 Q120 120 50 140Z" fill="#99a5ae"/><path d="M70 190 L96 176 M196 170 L226 182 M140 214 L160 206" stroke="#5d6973" stroke-width="5" stroke-linecap="round"/>',
+  },
+  // Straight at the player.
+  stare: {
+    ears: EARS_DOWN,
+    face:
+      eyes(
+        '<circle cx="176" cy="76" r="17" fill="#fff" stroke="#14354a" stroke-width="3"/><circle cx="224" cy="76" r="17" fill="#fff" stroke="#14354a" stroke-width="3"/>' +
+          `<circle cx="176" cy="77" r="5" fill="${INK}"/><circle cx="224" cy="77" r="5" fill="${INK}"/>`,
+      ) + line('M184 116 H216'),
+  },
+  asleep: {
+    ears: EARS_DOWN,
+    headTurn: 'rotate(10 198 120)',
+    face: eyes(line('M166 78 Q178 88 190 78 M208 78 Q220 88 232 78')) + line('M190 112 Q199 118 208 112'),
+  },
   headbutt: {
     ears: EARS_WILD,
     headTurn: 'rotate(38 190 110)',
@@ -115,6 +150,11 @@ const LABELS: Record<Pose, string> = {
   paged: 'Pixel wide-eyed, the pager buzzing',
   sigh: 'Pixel sighing at the pager',
   eyeroll: 'Pixel rolling its eyes at the pager',
+  whistle: 'Pixel whistling as if nothing had happened',
+  cover: 'Pixel covering its ears',
+  hide: 'Pixel hiding behind a rock',
+  stare: 'Pixel staring straight at you',
+  asleep: 'Pixel asleep',
   headbutt: 'Pixel charging head first',
   tumble: 'Pixel upside down after a fall',
   peace: 'Pixel seen from behind, at peace, the pager gone',

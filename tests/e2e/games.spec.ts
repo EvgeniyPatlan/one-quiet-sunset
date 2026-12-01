@@ -14,6 +14,7 @@ async function win(page: Page, i: number): Promise<void> {
   await button(page, ANSWERS[i]!).click();
   await button(page, 'Try the fix').click();
   await button(page, 'Climb on').click();
+  await button(page, 'Continue').click();
 }
 
 for (const [name, use] of [
@@ -122,5 +123,6 @@ test('a break survives closing the tab', async ({ page }) => {
   await win(page, 0);
   await page.reload();
   await button(page, 'Continue the climb').click();
+  await button(page, 'Continue').click();
   await expect(page.getByRole('heading', { name: BREAKS.linux.title })).toBeVisible();
 });

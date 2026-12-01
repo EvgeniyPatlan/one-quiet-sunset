@@ -5,8 +5,9 @@ import { sunsetScene } from '../../src/art/scenes';
 import { loadGame, saveGame } from '../../src/game/save';
 import { newGame, reduce } from '../../src/game/state';
 import type { Action, GameState } from '../../src/game/state';
-import { createStage } from '../../src/ui/stage';
+import { flightView } from '../../src/ui/flightView';
 import { LIFT_MS } from '../../src/ui/routeView';
+import { createStage } from '../../src/ui/stage';
 
 const byId = (id: string) => LEVELS.find((l) => l.id === id)!;
 const climb = newGame(['M2', 'M6', 'P2', 'P4'].map(byId));
@@ -41,44 +42,11 @@ test('gear is kept in a save, older saves have none, and nonsense is refused', (
 describe('the stage', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
-  const there = { ...climb, index: 3 };
   const make = (s: GameState) => {
     const stage = createStage(() => undefined);
     stage.update(s);
     return stage;
   };
-  const flying = (n: HTMLElement) => n.querySelector('[data-part="helicopter"]') !== null;
-
-  test('a flight ends by itself', () => {
-    const stage = make(there);
-    stage.lift(there, 0);
-    stage.update({ ...there, hayUsed: 1 });
-    expect(flying(stage.node)).toBe(true);
-    vi.advanceTimersByTime(LIFT_MS);
-    expect(flying(stage.node)).toBe(false);
-    expect(stage.node.classList.contains('mapping')).toBe(false);
-  });
-
-  test('a right answer ends it with the road, a wrong one with the fall', () => {
-    const won = make(there);
-    won.lift(there, 0);
-    won.update(play(there, RIGHT));
-    expect(flying(won.node)).toBe(false);
-    vi.advanceTimersByTime(LIFT_MS);
-    expect(won.node.querySelector('[data-part="route"]')).not.toBeNull();
-    const fell = make(there);
-    fell.lift(there, 0);
-    fell.update(play(there, WRONG));
-    expect(fell.node.querySelector('[data-part="route"]')).toBeNull();
-  });
-
-  test('destroying the stage leaves no timer', () => {
-    const stage = make(there);
-    stage.lift(there, 0);
-    stage.destroy();
-    expect(vi.getTimerCount()).toBe(0);
-  });
-
   test('the mountain has the right size again after going back to camp', () => {
     const scale = (n: HTMLElement) => /scale\(([\d.]+)\) translate\(-/.exec(n.querySelector('.scene')!.innerHTML)![1];
     const five = newGame(['M2', 'M5', 'M6', 'P2'].map(byId));
@@ -92,5 +60,35 @@ describe('the stage', () => {
     expect(out.index).toBe(0);
     stage.update(out);
     expect(scale(stage.node)).toBe(first);
+  });
+});
+
+describe('a flight', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+  const end: GameState = { ...climb, index: 3, phase: 'summit', notice: 'lift' };
+
+  test('goes to the summit, ends by itself once, and can be left', () => {
+    let done = 0;
+    const flight = flightView(end, 0, () => { done++; });
+    document.body.replaceChildren(flight.node);
+    expect(flight.node.querySelector('[data-part="helicopter"]')).not.toBeNull();
+    expect(flight.node.querySelector('[data-part="route"]')!.getAttribute('data-height')).toBe('4200');
+    vi.advanceTimersByTime(LIFT_MS - 1);
+    expect(done).toBe(0);
+    vi.advanceTimersByTime(1);
+    expect(done).toBe(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  test('leaving early ends it once', () => {
+    let done = 0;
+    const flight = flightView(end, 0, () => { done++; });
+    flight.node.querySelector('button')!.click();
+    vi.advanceTimersByTime(LIFT_MS);
+    expect(done).toBe(1);
+    const other = flightView(end, 0, () => { done++; });
+    other.destroy();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

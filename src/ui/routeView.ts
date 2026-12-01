@@ -3,10 +3,9 @@ import { UI } from '../content/ui';
 import { currentLevel, heightAt, routePlace } from '../game/state';
 import type { GameState } from '../game/state';
 import { drawingNode, el } from './dom';
+import { prefersStill } from './still';
 
 const WALK_MS = 1400;
-
-const prefersStill = (): boolean => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /** Walks Pixel along the road. The drawing already shows the end, so nothing is lost without it. */
 function walk(map: HTMLElement, from: number, to: number): void {
@@ -48,10 +47,11 @@ function fly(map: HTMLElement, from: number, to: number): void {
   );
 }
 
-/** Pixel is carried from one level to the one it is on now. */
+/** Pixel is carried from a level to the summit. */
 export function liftView(s: GameState, fromIndex: number): HTMLElement {
   const from = routePlace(s, fromIndex);
-  const map = roadMap(s, from, s.index, true);
-  requestAnimationFrame(() => fly(map, from, routePlace(s, s.index)));
+  const top = s.levels.length;
+  const map = roadMap(s, from, top, true);
+  requestAnimationFrame(() => fly(map, from, routePlace(s, top)));
   return map;
 }

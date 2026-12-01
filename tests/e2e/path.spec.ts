@@ -42,8 +42,10 @@ async function solve(page: Page): Promise<void> {
 /** On to the next level, past the game that follows each camp. */
 async function climbOn(page: Page): Promise<void> {
   await button(page, 'Climb on').click();
-  const skip = button(page, 'Skip the game');
-  if (await skip.count()) await skip.click();
+  const next = button(page, 'Continue');
+  if ((await next.count()) === 0) return;
+  await next.click();
+  await button(page, 'Skip the game').click();
 }
 
 const SCREENS = [
