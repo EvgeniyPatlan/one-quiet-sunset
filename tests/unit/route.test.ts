@@ -1,4 +1,5 @@
 import { LEVELS } from '../../src/content';
+import { SIX_EACH } from './fixtures';
 import { UI } from '../../src/content/ui';
 import { campScene } from '../../src/art/camps';
 import { pointAt, routeScene } from '../../src/art/route';
@@ -10,12 +11,12 @@ import type { AppHandle } from '../../src/ui/app';
 const byId = (id: string) => LEVELS.find((l) => l.id === id)!;
 const RIGHT: Action = { type: 'submit', submission: { kind: 'choice', index: 0 } };
 const WRONG: Action = { type: 'submit', submission: { kind: 'choice', index: 1 } };
-const ALL = campPlaces(newGame(LEVELS));
+const ALL = campPlaces(newGame(SIX_EACH));
 const NEXT: Action = { type: 'continue' };
 
 test('every level is further along the road than the one before, up to the summit', () => {
-  const s = newGame(LEVELS);
-  const places = Array.from({ length: LEVELS.length + 1 }, (_, i) => routePlace(s, i));
+  const s = newGame(SIX_EACH);
+  const places = Array.from({ length: SIX_EACH.length + 1 }, (_, i) => routePlace(s, i));
   expect(places[0]).toBe(0);
   expect(places.at(-1)).toBe(7);
   places.forEach((p, i) => i > 0 && expect(p).toBeGreaterThan(places[i - 1]!));
@@ -23,8 +24,8 @@ test('every level is further along the road than the one before, up to the summi
 });
 
 test('each step leads visibly on, and higher from camp to camp', () => {
-  const s = newGame(LEVELS);
-  const points = Array.from({ length: LEVELS.length + 1 }, (_, i) => pointAt(routePlace(s, i)));
+  const s = newGame(SIX_EACH);
+  const points = Array.from({ length: SIX_EACH.length + 1 }, (_, i) => pointAt(routePlace(s, i)));
   points.forEach(([x, y], i) => {
     if (i === 0) return;
     const [px, py] = points[i - 1]!;

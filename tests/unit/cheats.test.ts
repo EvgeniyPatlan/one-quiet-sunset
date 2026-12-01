@@ -1,4 +1,4 @@
-import { MYSQL_LEVELS } from '../../src/content/mysql';
+import { MYSQL_LEVELS } from './fixtures';
 import { HELP_COUNT, newGame, reduce } from '../../src/game/state';
 import type { Action, GameState } from '../../src/game/state';
 import { goatSvg } from '../../src/art/goat';

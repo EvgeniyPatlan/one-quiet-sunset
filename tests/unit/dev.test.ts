@@ -1,4 +1,4 @@
-import { MYSQL_LEVELS } from '../../src/content/mysql';
+import { MYSQL_LEVELS } from './fixtures';
 import { forcedLevels } from '../../src/dev';
 
 const ids = (search: string) => forcedLevels(search, MYSQL_LEVELS)?.map((l) => l.id);

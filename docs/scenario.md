@@ -557,6 +557,430 @@ Reason: Two writable primaries diverge. Fencing prevents that.
 Hay 1: "One crown only." Hay 2: "Fence, then promote."
 Success: Cumulus: *"Failover complete. That'll be... no. This one's free."*
 
+### More levels [user asked 2026-12-01; texts by Claude]
+
+In each camp 7–9 are gentle and 10–12 steep.
+
+#### Linux Valley
+
+**L7 · Busy Is Not Full** (Quick, Choice)
+Scene: iostat shows %util at 100 on an NVMe disk. Queries are fast and nobody complains.
+Task: What does it mean?
+Answer: The disk always had something to do. Check latency and queue depth before calling it full
+✗ The disk is full of files: The goat deletes files from a disk that had plenty of room. Busy time is not space.
+✗ The disk is dying: The goat holds a funeral. The disk attends, in perfect health.
+Reason: %util only counts the time when at least one request was running.
+Hay 1: "Busy all the time is not the same as overwhelmed." Hay 2: "An NVMe disk can serve many requests at once."
+Success: *The disk: "I like being busy."*
+
+**L8 · Who Ate the Disk?** (Build, Pieces)
+Scene: Something on the /var filesystem is enormous.
+Task: Build a command that lists files over 1 GB on that filesystem only.
+Answer: `find /var` `-xdev` `-type f` `-size +1G`
+Decoys: `-delete`, `-name 1G`, `rm -rf`
+Wrong: The goat finds everything, including things it can never unsee. The size test keeps the big ones, and -xdev stays on one filesystem.
+Hay 1: "Start at the place, then narrow it down." Hay 2: "-xdev does not cross into other filesystems."
+Success: *Found: core.dump, core.dump.old, core.dump.old.keep.*
+
+**L9 · The Careful Config** (Order, Order)
+Scene: The database needs a new setting, and it is Friday.
+Task: Arrange the steps.
+Answer: copy the config file → edit the config → check the syntax → reload the service → confirm the new value
+Wrong: The goat reloads first and reads later. The service reads nothing at all.
+Reason: A copy gives a way back, and a syntax check finds mistakes before the service does.
+Hay 1: "Leave yourself a way back." Hay 2: "Check it before the service does."
+Success: *It is still Friday. Nobody noticed. That is the dream.*
+
+**L10 · Four Minutes Apart** (Detective, Choice)
+Scene: Logs from two servers tell the same story four minutes apart. The order of events makes no sense.
+Task: What do you check first?
+Answer: Whether both clocks are synchronised, for example with chronyc tracking
+✗ The time zone of your laptop: The goat flies to another time zone. The logs still disagree by four minutes.
+✗ The font of the log viewer: The wrong order is now in Comic Goat.
+Reason: Events from several servers can only be ordered if their clocks agree.
+Hay 1: "The stories agree. Their watches do not." Hay 2: "Ask each clock who it listens to."
+Success: *One server was listening to nobody. It felt free.*
+
+**L11 · Polite and Less Polite** (Build, Pieces: match pairs)
+Scene: Four signals, four meanings.
+Task: Match them.
+Answer: SIGTERM → please stop and tidy up; SIGKILL → stop now, no tidying; SIGHUP → many services reload their config; SIGSTOP → pause until told to continue
+Wrong: The goat says please with SIGKILL. The database wakes up in crash recovery.
+Reason: Only some signals give a process the chance to clean up.
+Hay 1: "TERM is the polite one." Hay 2: "Nobody can ignore KILL. HUP often means reload."
+Success: *The processes form an orderly queue. One is paused, politely.*
+
+**L12 · The Log That Grew** (Panic, Choice)
+Scene: The disk is full. One log, still open and still growing, takes 400 GB.
+Task: Pick the safest move.
+Answer: Save the part you need elsewhere, empty the log in place, then fix its rotation
+✗ rm the log file: The name is gone, the space is not. The process still holds it open.
+✗ Reboot and hope: The log comes back with friends. Nothing stopped it from growing.
+Reason: A deleted file keeps its space until the last process closes it.
+Hay 1: "Removing the name does not close the file." Hay 2: "It must get smaller while it is open."
+Success: *400 GB of "connection opened, connection closed". Thrilling.*
+
+#### Network Bridge
+
+**N7 · Pong Is Not a Promise** (Quick, Choice)
+Scene: ping db.goat answers happily. The app still cannot connect to the database.
+Task: What does the ping prove?
+Answer: Only that the host answers ping, not that the database port is open
+✗ That the database is fine: The goat trusts the pong. The port stays shut.
+✗ That the password is right: The goat whispers the password into a ping. Nobody heard, luckily.
+Reason: Ping uses ICMP, which has no ports.
+Hay 1: "A lit window is not an open door." Hay 2: "Ping knows nothing about ports."
+Success: *Troll: "I said pong. I did not say come in."*
+
+**N8 · Four Doors** (Build, Pieces: match pairs)
+Scene: Four databases, four default ports.
+Task: Match them.
+Answer: MySQL → 3306; PostgreSQL → 5432; MongoDB → 27017; Valkey → 6379
+Wrong: The goat knocks on every door with the wrong name. Four databases pretend to be out.
+Reason: Each server listens on its own default port unless told otherwise.
+Hay 1: "The longest number belongs to the forest." Hay 2: "The cliffs count down: five, four, three, two."
+Success: *Four doors open. One of them says PONG.*
+
+**N9 · The Secret Tunnel** (Fix, Pieces)
+Scene: db.goat only accepts connections from bastion.goat. You need it on local port 5433 of your laptop.
+Task: Build the tunnel.
+Answer: `ssh` `-L 5433:db.goat:5432` `bastion.goat`
+Decoys: `-R 5433:db.goat:5432`, `-X`, `db.goat`
+Wrong: The tunnel opens at the wrong end. A surprised bastion connects to your laptop.
+Reason: -L opens a port on your machine and forwards it through the server you log in to.
+Hay 1: "The port should appear on your side." Hay 2: "L for local."
+Success: *The goat arrives at the database through a hole in the hill.*
+
+**N10 · Two Hundred Short Trips** (Detective, Choice)
+Scene: The app moved to another region. One page runs 200 tiny queries one after another, and each trip takes 40 ms.
+Task: Why does the page take eight seconds?
+Answer: Every query waits for its own round trip, so make fewer trips or move the app closer
+✗ The database needs more CPU: The goat adds forty cores. They watch the packets travel.
+✗ The bandwidth is too small: The goat buys a wider bridge. The walk is just as long.
+Reason: With many small queries in a row, latency adds up and bandwidth hardly matters.
+Hay 1: "Count the trips." Hay 2: "200 times 40 ms."
+Success: *One query, one trip. The other 199 retire to the seaside.*
+
+**N11 · Shaking Hands** (Order, Order)
+Scene: A browser opens an HTTPS page over TCP.
+Task: Arrange what happens.
+Answer: the client sends SYN → the server answers SYN-ACK → the client sends ACK → the client starts TLS with ClientHello → the encrypted request is sent
+Wrong: The goat shouts its secrets first and says hello afterwards.
+Reason: TLS needs a TCP connection, and the request needs TLS.
+Hay 1: "TCP first, TLS second." Hay 2: "Three steps to shake hands, then the secrets."
+Success: *Troll: "Firm. Encrypted. Nine out of ten."*
+
+**N12 · The Wrong Door** (Panic, Choice)
+Scene: A bad DNS change sends the apps to an old database that still accepts writes. The TTL is five minutes.
+Task: Pick the first moves.
+Answer: Stop writes on the old database, put the right record back, and wait for caches to expire
+✗ Only restart the apps: The apps wake up, ask the same cache and walk to the same wrong door.
+✗ Wait, DNS fixes itself: DNS fixes nothing. It remembers.
+Reason: Until caches expire, clients still reach the old server, so its writes must stop.
+Hay 1: "Two things are wrong: where they go, and what they can do there." Hay 2: "Stop the writes while the caches forget."
+Success: *Five minutes of silence. Then everybody is home.*
+
+#### MySQL Lake
+
+**M7 · The Missing Goat** (Quick, Choice)
+Scene: Saving a goat emoji into a utf8mb3 column fails: "Incorrect string value".
+Task: What does the column need?
+Answer: The character set utf8mb4
+✗ A longer VARCHAR: More room for three-byte letters. The emoji still needs four.
+✗ A BLOB for every text: It stores. It can no longer be searched like text. Gill cries.
+Reason: utf8mb3 stores at most three bytes per character, and emoji need four.
+Hay 1: "The emoji needs four bytes." Hay 2: "mb3 has three. Count one more."
+Success: *The goat emoji is saved. It looks nothing like Pixel.*
+
+**M8 · The Right Pair** (Build, Pieces)
+Scene: The query filters one herd and sorts by date of birth: WHERE herd = ? ORDER BY born.
+Task: Build an index that serves both.
+Answer: `CREATE INDEX ix_herd_born` `ON goats` `(herd, born)`
+Decoys: `(born, herd)`, `(herd)`, `ON herd`
+Wrong: The lake sorts every goat by hand. There are many goats and few hands.
+Reason: With herd fixed by equality, the index already holds its rows in the order of born.
+Hay 1: "The equality comes first." Hay 2: "Filter, then order."
+Success: *No more filesort. The otters had grown fond of it.*
+
+**M9 · Page Fifty Thousand** (Fix, Pieces)
+Scene: The last id on the previous page was 1000000. The next page skips a million rows every time.
+Code: `SELECT * FROM orders ORDER BY id LIMIT 20 OFFSET 1000000`
+Task: Rebuild it so nothing is skipped.
+Answer: `WHERE id > 1000000` `ORDER BY id` `LIMIT 20`
+Decoys: `OFFSET 1000000`, `ORDER BY RAND()`, `LIMIT 1000020`
+Wrong: The goat counts to a million again, aloud, for twenty rows.
+Reason: OFFSET reads and throws away every skipped row. A condition on the key starts in the right place.
+Hay 1: "Remember where you stopped." Hay 2: "Start after the last id instead of counting."
+Success: *Twenty rows. The other million sleep through it.*
+
+**M10 · After You. No, After You** (Detective, Choice)
+Scene: Error 1213: deadlock found. One transaction updates account A, then B. Another updates B, then A.
+Task: What is the lasting fix?
+Answer: Lock the rows in the same order everywhere, and retry when a deadlock still happens
+✗ Raise innodb_lock_wait_timeout: They wait longer in lovely silence. A detected deadlock does not wait for the timeout.
+✗ Remove the transactions: No more deadlocks. Also no more correct balances.
+Reason: Opposite lock orders create a cycle, and the same order prevents it.
+Hay 1: "They meet in the doorway." Hay 2: "Everybody goes through the same door first."
+Success: *Both leave through the door. One even says thanks.*
+
+**M11 · A Calm Switchover** (Order, Order)
+Scene: The primary moves to new hardware tonight. A replica is ready and all clients can be moved.
+Task: Arrange a planned switchover.
+Answer: stop writes on the old primary → wait until the replica has applied everything → allow writes on the replica → point the apps at it
+Wrong: The apps arrive before the data. They write history on both sides of the lake.
+Reason: If both servers accept writes, or the replica is behind, data is lost or splits.
+Hay 1: "No new writes, then catch up." Hay 2: "One writable server at any time."
+Success: *Gill did not panic once. Gill is panicking about that.*
+
+**M12 · DELETE, Enter, Oh** (Panic, Choice)
+Scene: A DELETE without WHERE has just been committed. There is a backup from last night and all binary logs since.
+Task: Pick the way back.
+Answer: Restore the backup on another server, replay the binary logs up to just before the DELETE, and copy the rows back
+✗ Type ROLLBACK: ROLLBACK arrives on time for the next mistake. This one is committed.
+✗ Restore over production: The rows are back. Everything since last night is not.
+Reason: Binary logs let a restored copy move forward to a chosen point.
+Hay 1: "Yesterday plus everything until the mistake." Hay 2: "Do it beside production, not on top of it."
+Success: *The rows are home. The WHERE clause sends its regards.*
+
+#### Mongo Forest
+
+**G7 · The Promise** (Quick, Choice)
+Scene: A write was acknowledged with w: 1. The primary died before replicating it, and later the write was rolled back.
+Task: What would have made it survive this failover?
+Answer: Writing with w: "majority"
+✗ Writing it twice: Both copies lived on the same primary. Both leave together.
+✗ A bigger primary: It died with more memory.
+Reason: A write acknowledged by a majority is not rolled back when a new primary is elected.
+Hay 1: "One member knowing is a secret, not a promise." Hay 2: "How many members are more than half?"
+Success: *Fern: "Most of us remember. That is enough."*
+
+**G8 · Count the Colours** (Build, Pieces)
+Scene: Count the goats of each color, only in the north herd.
+Task: Build the pipeline.
+Answer: `db.goats.aggregate([` `{$match: {herd: "north"}},` `{$group: {_id: "$color", n: {$sum: 1}}}` `])`
+Decoys: `{$unwind: "$herd"},`, `{$group: {_id: "color"}}`, `db.goats.find([`
+Wrong: Every goat in the forest is counted as one goat of the color "color".
+Reason: Match keeps the herd, and $color groups by the value of the field.
+Hay 1: "Filter first, then count." Hay 2: "A field path in an expression starts with a dollar."
+Success: *White: 41. Moss: 1. Fern insists it is a goat.*
+
+**G9 · Small Words, Big Dollars** (Build, Pieces: match pairs)
+Scene: Four operators, four jobs.
+Task: Match them.
+Answer: $in → the value is one of a list; $exists → the field is there; $push → add to an array; $inc → add to a number
+Wrong: The goat increments an array. The array takes it personally.
+Reason: Query operators test documents and update operators change them.
+Hay 1: "Two ask questions and two change things." Hay 2: "inc is short for increment."
+Success: *Fern now speaks fluent dollar.*
+
+**G10 · Everybody to Shard Three** (Detective, Choice)
+Scene: The collection is range-sharded on created, the time of insertion. All new documents land on one shard.
+Task: Why?
+Answer: A key that only grows sends every insert to the last chunk. Choose a key that spreads them
+✗ The other shards are shy: The goat gives them a pep talk. The key has not changed.
+✗ There are too few shards: The goat adds ten shards. They watch shard three work.
+Reason: With ranged sharding, steadily growing values all belong to the highest chunk.
+Hay 1: "Tomorrow is always the biggest date." Hay 2: "All new values go to the same end."
+Success: *The inserts spread out. Shard three takes its first holiday.*
+
+**G11 · One at a Time** (Order, Order)
+Scene: A three-member replica set needs a minor upgrade without stopping.
+Task: Arrange a rolling upgrade.
+Answer: upgrade one secondary → wait until it has caught up → upgrade the other secondary and wait → step down the primary → upgrade the old primary
+Wrong: The primary leaves first, mid-sentence. The election is loud.
+Reason: A majority must stay up, and stepping down first makes the election planned.
+Hay 1: "Start with the ones nobody writes to." Hay 2: "The primary comes last, after it has stepped down."
+Success: *Three upgrades, one short election, no speeches.*
+
+**G12 · The Runaway Query** (Panic, Choice)
+Scene: One ad hoc query scans a huge collection, and the primary can hardly breathe.
+Task: Pick the first move.
+Answer: Find that operation in currentOp, kill just that one, then look at its index
+✗ Restart every member at once: The query is gone. So is the replica set.
+✗ Drop the collection: The scan finishes at once. There is nothing left to scan.
+Reason: Stopping the one operation relieves the server without hurting anyone else.
+Hay 1: "One guest is eating the whole buffet." Hay 2: "currentOp knows who. killOp asks them to leave."
+Success: *The forest breathes out. The analyst says sorry.*
+
+#### Postgres Cliffs
+
+**P7 · Four Goats, Two Counted** (Fix, Typing, real SQL)
+Scene: This query says 2. Four goats are standing right here.
+Code: `SELECT count(lunch) FROM goats`
+Task: Count all the goats.
+Answer: rows 4. Reference: `SELECT count(*) FROM goats`
+Wrong: Two hungry goats are told they do not exist. Counting a column skips its NULLs.
+Hay 1: "Two of them have no lunch." Hay 2: "Count rows, not lunches."
+Success: *Crag: "Four. I could have told you by looking."*
+
+**P8 · The Ignored Index** (Quick, Choice)
+Scene: The table goats has four rows and an index on id. The plan for one id still says Seq Scan.
+Task: Why?
+Answer: Reading one small page is cheaper than going through the index
+✗ The index is broken: The goat rebuilds it eleven times. Still four rows.
+✗ Postgres does not like it: Crag: "I have no feelings about indexes." It does.
+Reason: For a tiny table the planner expects a sequential scan to cost less.
+Hay 1: "How many pages do four rows need?" Hay 2: "The planner compares costs."
+Success: *Crag: "See page 602. It is a short page."*
+
+**P9 · Naps for Everyone** (Write, Typing, real SQL)
+Scene: The tables are goats(id, name, lunch) and naps(goat_id).
+Task: Return every name with its number of naps, also zero.
+Answer: rows Pixel, 1; Bramble, 0; Nub, 1; Clover, 0. Reference: `SELECT g.name, count(n.goat_id) FROM goats g LEFT JOIN naps n ON n.goat_id = g.id GROUP BY g.id, g.name`
+Wrong: The sleepless vanish from the list, or somebody is given a nap they never had.
+Reason: An inner join drops goats without naps, and count(*) counts the empty match as one.
+Hay 1: "Keep the goats without a match." Hay 2: "LEFT JOIN, and count the column of naps."
+Success: *Bramble: "Zero. As I have said several times."*
+
+**P10 · Half an Index** (Detective, Choice)
+Scene: CREATE INDEX CONCURRENTLY failed half way. Now the index is listed as INVALID and the writes are slower.
+Task: What now?
+Answer: Drop the invalid index, fix the cause, and build it again
+✗ Keep it, it may heal: It does not heal. Every write still looks after it.
+✗ Restart the server: The server is well rested. The index is as invalid as before.
+Reason: Queries ignore an invalid index, but writes may still have to maintain it.
+Hay 1: "It does work for nobody, and it costs." Hay 2: "Remove the ruin before you build again."
+Success: *Crag: "Invalid. A strong word. I use it often."*
+
+**P11 · No More NULLs** (Order, Order)
+Scene: A huge, busy table needs a column to be NOT NULL, with as little blocking as possible.
+Task: Arrange the steps.
+Answer: add CHECK (x IS NOT NULL) NOT VALID → fill in the missing values → VALIDATE the CHECK → SET NOT NULL → drop the CHECK
+Wrong: The ledge stands still while every row is read under a heavy lock.
+Reason: VALIDATE scans without blocking normal writes, and SET NOT NULL can then trust the CHECK.
+Hay 1: "First stop new NULLs, then remove the old ones." Hay 2: "A proven CHECK lets SET NOT NULL skip the long scan."
+Success: *Crag: "Page 1,911. Beautifully done. Slowly, which is the point."*
+
+**P12 · The Slot Nobody Reads** (Panic, Choice)
+Scene: The WAL disk is nearly full. An inactive replication slot belongs to a server that was scrapped in spring.
+Task: Pick the rescue.
+Answer: Make sure nobody needs the slot, then drop it
+✗ Delete files from pg_wal by hand: The space is back. The database is not.
+✗ Set fsync = off: It is now full, and also unsafe.
+Reason: A slot keeps the WAL its consumer has not confirmed, even when that consumer is gone.
+Hay 1: "Somebody asked Postgres to wait." Hay 2: "They are not coming. Let it stop waiting."
+Success: *Crag: "It waited for them since spring. I respect that."*
+
+#### Valkey Ridge
+
+**V7 · A Very Large Goodbye** (Quick, Choice)
+Scene: Deleting one set with fifty million members freezes every client for a moment.
+Task: What removes the key but frees the memory in the background?
+Answer: UNLINK
+✗ DEL, but at night: The freeze moves to night. So does the pager.
+✗ EXPIRE with 0 and a wish: The wish is granted, at once. How much it blocks is up to the settings.
+Reason: UNLINK removes the key at once and can free its memory in another thread.
+Hay 1: "Take the name away first." Hay 2: "The other word for removing a link."
+Success: *Zip: "Gone? What is gone?"*
+
+**V8 · The Hay Board** (Build, Pieces)
+Scene: The leaderboard hay:scores is a sorted set.
+Task: Give Pixel a score of 42.
+Answer: `ZADD` `hay:scores` `42` `Pixel`
+Decoys: `SADD`, `HSET`, `INCR`
+Wrong: Pixel gets a score of "Pixel". 42 is confused and so is Zip.
+Reason: ZADD takes the key, then score and member.
+Hay 1: "Sorted sets begin with Z." Hay 2: "Score first, then the member."
+Success: *Pixel is first. There is only one goat.*
+
+**V9 · Reading the Sand** (Build, Pieces: match pairs)
+Scene: What do the answers of TTL and PTTL mean?
+Task: Match them.
+Answer: TTL says -1 → the key stays, it has no expiry; TTL says -2 → there is no such key; TTL says 30 → 30 seconds left; PTTL says 500 → half a second left
+Wrong: The goat waits for a key that was never there. It is very patient.
+Reason: Negative answers are states, and PTTL uses milliseconds.
+Hay 1: "Minus two is twice as gone." Hay 2: "P counts in milliseconds."
+Success: *Zip: "I had half a second left. I used it to forget this."*
+
+**V10 · The Shadow Nest** (Detective, Choice)
+Scene: During every background snapshot, with many writes coming in, memory use climbs steeply.
+Task: Why?
+Answer: Pages changed during the snapshot are copied, so leave enough free memory
+✗ The snapshot is written to memory twice: The goat looks for the second snapshot. It is the first one.
+✗ The keys multiply: They do not. Zip counted, then forgot.
+Reason: While the child process saves, each page the parent changes needs its own copy.
+Hay 1: "The child process still looks at the old pages." Hay 2: "Copy on write."
+Success: *The nest is left a little emptier. It sleeps better.*
+
+**V11 · Look Before You Leap** (Order, Order)
+Scene: Two clients change the same counter. You read it, compute a new value, and want to write it only if nobody else touched it.
+Task: Arrange the commands.
+Answer: WATCH the key → GET the key → MULTI → SET the new value → EXEC
+Wrong: The goat reads, thinks, and overwrites what came in while it was thinking.
+Reason: WATCH makes EXEC give up if the key changed after it was watched.
+Hay 1: "Start watching before you look." Hay 2: "EXEC does nothing if the key has changed."
+Success: *Zip: "Somebody watched a key? That is so kind."*
+
+**V12 · No Perch Left** (Panic, Choice)
+Scene: max number of clients reached. Thousands of connections from one app sit idle.
+Task: Pick the move.
+Answer: Close that app's idle connections, then fix its connection pool
+✗ FLUSHALL: The data is gone. The connections stay to see what happens.
+✗ Set maxclients to ten million: The operating system laughs, in file descriptors.
+Reason: A leaking pool fills any limit, so it has to be fixed at its source.
+Hay 1: "The birds are not eating. They are only sitting." Hay 2: "Make room, then find out who keeps inviting them."
+Success: *The branch springs back up. Zip is surprised by the view.*
+
+#### Cloud Pass
+
+**C7 · Whose Job Is It?** (Quick, Choice)
+Scene: The database is fully managed, with automatic backups. Nobody has ever restored one.
+Task: Who should test a restore?
+Answer: You. A backup is only proven by restoring it
+✗ The provider, surely: The provider keeps the copy. Whether your app can live on it, only you can tell.
+✗ Nobody, it is managed: Managed, yes. Proven, no.
+Reason: The provider runs the backups, but you decide whether the result is usable.
+Hay 1: "They keep it. Who needs it?" Hay 2: "An untested parachute is a bag."
+Success: *Cumulus: "A test restore. How refreshing. Forty cents."*
+
+**C8 · Four Short Words** (Build, Pieces: match pairs)
+Scene: Four abbreviations from one meeting.
+Task: Match them.
+Answer: RPO → how much data you may lose; RTO → how long until you are back; SLO → the target you set yourself; SLA → the promise to a customer
+Wrong: The goat promises the customer its own lunch target.
+Reason: Recovery point is about data, recovery time is about time, and an agreement is made with someone else.
+Hay 1: "P is for point, T is for time." Hay 2: "O is an objective, A is an agreement."
+Success: *The meeting ends early. Nobody has seen this before.*
+
+**C9 · Gently, Please** (Fix, Pieces)
+Scene: The pods of the StatefulSet goat-db need a restart, one after another, with their disks kept.
+Task: Build the command.
+Answer: `kubectl` `rollout restart` `statefulset/goat-db`
+Decoys: `delete pvc`, `deployment/goat-db`, `scale --replicas=0`
+Wrong: The pods leave together. One of them takes its disk.
+Reason: With the default update strategy, rollout restart replaces the pods one at a time and leaves the volumes alone.
+Hay 1: "Not delete. Roll." Hay 2: "Databases usually live in a StatefulSet."
+Success: *One pod naps at a time. The others cover for it.*
+
+**C10 · Exit 137** (Detective, Choice)
+Scene: The database pod is restarted again and again. Last state: OOMKilled, exit code 137.
+Task: What do you check?
+Answer: Whether the database's memory settings fit inside the container's limit
+✗ The password: It is correct, every time, for nineteen seconds.
+✗ The DNS of the pod: The name resolves nicely to a pod that has just been killed.
+Reason: A container above its memory limit is killed, whatever the node still has free.
+Hay 1: "Somebody asked for more than the box holds." Hay 2: "Compare the cache size with the memory limit."
+Success: *The cache fits the box. Cumulus charges for the lid.*
+
+**C11 · A New Key for the Door** (Order, Order)
+Scene: The database password used by ten apps must be changed without downtime. A second credential is allowed.
+Task: Arrange the steps.
+Answer: add a second credential → move the apps to it one by one → check that nobody uses the old one → remove the old credential
+Wrong: The goat changes the lock first. Ten apps stand outside, knocking.
+Reason: With both credentials valid, each app can move in its own time.
+Hay 1: "Two keys, for a while." Hay 2: "Look who still uses the old one before it goes."
+Success: *Nobody noticed. The old key is now a bottle opener.*
+
+**C12 · The Key on the Internet** (Panic, Choice)
+Scene: A cloud access key was pushed to a public repository ten minutes ago.
+Task: Pick the first move.
+Answer: Revoke the key at once, then check what it was used for
+✗ Delete the commit: It is gone from the page and still in many pockets.
+✗ Make the repository private: The door is closed. The copies are outside.
+Reason: A published secret must be treated as stolen, and only revoking it stops its use.
+Hay 1: "Assume somebody has it." Hay 2: "Make the key useless before you tidy up."
+Success: *Cumulus: "It was used once. Somebody bought a very small cloud."*
+
 ## 7. Summit [call, except the sunset: user]
 
 1. Pixel steps onto the summit. The sky is gold. The Pager buzzes one last time:

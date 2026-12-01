@@ -1,4 +1,4 @@
-import { MYSQL_LEVELS } from '../../src/content/mysql';
+import { MYSQL_LEVELS } from './fixtures';
 import { mountApp } from '../../src/ui/app';
 import type { AppHandle } from '../../src/ui/app';
 import { dropPiece, removePiece } from '../../src/ui/pieces';

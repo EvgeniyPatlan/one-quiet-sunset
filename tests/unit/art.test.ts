@@ -1,4 +1,4 @@
-import { MYSQL_LEVELS } from '../../src/content/mysql';
+import { MYSQL_LEVELS } from './fixtures';
 import { goatSvg, poseFor } from '../../src/art/goat';
 import type { Pose } from '../../src/art/goat';
 import { LEVELS } from '../../src/content';
