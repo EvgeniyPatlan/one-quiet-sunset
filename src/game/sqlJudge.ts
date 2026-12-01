@@ -2,7 +2,7 @@ import { UI } from '../content/ui';
 import { failure } from './check';
 import type { Again, Verdict } from './check';
 import { plainText } from './text';
-import type { Level, Row } from './types';
+import type { Answer, Level, Row } from './types';
 
 export type SqlOutcome =
   /** `rows` may be cut short; `count` is the full number. */
@@ -34,10 +34,14 @@ function evenSql(sql: string): string {
     .join('');
 }
 
-function judgeRows(level: Level, expected: readonly Row[], disaster: string, o: Extract<SqlOutcome, { kind: 'rows' }>): Verdict | Again {
+type SqlAnswer = Extract<Answer, { kind: 'sql' }>;
+
+function judgeRows(level: Level, answer: SqlAnswer, o: Extract<SqlOutcome, { kind: 'rows' }>): Verdict | Again {
+  const { rows: expected, almost, disaster } = answer;
   if (o.columns === 0) return { again: UI.noRows };
   if (o.count !== expected.length) return failure(level, disaster);
   if (sameRows(o.rows, expected)) return { ok: true };
+  if (almost && sameRows(o.rows, almost)) return { again: UI.wrongColumn };
   return hidesRows(o.rows, o.columns, expected) ? { again: UI.extraColumns } : failure(level, disaster);
 }
 
@@ -46,7 +50,7 @@ export function judgeSql(level: Level, text: string, o: SqlOutcome): Verdict | A
   if (answer.kind !== 'sql') throw new Error('Not a SQL level');
   switch (o.kind) {
     case 'rows':
-      return judgeRows(level, answer.rows, answer.disaster, o);
+      return judgeRows(level, answer, o);
     case 'error':
       return { again: UI.sqlError(o.message) };
     case 'timeout':

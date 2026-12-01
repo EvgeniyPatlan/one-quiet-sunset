@@ -12,9 +12,9 @@ export function commandText(raw: string): string {
   return plainText(raw).replace(/\s+/g, ' ').trim().replace(/\s*;$/, '');
 }
 
-const TOKEN = /\s*(?:(\|)|((?:"[^"]*"|'[^']*'|[^\s|"'])+))/y;
+const TOKEN = /\s*(?:(\|)|((?:"[^"]*"|'[^']*'|[^\s|"'()])+))/y;
 
-/** Splits a command into words, one list for each part of a pipeline. Undefined when a quote is left open. */
+/** Splits a command into words, one list for each part of a pipeline. Undefined when a quote is left open or a bracket is not quoted. */
 export function tokens(text: string): readonly (readonly string[])[] | undefined {
   const source = text.trim();
   const reader = new RegExp(TOKEN);

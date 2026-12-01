@@ -20,6 +20,7 @@ test.each<readonly [string, string]>([
   ['P5', 'SELECT name FROM goats WHERE id NOT IN (SELECT goat_id FROM naps WHERE goat_id IS NOT NULL)'],
   ['P1', '-- who is hungry?\nSELECT name AS n\nFROM goats\nWHERE lunch IS NULL;'],
   ['P1', 'SELECT name FROM goats WHERE lunch IS NOT DISTINCT FROM NULL ORDER BY name DESC'],
+  ['P3', "SELECT pid FROM pg_catalog.pg_stat_activity WHERE state = 'idle in transaction'"],
   ['P3', 'SELECT pid FROM pg_stat_activity WHERE state = ‘idle in transaction’'],
 ])('%s passes with %j', async (id, sql) => expect(await run(id, sql)).toEqual({ ok: true }), LIMIT);
 
@@ -35,6 +36,11 @@ test.each([
   ['-- nothing', UI.noRows],
   ['SELECT nam FROM goats', UI.sqlError('column "nam" does not exist')],
 ])('try again for %j', async (sql, again) => expect(await run('P1', sql)).toEqual({ again }), LIMIT);
+
+test.each([
+  ['P5', 'SELECT id FROM goats WHERE id NOT IN (SELECT goat_id FROM naps WHERE goat_id IS NOT NULL)'],
+  ['P1', 'SELECT id FROM goats WHERE lunch IS NULL'],
+])('%s: the right goats by id are asked for by name', async (id, sql) => expect(await run(id, sql)).toEqual({ again: UI.wrongColumn }), LIMIT);
 
 test('a run cannot spoil the next one', async () => {
   await run('P1', 'DROP TABLE goats');

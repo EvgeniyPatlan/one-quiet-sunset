@@ -29,7 +29,14 @@ export type Answer =
       readonly disaster: string;
     }
   | { readonly kind: 'command'; readonly check: CommandCheck; readonly reference: string; readonly disaster: string }
-  | { readonly kind: 'sql'; readonly reference: string; readonly rows: readonly Row[]; readonly disaster: string };
+  | {
+      readonly kind: 'sql';
+      readonly reference: string;
+      readonly rows: readonly Row[];
+      /** The right rows shown by another column, which deserves a nudge, not a disaster. */
+      readonly almost?: readonly Row[];
+      readonly disaster: string;
+    };
 
 export interface Level {
   readonly id: string;

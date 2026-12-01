@@ -11,6 +11,8 @@ interface TypingProps {
 }
 
 const MAX_LENGTH = '1000';
+/** Safari reports the Enter that ends a composed word only this way. */
+const COMPOSING = 229;
 const SQL_ROWS = '3';
 
 export function typingView({ text, several, readOnly, onText, onSubmit }: TypingProps): HTMLElement {
@@ -30,7 +32,7 @@ export function typingView({ text, several, readOnly, onText, onSubmit }: Typing
   field.readOnly = readOnly;
   field.addEventListener('input', () => onText(field.value));
   field.addEventListener('keydown', (e) => {
-    if (!(e instanceof KeyboardEvent) || e.key !== 'Enter' || e.isComposing) return;
+    if (!(e instanceof KeyboardEvent) || e.key !== 'Enter' || e.isComposing || e.keyCode === COMPOSING) return;
     if (several && !e.ctrlKey && !e.metaKey) return;
     e.preventDefault();
     onSubmit();

@@ -63,6 +63,26 @@ describe('typing', () => {
     expect([field().selectionStart, field().selectionEnd]).toEqual([2, 4]);
   });
 
+  test('the caret survives pressing another control', () => {
+    mount('L2');
+    type('lsof +L1');
+    field().focus();
+    field().setSelectionRange(2, 4);
+    button('Eat hay (3 left)').focus();
+    press('Eat hay (3 left)');
+    expect([field().selectionStart, field().selectionEnd]).toEqual([2, 4]);
+    expect(document.activeElement?.textContent).toBe('Eat hay (2 left)');
+  });
+
+  test('the Enter that Safari sends to finish a composed word does not submit', () => {
+    mount('L2');
+    type('lsof +L1');
+    const e = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true });
+    Object.defineProperty(e, 'keyCode', { value: 229 });
+    field().dispatchEvent(e);
+    expect(app.getState().phase).toBe('playing');
+  });
+
   test('Enter submits a command, but not while a word is being composed', () => {
     mount('L2');
     type('lsof +L1');

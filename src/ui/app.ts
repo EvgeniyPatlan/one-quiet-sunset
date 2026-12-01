@@ -47,24 +47,42 @@ function focusKey(root: HTMLElement, key: string | undefined, options?: FocusOpt
   target?.focus(options);
 }
 
-interface Focus {
+interface Field {
   readonly key?: string;
-  readonly caret?: readonly [number, number];
+  readonly caret: readonly [number, number];
+  readonly height: string;
 }
 
-const isField = (node: unknown): node is HTMLInputElement | HTMLTextAreaElement =>
-  node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement;
+/** Where the player is: the focused control, and the caret and size of each text field. */
+interface Place {
+  readonly key?: string;
+  readonly fields: readonly Field[];
+}
 
-function focusIn(root: HTMLElement): Focus {
+const fieldsIn = (root: HTMLElement): readonly (HTMLInputElement | HTMLTextAreaElement)[] => [
+  ...root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea'),
+];
+
+function placeIn(root: HTMLElement): Place {
   const active = document.activeElement;
-  if (!(active instanceof HTMLElement) || !root.contains(active)) return {};
-  const caret = isField(active) ? ([active.selectionStart ?? 0, active.selectionEnd ?? 0] as const) : undefined;
-  return { key: active.dataset['key'], caret };
+  const key = active instanceof HTMLElement && root.contains(active) ? active.dataset['key'] : undefined;
+  const fields = fieldsIn(root).map((f): Field => ({
+    key: f.dataset['key'],
+    caret: [f.selectionStart ?? 0, f.selectionEnd ?? 0],
+    height: f.style.height,
+  }));
+  return { key, fields };
 }
 
-function restoreFocus(root: HTMLElement, { key, caret }: Focus): void {
+/** Fields first: in some browsers, setting a caret takes the focus. */
+function restorePlace(root: HTMLElement, { key, fields }: Place): void {
+  for (const field of fieldsIn(root)) {
+    const old = fields.find((f) => f.key === field.dataset['key']);
+    if (!old) continue;
+    field.setSelectionRange(...old.caret);
+    field.style.height = old.height;
+  }
   focusKey(root, key);
-  if (caret && isField(document.activeElement)) document.activeElement.setSelectionRange(...caret);
 }
 
 /** A line that repeats the last one gets an invisible change, so it is heard again. */
@@ -137,10 +155,10 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner }: App
   };
 
   const setDraft = (next: Draft): void => {
-    const focus = focusIn(root);
+    const place = placeIn(root);
     draft = next;
     renderPanel();
-    restoreFocus(root, focus);
+    restorePlace(root, place);
   };
 
   const setText = (text: string): void => {
@@ -161,11 +179,11 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner }: App
   };
 
   const show = (before: GameState): void => {
-    const focus = focusIn(root);
+    const place = placeIn(root);
     if (state.phase === 'summit') view.replaceChildren(summitView(state, climbAgain));
     else renderPanel();
     const target = focusFor(before, state);
-    if (target === 'same') restoreFocus(root, focus);
+    if (target === 'same') restorePlace(root, place);
     else if (target === 'top') openAtTop(root, RESULT_FOCUS[state.phase] ?? 'heading');
     else focusKey(root, target);
   };

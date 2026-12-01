@@ -31,6 +31,8 @@ function readShort(word: string, next: string | undefined, spec: OptionSpec): Fo
   let pairs: readonly (readonly [string, string])[] = [];
   for (const [at, letter] of [...word.slice(1)].entries()) {
     if (spec.flags?.includes(letter)) {
+      const value = /^=(.+)$/.exec(word.slice(at + 2))?.[1];
+      if (value !== undefined) return { pairs: [...pairs, [letter, value]], usedNext: false };
       pairs = [...pairs, [letter, 'true']];
       continue;
     }

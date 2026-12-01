@@ -64,3 +64,7 @@ test('without Postgres only the reference passes, however it is spaced or cased'
 test('a level without SQL is refused', () => {
   expect(() => judgeSql(LEVELS.find((l) => l.id === 'P2')!, 'x', { kind: 'timeout' })).toThrow();
 });
+
+test('a huge error is cut short', () => {
+  expect(UI.sqlError('x'.repeat(5000)).length).toBeLessThan(340);
+});

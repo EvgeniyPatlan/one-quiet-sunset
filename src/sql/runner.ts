@@ -58,7 +58,9 @@ export function createRunner(makeWorker: () => Worker): SqlRunner {
     try {
       const worker = makeWorker();
       const become = (state: Lane['state']): void => {
-        if (spare?.worker === worker) spare = { worker, state };
+        if (spare?.worker !== worker) return;
+        spare = { worker, state };
+        if (state === 'failed') worker.terminate();
       };
       spare = { worker, state: 'starting' };
       worker.onmessage = ({ data }: MessageEvent<FromWorker>) => become(data === 'ready' ? 'ready' : 'failed');

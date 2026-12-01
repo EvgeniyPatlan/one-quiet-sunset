@@ -84,6 +84,7 @@ test('a spare that failed while waiting is replaced at the next run', async () =
   r.warm();
   made[0]!.fail();
   expect(made).toHaveLength(1);
+  expect(made[0]!.terminated).toBe(true);
   const result = r.run('SELECT 1');
   expect(made).toHaveLength(2);
   made[1]!.say('ready');
