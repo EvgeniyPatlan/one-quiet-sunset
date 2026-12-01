@@ -1,4 +1,4 @@
-import { HAY_PER_LEVEL, HELP_COUNT, newGame, reduce } from './state';
+import { ATTEMPTS, HAY_PER_LEVEL, HELP_COUNT, MAX_LIVES, ledgeInCamp, newGame, reduce } from './state';
 import type { GameState } from './state';
 import type { Level } from './types';
 
@@ -10,7 +10,9 @@ export interface Store {
 }
 
 const KEY = 'one-quiet-sunset';
-const VERSION = 1;
+const VERSION = 2;
+/** Saved before there were lives. */
+const WITHOUT_LIVES = 1;
 
 /** The state as it should come back: a won level is behind, a fall is over. */
 function settled(s: GameState): GameState {
@@ -28,10 +30,10 @@ export function clearSave(store: Store): void {
   }
 }
 
-/** True if the store already holds this climb further up, as when an old tab wakes. */
+/** True if the store already holds this climb further on, as when an old tab wakes. */
 function isBehind(store: Store, s: GameState): boolean {
   const kept = loadGame(store, s.levels);
-  return kept !== undefined && kept.index > s.index && kept.levels.every((l, i) => l.id === s.levels[i]?.id);
+  return kept !== undefined && kept.steps > s.steps && kept.levels.every((l, i) => l.id === s.levels[i]?.id);
 }
 
 export function saveGame(store: Store, state: GameState): void {
@@ -39,8 +41,9 @@ export function saveGame(store: Store, state: GameState): void {
   const s = settled(state);
   if (isBehind(store, s)) return;
   const { index, hayUsed, hayLeftTotal, disasters, timerOn, stumbled, passed, helpsLeft, helpsTaken, helped } = s;
+  const { lives, tries, steps, campPassed, campHay } = s;
   const ids = s.levels.map((l) => l.id);
-  const data = { v: VERSION, ids, index, hayUsed, hayLeftTotal, disasters, timerOn, stumbled, passed, helpsLeft, helpsTaken, helped };
+  const data = { v: VERSION, ids, index, hayUsed, hayLeftTotal, disasters, timerOn, stumbled, passed, helpsLeft, helpsTaken, helped, lives, tries, steps, campPassed, campHay };
   try {
     store.setItem(KEY, JSON.stringify(data));
   } catch {
@@ -60,15 +63,31 @@ function levelsOf(ids: unknown, pool: readonly Level[]): readonly Level[] | unde
   return levels.every((l): l is Level => l !== undefined) ? levels : undefined;
 }
 
+/** An older save gets every life, and a fair guess at what its camp began with. */
+function upgraded(s: GameState): GameState {
+  const campPassed = Math.max(0, s.passed - ledgeInCamp(s));
+  return { ...s, campPassed, campHay: Math.min(s.hayLeftTotal, campPassed * HAY_PER_LEVEL) };
+}
+
+function withLives(s: GameState, data: Data): GameState | undefined {
+  const { lives, tries, steps, campPassed, campHay } = data;
+  if (!isCount(lives, MAX_LIVES) || lives === 0 || !isCount(tries, ATTEMPTS - 1)) return undefined;
+  if (!isCount(steps, Number.MAX_SAFE_INTEGER) || !isCount(campPassed, s.passed)) return undefined;
+  if (!isCount(campHay, Math.min(s.hayLeftTotal, campPassed * HAY_PER_LEVEL))) return undefined;
+  return { ...s, lives, tries, steps, campPassed, campHay };
+}
+
 /** Anyone can edit browser storage, so every value is checked. */
 function restore(data: Data, pool: readonly Level[]): GameState | undefined {
   const { index, hayUsed, hayLeftTotal, disasters, timerOn, stumbled, passed, helpsLeft, helpsTaken, helped } = data;
   const levels = levelsOf(data['ids'], pool);
-  if (data['v'] !== VERSION || !levels || !isCount(index, levels.length - 1)) return undefined;
+  const isOld = data['v'] === WITHOUT_LIVES;
+  if ((data['v'] !== VERSION && !isOld) || !levels || !isCount(index, levels.length - 1)) return undefined;
   if (!isCount(hayUsed, HAY_PER_LEVEL) || !isCount(passed, index) || !isCount(hayLeftTotal, passed * HAY_PER_LEVEL)) return undefined;
   if (!isTexts(disasters) || !isFlag(timerOn) || !isFlag(stumbled)) return undefined;
   if (!isCount(helpsLeft, HELP_COUNT) || !isFlag(helpsTaken) || !isFlag(helped)) return undefined;
-  return { ...newGame(levels, timerOn), index, hayUsed, hayLeftTotal, disasters, stumbled, passed, helpsLeft, helpsTaken, helped };
+  const s = { ...newGame(levels, timerOn), index, hayUsed, hayLeftTotal, disasters, stumbled, passed, helpsLeft, helpsTaken, helped };
+  return isOld ? upgraded(s) : withLives(s, data);
 }
 
 export function loadGame(store: Store, pool: readonly Level[]): GameState | undefined {

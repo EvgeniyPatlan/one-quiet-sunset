@@ -16,7 +16,7 @@ export const STORY = {
   rulesTitle: 'How to climb',
   rules: [
     'Fix the incident, and Pixel hops up one ledge.',
-    'A wrong fix never ends the climb. It only ends in embarrassment.',
+    'Each question has three attempts. Use them all and Pixel loses one of five lives. Out of lives, it starts the camp again.',
     'Stuck? Eat hay. Every level has three bales, and the third one shows the answer.',
   ],
   start: 'Start climbing',

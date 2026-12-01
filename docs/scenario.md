@@ -43,8 +43,13 @@ group is shuffled, so replays differ.
 **Level flow.** Scene line → symptom → player answers → result.
 - **Right:** path opens, the goat hops up, the success line plays, and the light moves toward sunset.
 - **Wrong:** the disaster line plays, the goat tumbles to the bottom of *this ledge only*, the reason is
-  shown, and the player retries. No game over. [call] The reason is the level's "Reason" line if it has one,
+  shown, and the player retries. [call] The reason is the level's "Reason" line if it has one,
   otherwise the explanation in the disaster line.
+
+**Lives and attempts.** [user, 2026-12-01; the numbers are calls] Pixel has 5 lives and each question 3 attempts.
+A wrong answer uses an attempt. The third costs a life and gives three new attempts; eaten hay stays eaten. With no lives left, Pixel goes
+back to the start of the current camp with 5 new lives; hay and levels earned in that camp are earned again. Finishing
+a camp gives one life back. "Try again" answers, hay and fainting cost nothing.
 
 **Hints.** Three hay bales per level: hay 1 nudges, hay 2 nudges harder, hay 3 shows the answer, which the
 player then enters. Uneaten bales go to the summit picnic (maximum 126). [call]

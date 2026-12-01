@@ -1,7 +1,7 @@
 import type { Action, GameState } from '../game/state';
 import type { Store } from '../game/save';
 
-export type SoundName = 'win' | 'fall' | 'munch' | 'faint' | 'page' | 'fly' | 'sunset' | 'distant';
+export type SoundName = 'win' | 'fall' | 'life' | 'munch' | 'faint' | 'page' | 'fly' | 'sunset' | 'distant';
 
 interface Note {
   readonly pitch: number;
@@ -21,6 +21,7 @@ const note = (pitch: number, at: number, length: number, volume = 0.1, wave: Osc
 export const TUNES: Readonly<Record<SoundName, readonly Note[]>> = {
   win: [note(523, 0, 0.14), note(659, 0.1, 0.14), note(784, 0.2, 0.28)],
   fall: [note(420, 0, 0.5, 0.1, 'triangle', 90), note(80, 0.5, 0.16, 0.12, 'sine')],
+  life: [note(392, 0, 0.18), note(330, 0.2, 0.18), note(262, 0.4, 0.18), note(196, 0.6, 0.5, 0.1, 'triangle', 98)],
   munch: [note(190, 0, 0.05, 0.06, 'square', 120), note(170, 0.11, 0.05, 0.06, 'square', 110), note(190, 0.22, 0.05, 0.06, 'square', 120)],
   faint: [note(500, 0, 0.35, 0.08, 'sine', 180), note(180, 0.35, 0.3, 0.06, 'sine', 120)],
   page: [note(988, 0, 0.09, 0.05, 'square'), note(988, 0.16, 0.09, 0.05, 'square'), note(1319, 0.32, 0.16, 0.05, 'square')],
@@ -118,6 +119,7 @@ export function soundFor(before: GameState, s: GameState, a: Action): SoundName 
   if (s.faints > before.faints) return 'faint';
   if (a.type === 'hay') return 'munch';
   if (s.phase === before.phase) return undefined;
+  if (s.phase === 'disaster' && s.lives < before.lives) return 'life';
   if (s.phase === 'success') return 'win';
   return s.phase === 'disaster' ? 'fall' : undefined;
 }

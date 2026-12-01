@@ -31,6 +31,14 @@ export interface GameState {
   readonly again?: string;
   /** Counts the queries sent off, so a late result can be told apart. */
   readonly run: number;
+  readonly lives: number;
+  /** Wrong answers since the question was new or a life was lost. */
+  readonly tries: number;
+  /** Counts what the player did, so an old tab can be told from a newer one. */
+  readonly steps: number;
+  /** What was earned before the current camp, for when Pixel has to start it again. */
+  readonly campPassed: number;
+  readonly campHay: number;
 }
 
 export type Action =
@@ -45,6 +53,8 @@ export type Action =
 
 export const PANIC_SECONDS = 30;
 export const HAY_PER_LEVEL = 3;
+export const MAX_LIVES = 5;
+export const ATTEMPTS = 3;
 export const HELP_COUNT = 10;
 export const BASE_HEIGHT: Readonly<Record<CampId, number>> = {
   linux: 0,
@@ -76,6 +86,11 @@ export function newGame(levels: readonly Level[], timerOn = true, run = 0): Game
     helpsTaken: false,
     helped: false,
     run,
+    lives: MAX_LIVES,
+    tries: 0,
+    steps: 0,
+    campPassed: 0,
+    campHay: 0,
   };
 }
 
@@ -88,7 +103,10 @@ export function currentLevel(s: GameState): Level {
 function settle(s: GameState, result: Verdict | Again): GameState {
   if ('again' in result) return { ...s, phase: 'playing', again: result.again };
   if (result.ok) return { ...s, verdict: result, phase: 'success' };
-  return { ...s, verdict: result, phase: 'disaster', stumbled: true, disasters: [...s.disasters, result.disaster] };
+  const tries = s.tries + 1;
+  const lives = tries >= ATTEMPTS ? s.lives - 1 : s.lives;
+  const disasters = [...s.disasters, result.disaster];
+  return { ...s, verdict: result, phase: 'disaster', stumbled: true, disasters, tries, lives };
 }
 
 function submit(before: GameState, submission: Submission): GameState {
@@ -103,24 +121,42 @@ function judged(s: GameState, run: number, result: Verdict | Again): GameState {
 }
 
 function retry(s: GameState): GameState {
-  return { ...s, phase: 'playing', verdict: undefined, secondsLeft: PANIC_SECONDS };
+  const tries = s.tries >= ATTEMPTS ? 0 : s.tries;
+  return { ...s, phase: 'playing', verdict: undefined, secondsLeft: PANIC_SECONDS, tries };
 }
 
 /** A level with nothing used up yet. */
 function freshLevel(s: GameState, index: number): GameState {
-  return { ...retry(s), index, hayUsed: 0, faints: 0, stumbled: false, helped: false, notice: undefined };
+  return { ...retry(s), index, hayUsed: 0, faints: 0, stumbled: false, tries: 0, helped: false, notice: undefined };
 }
+
+/** True on the last level of a camp, when another camp follows. */
+export function isCampEnd(s: GameState): boolean {
+  const next = s.levels[s.index + 1];
+  return next !== undefined && next.camp !== currentLevel(s).camp;
+}
+
+/** Remembers what was earned on the way here. */
+const enterCamp = (s: GameState): GameState => ({ ...s, campPassed: s.passed, campHay: s.hayLeftTotal });
 
 function climb(s: GameState): GameState {
   const hayLeftTotal = s.hayLeftTotal + HAY_PER_LEVEL - s.hayUsed;
   const won = { ...s, hayLeftTotal, passed: s.passed + 1 };
   if (s.index === s.levels.length - 1) return { ...won, phase: 'summit', verdict: undefined };
-  return freshLevel(won, s.index + 1);
+  const next = freshLevel(won, s.index + 1);
+  return isCampEnd(s) ? enterCamp({ ...next, lives: Math.min(MAX_LIVES, s.lives + 1) }) : next;
+}
+
+/** Out of lives: the camp starts again, and so does what was earned in it. */
+function backToCamp(s: GameState): GameState {
+  const first = s.index - ledgeInCamp(s);
+  return { ...freshLevel(s, first), lives: MAX_LIVES, passed: s.campPassed, hayLeftTotal: s.campHay };
 }
 
 function next(s: GameState): GameState {
   if (s.phase === 'success') return climb(s);
-  return s.phase === 'disaster' ? retry(s) : s;
+  if (s.phase !== 'disaster') return s;
+  return s.lives === 0 ? backToCamp(s) : retry(s);
 }
 
 function eatHay(s: GameState): GameState {
@@ -136,7 +172,9 @@ function giveHelps(s: GameState): GameState {
 function jumpToLast(s: GameState): GameState {
   const last = s.levels.length - 1;
   if (s.index === last) return { ...s, notice: 'there' };
-  return { ...freshLevel(s, last), notice: 'jump' };
+  const there = freshLevel(s, last);
+  const moved = currentLevel(there).camp === currentLevel(s).camp ? there : enterCamp(there);
+  return { ...moved, notice: 'jump' };
 }
 
 function enterCode(s: GameState, code: string): GameState {
@@ -160,7 +198,8 @@ function tick(s: GameState): GameState {
 export function reduce(before: GameState, a: Action): GameState {
   const keeps = a.type === 'tick' || a.type === 'judged';
   const s = before.again !== undefined && !keeps ? { ...before, again: undefined } : before;
-  return act(s, a);
+  const after = act(s, a);
+  return after === before || a.type === 'tick' ? after : { ...after, steps: before.steps + 1 };
 }
 
 function act(s: GameState, a: Action): GameState {

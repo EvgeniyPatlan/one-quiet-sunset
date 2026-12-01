@@ -11,6 +11,14 @@ export const UI = {
   height: (metres: number): string => `${metres.toLocaleString('en-US')} m`,
   place: (n: number, all: number): string => `Level ${n} of ${all}`,
   sound: 'Sound',
+  lives: (left: number, all: number): string => `Lives: ${left} of ${all}`,
+  attempts: (left: number): string => `${left} ${left === 1 ? 'attempt' : 'attempts'} left`,
+  lifeLost: (left: number): string =>
+    `That was the last attempt. Pixel loses a life: ${left} left. Three more attempts.`,
+  livesGone: (camp: string): string =>
+    `That was the last life. Pixel rolls back to the start of ${camp}, gets up, and counts five new ones.`,
+  healed: 'The keeper patches Pixel up. One life is back.',
+  backToCamp: 'Back to camp',
   submit: 'Try the fix',
   retry: 'Try again',
   climb: 'Climb on',
