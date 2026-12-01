@@ -68,3 +68,36 @@ test('a level without SQL is refused', () => {
 test('a huge error is cut short', () => {
   expect(UI.sqlError('x'.repeat(5000)).length).toBeLessThan(340);
 });
+
+test('the right columns may be spread among others, but not in another order', () => {
+  const answer = { ...p1.answer, rows: [['a', '1'], ['b', '2']] } as typeof p1.answer;
+  const spread = (list: readonly Row[]) => judgeSql({ ...p1, answer }, 'x', rows(list));
+  expect(spread([['a', 'x', '1'], ['b', 'y', '2']])).toEqual({ again: UI.extraColumns });
+  expect(spread([['1', 'x', 'a'], ['2', 'y', 'b']])).toMatchObject({ ok: false });
+});
+
+test('extra columns do not excuse a wrong value, and NULL is not the text NULL', () => {
+  const answer = { ...p1.answer, rows: [['a', null], ['b', '2']] } as typeof p1.answer;
+  const spread = (list: readonly Row[]) => judgeSql({ ...p1, answer }, 'x', rows(list));
+  expect(spread([['a', 'x', null], ['b', 'y', '2']])).toEqual({ again: UI.extraColumns });
+  expect(spread([['a', 'x', 'NULL'], ['b', 'y', '2']])).toMatchObject({ ok: false });
+  expect(spread([['a', 'x', null], ['b', 'y', '3']])).toMatchObject({ ok: false });
+});
+
+test('neighbouring columns are found in any width, spread ones in up to twelve', () => {
+  const answer = { ...p1.answer, rows: [['a', '1']] } as typeof p1.answer;
+  const judge = (row: Row) => judgeSql({ ...p1, answer }, 'x', rows([row]));
+  const fill = (n: number) => Array.from({ length: n }, (_, i) => `c${i}`);
+  expect(judge(['a', ...fill(10), '1'])).toEqual({ again: UI.extraColumns });
+  expect(judge(['a', ...fill(11), '1'])).toMatchObject({ ok: false });
+  expect(judge([...fill(20), 'a', '1'])).toEqual({ again: UI.extraColumns });
+});
+
+test('the most expensive search is quick', () => {
+  const wanted = Array.from({ length: 50 }, (_, n) => Array.from({ length: 6 }, (_, i) => `w${n}-${i}`));
+  const answer = { ...p1.answer, rows: wanted } as typeof p1.answer;
+  const given = wanted.map((_, n) => Array.from({ length: 12 }, (_, i) => `g${n}-${i}`));
+  const before = performance.now();
+  expect(judgeSql({ ...p1, answer }, 'x', rows(given))).toMatchObject({ ok: false });
+  expect(performance.now() - before).toBeLessThan(2000);
+});
