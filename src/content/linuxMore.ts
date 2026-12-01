@@ -14,7 +14,7 @@ export const LINUX_MORE_GENTLE: readonly Level[] = [
         { text: 'The load over the last 1, 5 and 15 minutes: it is calming down' },
         {
           text: 'The load of three CPUs',
-          disaster: 'The goat looks for the other five. They are not in the sentence.',
+          disaster: 'The goat looks for the other CPUs. They are not in the sentence.',
         },
         {
           text: 'Low, medium and high',
@@ -52,7 +52,7 @@ export const LINUX_MORE_GENTLE: readonly Level[] = [
     camp: 'linux',
     name: 'Almost No Free Memory',
     type: 'Quick',
-    scene: 'free -h on a busy server: total 64G, free 1G, buff/cache 45G, available 46G.',
+    scene: 'free -h on a busy server: total 64G, free 1G, buff/cache 45G, available 40G.',
     task: 'How worried should you be?',
     answer: {
       kind: 'choice',
@@ -70,7 +70,7 @@ export const LINUX_MORE_GENTLE: readonly Level[] = [
     },
     reason: 'available estimates how much memory new programs can get without swapping.',
     hay: ['Unused memory is wasted memory.', 'One column was made for exactly this question.'],
-    success: '46 gigabytes available. The badger makes tea.',
+    success: '40 gigabytes available. The badger makes tea.',
   },
   {
     id: 'L16',
@@ -118,7 +118,7 @@ export const LINUX_MORE_GENTLE: readonly Level[] = [
     camp: 'linux',
     name: 'The Invisible Letter',
     type: 'Quick',
-    scene: 'A script edited on another system fails: /bin/bash^M: bad interpreter: No such file or directory.',
+    scene: 'A script edited on another system fails. Older bash says: /bin/bash^M: bad interpreter. Newer bash says only: cannot execute: required file not found.',
     task: 'What is wrong?',
     answer: {
       kind: 'choice',
@@ -135,7 +135,7 @@ export const LINUX_MORE_GENTLE: readonly Level[] = [
       ],
     },
     reason: 'The kernel takes the carriage return after /bin/bash as part of the name of the interpreter.',
-    hay: ['Look at the end of the name.', '^M is a character you cannot see. dos2unix can.'],
+    hay: ['Look at the end of the first line, with cat -A.', 'A character you cannot see, sometimes shown as ^M. dos2unix removes it.'],
     success: 'The letter is gone. Nobody had ever seen it.',
   },
   {
@@ -150,7 +150,7 @@ export const LINUX_MORE_GENTLE: readonly Level[] = [
       accepted: [
         ["awk '{print $1}' access.log", '| sort', '| uniq -c', '| sort -rn', '| head -3'],
       ],
-      decoys: ['| uniq -u', '| tail -3', '| wc -l'],
+      decoys: ['| uniq -u', '| uniq -d', '| wc -l'],
       disaster: 'The goat counts neighbours only, and neighbours keep changing.',
     },
     reason: 'uniq -c counts equal neighbours, so the addresses must be sorted before and the counts after.',
@@ -234,13 +234,13 @@ export const LINUX_MORE_GENTLE: readonly Level[] = [
     name: 'The File with a Space',
     type: 'Fix',
     scene: 'file holds the name: old backup. A script runs rm -- $file and removes old and backup instead.',
-    task: 'Build the safe command.',
+    task: 'Build the command that is safe for any file name, even one that begins with a dash.',
     answer: {
       kind: 'pieces',
       accepted: [
         ['rm', '--', '"$file"'],
       ],
-      decoys: ["'$file'", '$file', '-rf'],
+      decoys: ["'$file'", '$file', '\\$file'],
       disaster: 'Two wrong files are gone, or a file called $file is being looked for.',
     },
     reason: 'Double quotes keep the value together, while single quotes would keep the dollar sign.',
@@ -278,7 +278,7 @@ export const LINUX_MORE_GENTLE: readonly Level[] = [
     name: 'Everything into One Log',
     type: 'Build',
     scene: 'Output and errors of backup.sh should both go to backup.log.',
-    task: 'Build the command.',
+    task: 'Build the command, with nothing in it that is not needed.',
     answer: {
       kind: 'pieces',
       accepted: [
@@ -286,8 +286,8 @@ export const LINUX_MORE_GENTLE: readonly Level[] = [
         ['> backup.log', 'backup.sh', '2>&1'],
         ['> backup.log', '2>&1', 'backup.sh'],
       ],
-      decoys: ['2> /dev/null', '< backup.log', '2>&2'],
-      disaster: 'The errors go to the screen, where nobody is at three in the morning.',
+      decoys: ['2> /dev/null', '1>&2', '| backup.log'],
+      disaster: 'Some lines are lost, or on the screen, where nobody is at three in the morning.',
     },
     reason: 'Redirections are handled from left to right, so 2>&1 must come after the output is redirected.',
     hay: ['First point the output somewhere.', 'Then send the errors to wherever the output goes now.'],
@@ -356,7 +356,7 @@ export const LINUX_MORE_STEEP: readonly Level[] = [
     answer: {
       kind: 'choice',
       options: [
-        { text: 'The virtual machine is ready to run, but the host gives the CPU time to others' },
+        { text: 'The virtual machine is ready to run, but the host does not give it the CPU' },
         {
           text: 'The database steals from the kernel',
           disaster: 'It only borrows. The thief lives downstairs.',
@@ -367,7 +367,7 @@ export const LINUX_MORE_STEEP: readonly Level[] = [
         },
       ],
     },
-    reason: 'Steal is the time a virtual CPU was ready to run while the hypervisor ran something else.',
+    reason: 'Steal is the time a virtual CPU was ready to run while the hypervisor did not run it.',
     hay: ['Four people, one chair.', 'st is for steal.'],
     success: 'The neighbour was mining something. It was not hay.',
   },
@@ -423,7 +423,7 @@ export const LINUX_MORE_STEEP: readonly Level[] = [
     camp: 'linux',
     name: 'Emergency Mode',
     type: 'Panic',
-    scene: 'After a reboot the server stops in emergency mode. Yesterday a data disk that no longer exists was added to /etc/fstab.',
+    scene: 'After a reboot the server stops in emergency mode. You have the root password. Yesterday a data disk was added to /etc/fstab, and since then it was taken away.',
     task: 'Pick the first move.',
     answer: {
       kind: 'choice',
@@ -441,19 +441,19 @@ export const LINUX_MORE_STEEP: readonly Level[] = [
     },
     reason: 'systemd waits for the disks in fstab, and a missing one stops the boot unless it may fail.',
     hay: ['It is waiting for somebody who will not come.', 'One line. mount -o remount,rw / may help.'],
-    success: 'One line shorter. nofail was added, just in case.',
+    success: 'One line shorter. The next one will say nofail.',
   },
   {
     id: 'L32',
     camp: 'linux',
     name: 'The Great Flush',
     type: 'Detective',
-    scene: 'A server with 512 GB of memory buffers file writes. Every few minutes a huge amount is written at once, and all writers stop.',
+    scene: 'A server with 512 GB of memory buffers file writes. Now and then a huge amount is written at once, and all writers stop.',
     task: 'What do you look at?',
     answer: {
       kind: 'choice',
       options: [
-        { text: 'vm.dirty_background_ratio and vm.dirty_ratio, which are percentages of a very large memory' },
+        { text: 'vm.dirty_background_ratio and vm.dirty_ratio, which are percentages of the available memory, and here that is a lot' },
         {
           text: 'The size of the swap',
           disaster: 'Nothing is swapped. It is only postponed.',
@@ -473,7 +473,7 @@ export const LINUX_MORE_STEEP: readonly Level[] = [
     camp: 'linux',
     name: 'Read-Only All of a Sudden',
     type: 'Panic',
-    scene: 'The data filesystem became read-only, and the kernel log is full of I/O errors. A healthy replica exists.',
+    scene: 'The ext4 data filesystem became read-only, and the kernel log is full of I/O errors. A healthy replica exists.',
     task: 'Pick the first move.',
     answer: {
       kind: 'choice',
@@ -481,7 +481,7 @@ export const LINUX_MORE_STEEP: readonly Level[] = [
         { text: 'Move the service to the replica, and save what you need before any repair' },
         {
           text: 'mount -o remount,rw',
-          disaster: 'It writes again, onto something that is falling apart.',
+          disaster: 'It may refuse. If not, it writes onto something that is falling apart.',
         },
         {
           text: 'Run fsck while it is mounted',
@@ -489,7 +489,7 @@ export const LINUX_MORE_STEEP: readonly Level[] = [
         },
       ],
     },
-    reason: 'A filesystem turns read-only to prevent more damage, and repairs can wait while copies still can be made.',
+    reason: 'ext4 can turn read-only to prevent more damage, and repairs can wait while copies still can be made.',
     hay: ['It closed the door to protect you.', 'Serve from somewhere healthy first.'],
     success: 'The replica serves. The old disk is spoken to gently.',
   },
@@ -498,7 +498,7 @@ export const LINUX_MORE_STEEP: readonly Level[] = [
     camp: 'linux',
     name: 'Under the Carpet',
     type: 'Detective',
-    scene: 'df shows 300 GB used on /. du -x / finds 40 GB. No deleted file is held open.',
+    scene: 'df shows 300 GB used on /. As root, du -x / finds 40 GB. No deleted file is held open.',
     task: 'What do you suspect?',
     answer: {
       kind: 'choice',
@@ -523,7 +523,7 @@ export const LINUX_MORE_STEEP: readonly Level[] = [
     camp: 'linux',
     name: 'One Mirror Is Broken',
     type: 'Order',
-    scene: 'In the software RAID 1 /dev/md0, the disk sdb1 is failing. A new disk of the same size, already partitioned, is ready to be hot-swapped.',
+    scene: 'In the software RAID 1 /dev/md0, the disk sdb with the member sdb1 is failing. A new disk of the same size, already partitioned, is ready to be hot-swapped. It will be sdb again.',
     task: 'Arrange the steps.',
     answer: {
       kind: 'order',
@@ -536,7 +536,7 @@ export const LINUX_MORE_STEEP: readonly Level[] = [
       ],
       disaster: 'The goat pulls a disk. It was the good one.',
     },
-    reason: 'A member must be marked failed before it is removed, and the mirror is safe only after the rebuild.',
+    reason: 'An active member must be marked failed before it is removed, and the mirror is safe only after the rebuild.',
     hay: ['Say goodbye before you pull it out.', 'Fail, remove, swap, add.'],
     success: "Both mirrors agree again. They finish each other's sentences.",
   },
@@ -545,12 +545,12 @@ export const LINUX_MORE_STEEP: readonly Level[] = [
     camp: 'linux',
     name: 'Killed with Room to Spare',
     type: 'Detective',
-    scene: 'The database was killed by the OOM killer. The host had 100 GB free.',
+    scene: 'The database, a systemd service, was killed by the OOM killer. The host had 100 GB free.',
     task: 'What do you check first?',
     answer: {
       kind: 'choice',
       options: [
-        { text: 'The memory limit of its service or container' },
+        { text: 'The memory limit of its service, such as MemoryMax' },
         {
           text: 'The memory modules',
           disaster: 'All of them are well, and mostly empty.',
@@ -561,7 +561,7 @@ export const LINUX_MORE_STEEP: readonly Level[] = [
         },
       ],
     },
-    reason: 'A control group can run out of memory long before the host does.',
+    reason: 'A service lives in a control group, and the group can be full while the host is not.',
     hay: ['The house was empty. The room was full.', 'Control groups have limits of their own.'],
     success: 'MemoryMax=4G. Somebody meant 40.',
   },
@@ -652,7 +652,7 @@ export const LINUX_MORE_STEEP: readonly Level[] = [
       pairs: [
         ['RAID 0', 'stripes, and no disk may fail'],
         ['RAID 1', 'the same data on each disk'],
-        ['RAID 5', 'stripes with the parity of one disk'],
+        ['RAID 5', "stripes, with one disk's worth of parity spread over all"],
         ['RAID 10', 'stripes over mirrored pairs'],
       ],
       disaster: 'The goat puts the backups on RAID 0. Zero is also what is left.',
@@ -674,12 +674,12 @@ export const LINUX_MORE_STEEP: readonly Level[] = [
         'the firmware checks the hardware and finds a boot loader',
         'the boot loader loads the kernel and the initramfs',
         'the kernel starts and the initramfs finds the root filesystem',
-        'systemd starts as process 1',
+        'systemd from the real root takes over as process 1',
         'the services start',
       ],
       disaster: 'The services start in a house that is not there yet.',
     },
-    reason: 'Each stage loads the next one.',
+    reason: 'Each stage prepares and starts the next one.',
     hay: ['From the hardware up to the services.', 'The initramfs is a small helper before the real root.'],
     success: 'The burrow wakes up, yawns and listens on 3306.',
   },
