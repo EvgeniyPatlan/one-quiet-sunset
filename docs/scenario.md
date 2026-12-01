@@ -620,6 +620,301 @@ Reason: A deleted file keeps its space until the last process closes it.
 Hay 1: "Removing the name does not close the file." Hay 2: "It must get smaller while it is open."
 Success: *400 GB of "connection opened, connection closed". Thrilling.*
 
+Gentle: L13 to L27. Steep: L28 to L42.
+
+**L13 · Three Numbers** (Quick, Choice)
+Scene: uptime says: load average: 2.10, 9.80, 14.60.
+Task: What do the three numbers tell you?
+Answer: The load over the last 1, 5 and 15 minutes: it is calming down
+✗ The load of three CPUs: The goat looks for the other five. They are not in the sentence.
+✗ Low, medium and high: It is not a menu.
+Reason: The load averages cover about one, five and fifteen minutes.
+Hay 1: "Three windows into the past." Hay 2: "The first one is the youngest."
+Success: *It was a storm, and it is leaving. Ms. Daemon closes the umbrella.*
+
+**L14 · Rooms of the Burrow** (Build, Pieces: match pairs)
+Scene: Four directories, four jobs.
+Task: Match them.
+Answer: /etc → configuration of this machine; /var/log → logs; /proc → live facts about the kernel and processes; /boot → the kernel and what loads it
+Wrong: The goat looks for logs in the kernel and for the kernel in the logs.
+Reason: The usual directory layout gives each kind of file a known place.
+Hay 1: "One of them is not on a disk at all." Hay 2: "Variable things live in /var."
+Success: *Ms. Daemon has labelled every door since 1991.*
+
+**L15 · Almost No Free Memory** (Quick, Choice)
+Scene: free -h on a busy server: total 64G, free 1G, buff/cache 45G, available 46G.
+Task: How worried should you be?
+Answer: Not very: most of the cache can be given back when programs need memory
+✗ Very: only 1G is left: The goat panics about memory that is merely being useful.
+✗ Very: the cache is a leak: It is a shelf. Linux dislikes empty shelves.
+Reason: available estimates how much memory new programs can get without swapping.
+Hay 1: "Unused memory is wasted memory." Hay 2: "One column was made for exactly this question."
+Success: *46 gigabytes available. The badger makes tea.*
+
+**L16 · Four Small Numbers** (Build, Pieces: match pairs)
+Scene: Four file modes.
+Task: Match them.
+Answer: 600 → the owner reads and writes, nobody else; 644 → the owner reads and writes, others read; 700 → the owner may do everything, nobody else; 755 → the owner may do everything, others read and execute
+Wrong: The private key is readable by the whole valley. The valley reads it aloud.
+Reason: Each digit adds up read, write and execute for owner, group and others.
+Hay 1: "4 read, 2 write, 1 execute." Hay 2: "Owner, group, others."
+Success: *Every door has the right lock. Even the pantry.*
+
+**L17 · What Is It Saying Now?** (Build, Pieces)
+Scene: The service mysqld is talking to the journal at this moment.
+Task: Build a command that follows its messages live.
+Answer: `journalctl` `-u mysqld` `-f`; or `journalctl` `-f` `-u mysqld`
+Decoys: `-r`, `--vacuum-time=1s`, `tail`
+Wrong: The goat reads yesterday, or somebody else.
+Reason: -u chooses the unit and -f keeps printing new messages.
+Hay 1: "Which unit, and keep going." Hay 2: "-f is for follow."
+Success: *mysqld: "ready for connections". The goat: "ready for lunch".*
+
+**L18 · The Invisible Letter** (Quick, Choice)
+Scene: A script edited on another system fails: /bin/bash^M: bad interpreter: No such file or directory.
+Task: What is wrong?
+Answer: Its lines end in the Windows way, so a carriage return became part of the name
+✗ bash is not installed: It is installed. Nobody asked for it under that name.
+✗ The script is not executable: Then it would say: Permission denied.
+Reason: The kernel takes the carriage return after /bin/bash as part of the name of the interpreter.
+Hay 1: "Look at the end of the name." Hay 2: "^M is a character you cannot see. dos2unix can."
+Success: *The letter is gone. Nobody had ever seen it.*
+
+**L19 · Who Knocks Most?** (Build, Pieces)
+Scene: Every line of access.log begins with a client address.
+Task: Build a pipeline that shows the three busiest clients.
+Answer: `awk '{print $1}' access.log` `| sort` `| uniq -c` `| sort -rn` `| head -3`
+Decoys: `| uniq -u`, `| tail -3`, `| wc -l`
+Wrong: The goat counts neighbours only, and neighbours keep changing.
+Reason: uniq -c counts equal neighbours, so the addresses must be sorted before and the counts after.
+Hay 1: "uniq sees only lines that stand side by side." Hay 2: "Sort, count, sort by the count, cut."
+Success: *First place: the monitoring. It is very interested.*
+
+**L20 · Started, Not Enabled** (Quick, Choice)
+Scene: Yesterday you ran systemctl start for a service. Tonight the server rebooted, and the service is off.
+Task: What was forgotten?
+Answer: systemctl enable
+✗ systemctl stop: It is stopped already. Very thoroughly.
+✗ systemctl start, but louder: It starts. Until the next reboot.
+Reason: start runs a unit now, and enable makes it start at boot.
+Hay 1: "Now is not always." Hay 2: "start is for today, enable is for every boot."
+Success: *Enabled. It will be up before the badger.*
+
+**L21 · Four Stethoscopes** (Build, Pieces: match pairs)
+Scene: Four tools to listen with.
+Task: Match them.
+Answer: vmstat → run queue, memory and swapping at a glance; iostat → how busy and slow the disks are; pidstat → what each process uses; sar → what was recorded over the past hours and days
+Wrong: The goat asks the disks about yesterday. They live in the moment.
+Reason: Each tool looks at another part of the system, and sar reads what was recorded before.
+Hay 1: "pid is for process." Hay 2: "One of them keeps a diary."
+Success: *The patient is fine. It only wanted attention.*
+
+**L22 · The t in /tmp** (Quick, Choice)
+Scene: ls -ld /tmp shows drwxrwxrwt.
+Task: What does the t do?
+Answer: In it, users may remove only their own files, unless they are root or own the directory
+✗ It empties the directory at reboot: Something else may do that. The t only guards.
+✗ It makes everything temporary: Everything is temporary, says the badger. It is not the t.
+Reason: In a sticky directory, others cannot delete or rename files they do not own.
+Hay 1: "Everybody may write here." Hay 2: "It is called the sticky bit."
+Success: *Everybody plays in the sand. Nobody kicks the castles.*
+
+**L23 · The File with a Space** (Fix, Pieces)
+Scene: file holds the name: old backup. A script runs rm -- $file and removes old and backup instead.
+Task: Build the safe command.
+Answer: `rm` `--` `"$file"`
+Decoys: `'$file'`, `$file`, `-rf`
+Wrong: Two wrong files are gone, or a file called $file is being looked for.
+Reason: Double quotes keep the value together, while single quotes would keep the dollar sign.
+Hay 1: "The shell splits what is not protected." Hay 2: "One kind of quote still lets the dollar work."
+Success: *One file with a space, removed by its full name.*
+
+**L24 · By Hand It Works** (Quick, Choice)
+Scene: A backup script works when you run it. From cron it says: mysqldump: command not found.
+Task: What is the likeliest reason?
+Answer: cron has a much shorter PATH than your shell
+✗ cron works only at night: It was night. It was there. It did not find the program.
+✗ mysqldump is afraid of cron: It never met it.
+Reason: cron starts jobs with a small environment, so set PATH in the job or use full paths.
+Hay 1: "cron does not read your shell profile." Hay 2: "Where does it look for programs?"
+Success: *With the full path, it dumps like a professional.*
+
+**L25 · Everything into One Log** (Build, Pieces)
+Scene: Output and errors of backup.sh should both go to backup.log.
+Task: Build the command.
+Answer: `backup.sh` `> backup.log` `2>&1`; or `> backup.log` `backup.sh` `2>&1`; or `> backup.log` `2>&1` `backup.sh`
+Decoys: `2> /dev/null`, `< backup.log`, `2>&2`
+Wrong: The errors go to the screen, where nobody is at three in the morning.
+Reason: Redirections are handled from left to right, so 2>&1 must come after the output is redirected.
+Hay 1: "First point the output somewhere." Hay 2: "Then send the errors to wherever the output goes now."
+Success: *Everything is in the log. Nobody reads it, but it is there.*
+
+**L26 · The Second Name** (Quick, Choice)
+Scene: ln report.txt copy.txt made a hard link. Then report.txt was removed.
+Task: What is in copy.txt?
+Answer: Everything: the data stays until the last name is gone
+✗ Nothing: it pointed to report.txt: That would be a symbolic link, dangling sadly.
+✗ Half of it: The goat looks for the other half under the bed.
+Reason: Hard links are equal names for one inode.
+Hay 1: "Two names, one file." Hay 2: "rm removes a name."
+Success: *The file never noticed that it lost a name.*
+
+**L27 · Killing the Dead** (Quick, Choice)
+Scene: A process is in state Z. kill -9 changes nothing.
+Task: Why?
+Answer: It has already ended and only waits for its parent to collect its exit status
+✗ It is too strong: It is the weakest process there is. It has nothing left.
+✗ kill -9 needs a reboot: The goat kills it, politely, forty more times.
+Reason: A zombie holds only an entry in the process table until its parent waits for it.
+Hay 1: "Z is for zombie." Hay 2: "Ask the parent why it never calls."
+Success: *The parent was told. The zombie rests.*
+
+**L28 · Somebody Else's Turn** (Detective, Choice)
+Scene: A database in a virtual machine is slow. top shows 35 st, and the machine has work to do.
+Task: What does st tell you?
+Answer: The virtual machine is ready to run, but the host gives the CPU time to others
+✗ The database steals from the kernel: It only borrows. The thief lives downstairs.
+✗ The storage is slow: That would be wa. This is another letter and another thief.
+Reason: Steal is the time a virtual CPU was ready to run while the hypervisor ran something else.
+Hay 1: "Four people, one chair." Hay 2: "st is for steal."
+Success: *The neighbour was mining something. It was not hay.*
+
+**L29 · One Full Half** (Detective, Choice)
+Scene: A two-node NUMA server swaps. numactl --hardware shows node 0 without free memory, node 1 with 120 GB. The database is bound to the memory of node 0.
+Task: What helps?
+Answer: Run the database with its memory interleaved over both nodes
+✗ More swap: It swaps just as much, with more room to regret it.
+✗ Remove node 1: Now nobody has free memory. It is at least fair.
+Reason: A memory binding can fill one node while the other has room, and interleaving spreads the pages.
+Hay 1: "Half of the house is empty." Hay 2: "numactl can spread as well as bind."
+Success: *Both halves are warm. The badger moves in between.*
+
+**L30 · A New Room** (Order, Order)
+Scene: An empty disk /dev/sdb should be mounted at /data, also after each boot. The directory exists.
+Task: Arrange the steps.
+Answer: mkfs.xfs /dev/sdb → read its UUID with blkid → add a line with the UUID to /etc/fstab → mount -a → check with df -h /data
+Wrong: The goat mounts a disk with nothing on it, not even a filesystem.
+Reason: The filesystem creates the UUID, fstab remembers it, and mount -a tests the line before a reboot does.
+Hay 1: "The UUID is born with the filesystem." Hay 2: "mount -a reads the file."
+Success: *A new room with a name that will not change.*
+
+**L31 · Emergency Mode** (Panic, Choice)
+Scene: After a reboot the server stops in emergency mode. Yesterday a data disk that no longer exists was added to /etc/fstab.
+Task: Pick the first move.
+Answer: Log in, make / writable if needed, correct the line in /etc/fstab and continue the boot
+✗ Reinstall the system: It takes an afternoon to remove one line this way.
+✗ Run mkfs on the disks it can see: It can see the ones with your data.
+Reason: systemd waits for the disks in fstab, and a missing one stops the boot unless it may fail.
+Hay 1: "It is waiting for somebody who will not come." Hay 2: "One line. mount -o remount,rw / may help."
+Success: *One line shorter. nofail was added, just in case.*
+
+**L32 · The Great Flush** (Detective, Choice)
+Scene: A server with 512 GB of memory buffers file writes. Every few minutes a huge amount is written at once, and all writers stop.
+Task: What do you look at?
+Answer: vm.dirty_background_ratio and vm.dirty_ratio, which are percentages of a very large memory
+✗ The size of the swap: Nothing is swapped. It is only postponed.
+✗ The number of open files: The doors are fine. It is the flood behind them.
+Reason: The dirty limits decide when writeback starts and when writers must wait. The _bytes versions allow smaller limits.
+Hay 1: "How much may be dirty before it is washed?" Hay 2: "Ten percent of a lot is a lot."
+Success: *Small washes, often. The valley stays dry.*
+
+**L33 · Read-Only All of a Sudden** (Panic, Choice)
+Scene: The data filesystem became read-only, and the kernel log is full of I/O errors. A healthy replica exists.
+Task: Pick the first move.
+Answer: Move the service to the replica, and save what you need before any repair
+✗ mount -o remount,rw: It writes again, onto something that is falling apart.
+✗ Run fsck while it is mounted: Two authors, one book, no agreement.
+Reason: A filesystem turns read-only to prevent more damage, and repairs can wait while copies still can be made.
+Hay 1: "It closed the door to protect you." Hay 2: "Serve from somewhere healthy first."
+Success: *The replica serves. The old disk is spoken to gently.*
+
+**L34 · Under the Carpet** (Detective, Choice)
+Scene: df shows 300 GB used on /. du -x / finds 40 GB. No deleted file is held open.
+Task: What do you suspect?
+Answer: Files written into a mount point directory before something was mounted over it
+✗ du is tired: It walked everywhere it could. There is a floor below.
+✗ The disk has shrunk: It is the same size. It hides something.
+Reason: A mount hides what its directory held, and df still counts those files.
+Hay 1: "What was there before the carpet?" Hay 2: "A bind mount of / shows what lies below."
+Success: *A backup, written the one night /backup was not mounted.*
+
+**L35 · One Mirror Is Broken** (Order, Order)
+Scene: In the software RAID 1 /dev/md0, the disk sdb1 is failing. A new disk of the same size, already partitioned, is ready to be hot-swapped.
+Task: Arrange the steps.
+Answer: mdadm /dev/md0 --fail /dev/sdb1 → mdadm /dev/md0 --remove /dev/sdb1 → swap the disk → mdadm /dev/md0 --add /dev/sdb1 → watch /proc/mdstat until it is rebuilt
+Wrong: The goat pulls a disk. It was the good one.
+Reason: A member must be marked failed before it is removed, and the mirror is safe only after the rebuild.
+Hay 1: "Say goodbye before you pull it out." Hay 2: "Fail, remove, swap, add."
+Success: *Both mirrors agree again. They finish each other's sentences.*
+
+**L36 · Killed with Room to Spare** (Detective, Choice)
+Scene: The database was killed by the OOM killer. The host had 100 GB free.
+Task: What do you check first?
+Answer: The memory limit of its service or container
+✗ The memory modules: All of them are well, and mostly empty.
+✗ The swap of your laptop: It is fine. It was never involved.
+Reason: A control group can run out of memory long before the host does.
+Hay 1: "The house was empty. The room was full." Hay 2: "Control groups have limits of their own."
+Success: *MemoryMax=4G. Somebody meant 40.*
+
+**L37 · The Right Owner, Still No** (Detective, Choice)
+Scene: MySQL was moved to /data/mysql. Owner and modes are right, still: Permission denied. SELinux is enforcing.
+Task: What is the lasting fix?
+Answer: Give the new path the right SELinux context with semanage fcontext, then restorecon
+✗ chmod -R 777 /data: Now everybody may read it, except MySQL.
+✗ setenforce 0: It works until the next boot, and nobody guards the door.
+Reason: SELinux checks labels besides owner and mode, and a rule in the policy survives a relabel.
+Hay 1: "There is a second guard, and it reads labels." Hay 2: "Write the rule, then apply it."
+Success: *The label fits. The guard salutes the otter.*
+
+**L38 · The Wrong Directory** (Panic, Choice)
+Scene: Somebody runs rm -rf in the data directory of a running database. Files are vanishing. There is no replica, and the backup is a day old.
+Task: Pick the first move.
+Answer: Stop the rm, keep the database process running, and get the data out of it
+✗ Restart the database: It closes its files, and with them the last names they had.
+✗ Reboot into single user mode: Very quiet. Very empty.
+Reason: A deleted file lives until its last holder closes it, so the running process may still reach the data.
+Hay 1: "Open files are not gone yet." Hay 2: "Who still holds them?"
+Success: *Almost everything was rescued through open doors. The rm was an alias, and a long story.*
+
+**L39 · No More Children** (Detective, Choice)
+Scene: A server with plenty of free memory says: fork: retry: Resource temporarily unavailable.
+Task: What do you suspect first?
+Answer: A limit on processes and threads, such as nproc, TasksMax or pid_max
+✗ Too little memory: There is plenty. It is a matter of numbers.
+✗ A full disk: fork does not need a disk. It needs a number.
+Reason: Creating a process or thread fails when a task limit is reached, even with free memory.
+Hay 1: "A thread counts as a task." Hay 2: "Who may have how many?"
+Success: *One pool with 30,000 threads. Each had a hobby.*
+
+**L40 · Disks in Groups** (Build, Pieces: match pairs)
+Scene: Four RAID levels.
+Task: Match them.
+Answer: RAID 0 → stripes, and no disk may fail; RAID 1 → the same data on each disk; RAID 5 → stripes with the parity of one disk; RAID 10 → stripes over mirrored pairs
+Wrong: The goat puts the backups on RAID 0. Zero is also what is left.
+Reason: RAID levels combine striping, mirroring and parity.
+Hay 1: "Zero is how many may fail." Hay 2: "Ten is one and zero."
+Success: *Ms. Daemon: "And none of them is a backup."*
+
+**L41 · Good Morning, Server** (Order, Order)
+Scene: A server with systemd is switched on.
+Task: Arrange what happens.
+Answer: the firmware checks the hardware and finds a boot loader → the boot loader loads the kernel and the initramfs → the kernel starts and the initramfs finds the root filesystem → systemd starts as process 1 → the services start
+Wrong: The services start in a house that is not there yet.
+Reason: Each stage loads the next one.
+Hay 1: "From the hardware up to the services." Hay 2: "The initramfs is a small helper before the real root."
+Success: *The burrow wakes up, yawns and listens on 3306.*
+
+**L42 · Full, but Not for Root** (Detective, Choice)
+Scene: On an ext4 data filesystem df -h shows 0 available, though used is less than size. Inodes are free, and root can still write.
+Task: What is holding the rest?
+Answer: The blocks reserved for root
+✗ A ghost file: A ghost would count as used. This room is merely locked.
+✗ A snapshot: It would not let root pass and stop the others.
+Reason: ext4 usually reserves five percent of its blocks for root.
+Hay 1: "Some seats are kept for somebody." Hay 2: "tune2fs -m knows how many percent."
+Success: *Five percent of a very large disk. Root had never even visited.*
+
 #### Network Bridge
 
 **N7 · Pong Is Not a Promise** (Quick, Choice)
