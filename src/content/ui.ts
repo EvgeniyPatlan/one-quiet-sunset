@@ -9,6 +9,7 @@ export const UI = {
     cloud: { name: 'Cloud Pass', arrival: 'Cumulus: "That greeting was four cents."' },
   },
   height: (metres: number): string => `${metres.toLocaleString('en-US')} m`,
+  place: (n: number, all: number): string => `Level ${n} of ${all}`,
   submit: 'Try the fix',
   retry: 'Try again',
   climb: 'Climb on',

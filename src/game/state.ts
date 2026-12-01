@@ -55,7 +55,7 @@ export const BASE_HEIGHT: Readonly<Record<CampId, number>> = {
   valkey: 2000,
   cloud: 2400,
 };
-const LEDGE_HEIGHT = 200;
+const CAMP_RISE = 400;
 const SUMMIT_HEIGHT = 2800;
 
 export function newGame(levels: readonly Level[], timerOn = true, run = 0): GameState {
@@ -197,5 +197,7 @@ export function ledgeInCamp(s: GameState): number {
 
 export function heightOf(s: GameState): number {
   if (s.phase === 'summit') return SUMMIT_HEIGHT;
-  return BASE_HEIGHT[currentLevel(s).camp] + LEDGE_HEIGHT * ledgeInCamp(s);
+  const { camp } = currentLevel(s);
+  const ledges = s.levels.filter((l) => l.camp === camp).length;
+  return BASE_HEIGHT[camp] + Math.round((CAMP_RISE * ledgeInCamp(s)) / ledges);
 }

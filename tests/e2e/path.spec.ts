@@ -1,0 +1,118 @@
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+
+const SHOTS = 'test-results/shots';
+const LAST = 42;
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const noSideScroll = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
+
+/** Eats all the hay and reads the answer from the third bale. */
+async function readAnswer(page: Page): Promise<string> {
+  for (const n of [3, 2, 1]) await button(page, `Eat hay (${n} left)`).click();
+  return (await page.locator('.hints li').last().textContent())!.replace('Answer: ', '');
+}
+
+async function putPieces(page: Page, answer: string): Promise<void> {
+  let rest = answer;
+  while (rest) {
+    const names = await page.locator('.bank button').allTextContents();
+    const next = names.filter((n) => rest === n || rest.startsWith(`${n} `)).sort((a, b) => b.length - a.length)[0];
+    if (next === undefined) throw new Error(`No piece starts "${rest}"`);
+    await page.locator('.bank').getByRole('button', { name: next, exact: true }).first().click();
+    rest = rest.slice(next.length).trim();
+  }
+}
+
+async function solve(page: Page): Promise<void> {
+  const answer = await readAnswer(page);
+  if (await page.locator('.typing').count()) await page.locator('.typing').fill(answer);
+  else if (await page.locator('.options').count()) await page.locator('.options').getByRole('button', { name: answer, exact: true }).click();
+  else if (await page.locator('.rows').count()) for (const pair of answer.split('; ')) await page.locator('.bank').getByRole('button', { name: pair.split(' → ')[1]!, exact: true }).click();
+  else if (await page.locator('.steps').count()) for (const step of answer.split(' → ')) await page.locator('.bank').getByRole('button', { name: step, exact: true }).click();
+  else await putPieces(page, answer);
+  await button(page, 'Try the fix').click();
+  await expect(button(page, 'Climb on')).toBeVisible({ timeout: 20000 });
+}
+
+const SCREENS = [
+  ['desktop', { viewport: { width: 1280, height: 800 } }],
+  ['phone', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }],
+] as const;
+
+for (const [screen, use] of SCREENS) {
+  test.describe(screen, () => {
+    test.use(use);
+
+    test('the whole path, from the first page to the sunset', async ({ page }) => {
+      test.setTimeout(240000);
+      const errors: string[] = [];
+      const postgres: number[] = [];
+      let level = 0;
+      page.on('pageerror', (e) => errors.push(e.message));
+      page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+      page.context().on('request', (r) => /pglite\.wasm/.test(r.url()) && postgres.push(level));
+      await page.goto('/');
+      await button(page, 'Look at the summit').click();
+      await expect(page.getByText('Correction. 42.')).toBeVisible();
+      await button(page, 'Start climbing').click();
+      for (level = 1; level <= LAST; level++) {
+        await expect(page.getByText(`Level ${level} of 42`)).toBeVisible();
+        expect(await noSideScroll(page)).toBe(true);
+        if (level % 6 === 1 || level % 6 === 2) {
+          await page.waitForTimeout(800);
+          await page.screenshot({ path: `${SHOTS}/path-${screen}-${String(level).padStart(2, '0')}.png` });
+        }
+        await solve(page);
+        await button(page, 'Climb on').click();
+      }
+      await button(page, 'Acknowledge').click();
+      await button(page, 'Watch the sunset').click();
+      await expect(page.getByText('42 incidents fixed. 0 pages. Uptime: one whole sunset.')).toBeVisible();
+      await page.screenshot({ path: `${SHOTS}/path-${screen}-sunset.png` });
+      expect(errors).toEqual([]);
+      expect(postgres.length).toBeGreaterThan(0);
+      expect(Math.min(...postgres)).toBeGreaterThan(20);
+    });
+  });
+}
+
+test('a closed tab can be continued, and a new climb chosen instead', async ({ page }) => {
+  await page.goto('/');
+  await button(page, 'Skip the story').click();
+  for (let i = 0; i < 2; i++) {
+    await solve(page);
+    await button(page, 'Climb on').click();
+  }
+  const name = await page.locator('h1').textContent();
+  await button(page, 'Eat hay (3 left)').click();
+  await page.reload();
+  await expect(page.getByText('Pixel is waiting at Linux Valley, 133 m. 2 of 42 fixed.')).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/resume.png` });
+  await button(page, 'Continue the climb').click();
+  await expect(page.locator('h1')).toHaveText(name!);
+  await expect(button(page, 'Eat hay (2 left)')).toBeVisible();
+  await page.reload();
+  await button(page, 'Start a new climb').click();
+  await button(page, 'Skip the story').click();
+  await expect(page.getByText('Level 1 of 42')).toBeVisible();
+});
+
+test('a won level stays won after closing the tab', async ({ page }) => {
+  await page.goto('/');
+  await button(page, 'Skip the story').click();
+  await solve(page);
+  await page.reload();
+  await button(page, 'Continue the climb').click();
+  await expect(page.getByText('Level 2 of 42')).toBeVisible();
+});
+
+test('the longest pile of hay keeps clear of the sun', async ({ page }) => {
+  await page.goto('/?levels=M2');
+  await page.evaluate(async () => {
+    const path = '/src/art/scenes.ts';
+    const { sunsetScene } = await import(/* @vite-ignore */ path);
+    document.body.innerHTML = sunsetScene(126, 42);
+  });
+  await page.screenshot({ path: `${SHOTS}/hay-full.png` });
+});

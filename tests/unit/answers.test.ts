@@ -196,6 +196,7 @@ describe('SQL', () => {
     [warmed, asked, answers, fails] = [0, [], [], []];
     const runner: SqlRunner = {
       warm: () => { warmed++; },
+      rest: () => undefined,
       run: (sql) => {
         asked = [...asked, sql];
         return new Promise((resolve, reject) => {

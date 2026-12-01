@@ -7,19 +7,15 @@ import { NETWORK_LEVELS } from './network';
 import { POSTGRES_LEVELS } from './postgres';
 import { VALKEY_LEVELS } from './valkey';
 
-/** Every level that exists, including those of unfinished camps. */
-export const LEVELS: readonly Level[] = [
-  ...LINUX_LEVELS,
-  ...NETWORK_LEVELS,
-  ...MYSQL_LEVELS,
-  ...MONGO_LEVELS,
-  ...POSTGRES_LEVELS,
-  ...VALKEY_LEVELS,
-  ...CLOUD_LEVELS,
-];
-
-/** Complete camps, in climbing order. */
-export const CAMPS: Readonly<Partial<Record<CampId, readonly Level[]>>> = {
+/** The camps in climbing order, with their levels from gentle to steep. */
+export const CAMPS: Readonly<Record<CampId, readonly Level[]>> = {
+  linux: LINUX_LEVELS,
+  network: NETWORK_LEVELS,
   mysql: MYSQL_LEVELS,
+  mongo: MONGO_LEVELS,
   postgres: POSTGRES_LEVELS,
+  valkey: VALKEY_LEVELS,
+  cloud: CLOUD_LEVELS,
 };
+
+export const LEVELS: readonly Level[] = Object.values(CAMPS).flat();

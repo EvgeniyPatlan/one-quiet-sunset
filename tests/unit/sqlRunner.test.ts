@@ -106,6 +106,18 @@ test('a failed start is not retried until asked, so nothing loops', async () => 
   expect(made).toHaveLength(1);
 });
 
+test('rest stops the spare, and the next run starts a new one', async () => {
+  const r = runner();
+  r.warm();
+  r.rest();
+  expect(made[0]!.terminated).toBe(true);
+  const result = r.run('SELECT 1');
+  expect(made).toHaveLength(2);
+  made[1]!.say('ready');
+  made[1]!.say(ROWS);
+  expect(await result).toEqual(ROWS);
+});
+
 test('destroy stops everything and settles a waiting run', async () => {
   const r = runner();
   const result = r.run('SELECT 1');

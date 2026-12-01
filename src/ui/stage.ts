@@ -1,6 +1,6 @@
 import { goatSvg, poseFor } from '../art/goat';
 import type { Pose } from '../art/goat';
-import { cliffsScene, lakeScene } from '../art/scenes';
+import { campScene } from '../art/camps';
 import { UI } from '../content/ui';
 import { currentLevel, heightOf, ledgeInCamp } from '../game/state';
 import type { GameState } from '../game/state';
@@ -13,9 +13,6 @@ export interface Stage {
 }
 
 const ledgeOf = (s: GameState): 0 | 1 => (ledgeInCamp(s) % 2 === 0 ? 0 : 1);
-
-/** Camps without a picture yet borrow the lake. */
-const sceneOf = (camp: CampId, ledge: 0 | 1): string => (camp === 'postgres' ? cliffsScene(ledge) : lakeScene(ledge));
 
 const TAPS = 5;
 const TAP_WINDOW_MS = 3000;
@@ -59,7 +56,7 @@ export function createStage(onTapped: () => void): Stage {
       camp = here;
       campName.textContent = UI.camps[here].name;
       bubble.textContent = UI.camps[here].arrival;
-      scene.replaceChildren(drawingNode(sceneOf(here, ledge)));
+      scene.replaceChildren(drawingNode(campScene(here, ledge)));
       node.dataset['ledge'] = String(ledge);
       goat.classList.toggle('arrive', climbed);
     }

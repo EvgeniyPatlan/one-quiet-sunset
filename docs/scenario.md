@@ -34,13 +34,11 @@ knowing something, or an explanation is technically wrong. DBAs will notice.
 
 ## 3. Rules
 
-**The climb.** 7 camps × 2 levels = 14 levels per climb, from a pool of 42. About 30 minutes. [call]
+**The climb.** All 42 levels in one long path: 7 camps × 6 levels. [user, 2026-12-01; first planned as 14 of 42]
 
-**Drawing levels.** [call] Each camp has three *gentle* levels (1–3) and three *steep* levels (4–6).
-Draw one gentle, then one steep of a different challenge type. Avoid levels seen on the player's last
-climb when possible. Camps always come in the same order. "Type" means the first label after the name.
-Across a whole climb require at least 3 Typing levels (one or more with real SQL), at least 3 Pieces levels
-and at most 4 Panic levels; redraw the whole climb until that holds. Variety across the climb beats avoiding repeats.
+**Order of levels.** [call] Each camp has three *gentle* levels (1–3) and three *steep* levels (4–6). Camps
+always come in the same order. Inside a camp the gentle levels come first, then the steep ones, and each
+group is shuffled, so replays differ.
 
 **Level flow.** Scene line → symptom → player answers → result.
 - **Right:** path opens, the goat hops up, the success line plays, and the light moves toward sunset.
@@ -49,7 +47,7 @@ and at most 4 Panic levels; redraw the whole climb until that holds. Variety acr
   otherwise the explanation in the disaster line.
 
 **Hints.** Three hay bales per level: hay 1 nudges, hay 2 nudges harder, hay 3 shows the answer, which the
-player then enters. Uneaten bales go to the summit picnic (maximum 42). [call]
+player then enters. Uneaten bales go to the summit picnic (maximum 126). [call]
 
 **Panic levels.** A 30-second timer. At zero the goat faints comically and the timer restarts. Nothing is
 lost, and it can be switched off. [call]
@@ -69,7 +67,7 @@ SQL errors count as "try again", not a disaster, and show the real error message
 Each run gets its own sandbox and a 3-second limit on the query alone, excluding startup; a timeout is "try again".
 Any other mismatch gets the level's disaster line.
 
-**Saving.** Progress stays in the browser, so a closed tab resumes at the current camp. [call]
+**Saving.** Progress stays in the browser, so a closed tab resumes at the current level. [call]
 
 ## 4. Cast [call]
 
@@ -88,7 +86,7 @@ All original. No official database mascots or logos.
 
 | Camp | Height | Light | Arrival line |
 |---|---|---|---|
-| Opening | 0 m | Before dawn | Pager: *"Good morning! 1 alert."* Pixel looks at the summit. Pager: *"Correction. 14."* |
+| Opening | 0 m | Before dawn | Pager: *"Good morning! 1 alert."* Pixel looks at the summit. Pager: *"Correction. 42."* |
 | 1 Linux Valley | 0–400 m | Dawn | Ms. Daemon: *"I've been running since boot. Nobody has said thanks."* |
 | 2 Network Bridge | 400–800 m | Morning | Troll: *"SYN."* Pixel: *"...meh?"* Troll: *"SYN-ACK. Nice to meet you."* |
 | 3 MySQL Lake | 800–1,200 m | Late morning | Gill: *"The replica lake is behind. It still thinks it's Tuesday."* |
@@ -207,7 +205,7 @@ Hay 1: "A tiny cat can knock." Hay 2: "`nc`, scan only, verbose, host, port."
 Success: *Knock knock. "Who's there?" "SYN." "SYN who?" The troll weeps with joy.*
 
 **N5 · The Forwarding Address** (Fix, Pieces)
-Scene: After failover to `db2.goat.` clients still visit dead `db1`. The record was
+Scene: After failover to `db2.goat`, clients still visit dead `db1`. The record was
 `db.goat. 86400 IN CNAME db1.goat.`
 Task: Build the corrected record, ready for a faster next failover.
 Answer: `db.goat.` `30` `IN CNAME` `db2.goat.`
@@ -553,7 +551,7 @@ Success: Cumulus: *"Failover complete. That'll be... no. This one's free."*
    At 0 bales, the keepers share theirs.
 4. Pixel sits and watches the sunset. The player may stay as long as they like. Lights come on along the
    path below, one for each level fixed. Stars follow.
-5. Final card: *"14 incidents fixed. 0 pages. Uptime: one whole sunset."* Below it: hay left, funniest disaster,
+5. Final card: *"42 incidents fixed. 0 pages. Uptime: one whole sunset."* Below it: hay left, funniest disaster,
    **Climb again**.
 6. If the player waits 30 seconds, a very distant *beep*. Pixel's ear twitches. Pixel does not turn around.
 
