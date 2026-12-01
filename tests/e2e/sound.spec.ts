@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('sound is off at first, can be switched on, and stays on', async ({ page }) => {
+test('sound is on at first, can be switched off, and stays off', async ({ page }) => {
   await page.addInitScript(() => {
     const w = window as unknown as { made: number; notes: number };
     w.made = 0;
@@ -18,18 +18,19 @@ test('sound is off at first, can be switched on, and stays on', async ({ page })
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
-  await page.getByRole('button', { name: 'Look at the summit' }).click();
-  expect(await counts()).toEqual([0, 0]);
   const sound = page.getByRole('button', { name: 'Sound', exact: true });
-  await sound.click();
   await expect(sound).toHaveAttribute('aria-pressed', 'true');
-  expect((await counts())[0]).toBe(1);
+  expect(await counts()).toEqual([0, 0]);
+  await page.getByRole('button', { name: 'Look at the summit' }).click();
+  await expect.poll(async () => (await counts())[1]).toBe(3);
+  await sound.click();
+  await expect(sound).toHaveAttribute('aria-pressed', 'false');
   const before = (await counts())[1]!;
   await page.getByRole('button', { name: 'Start climbing' }).click();
   await page.getByRole('button', { name: 'Eat hay (3 left)' }).click();
-  expect((await counts())[1]).toBeGreaterThan(before);
+  expect((await counts())[1]).toBe(before);
   await page.reload();
-  await expect(sound).toHaveAttribute('aria-pressed', 'true');
+  await expect(sound).toHaveAttribute('aria-pressed', 'false');
   expect(errors).toEqual([]);
 });
 
