@@ -3,6 +3,12 @@ import { openSandbox } from './sandbox';
 
 const say = (message: FromWorker): void => self.postMessage(message);
 
+// A missing file can break Postgres outside any call we are waiting for.
+self.addEventListener('unhandledrejection', (e) => {
+  e.preventDefault();
+  say({ kind: 'unavailable' });
+});
+
 async function start(): Promise<void> {
   try {
     const sandbox = await openSandbox();
