@@ -16,9 +16,11 @@ const reference = (id: string): string => {
 };
 
 test.each<readonly [string, string]>([
-  ...['P1', 'P3', 'P5'].map((id) => [id, reference(id)] as const),
+  ...['P1', 'P3', 'P5', 'P7', 'P9'].map((id) => [id, reference(id)] as const),
   ['P5', 'SELECT name FROM goats WHERE id NOT IN (SELECT goat_id FROM naps WHERE goat_id IS NOT NULL)'],
   ['P1', '-- who is hungry?\nSELECT name AS n\nFROM goats\nWHERE lunch IS NULL;'],
+  ['P7', 'SELECT count(1) AS all_goats FROM goats'],
+  ['P9', 'SELECT name, (SELECT count(*) FROM naps WHERE goat_id = goats.id) FROM goats'],
   ['P1', 'SELECT name FROM goats WHERE lunch IS NOT DISTINCT FROM NULL ORDER BY name DESC'],
   ['P3', "SELECT pid FROM pg_catalog.pg_stat_activity WHERE state = 'idle in transaction'"],
   ['P3', 'SELECT pid FROM pg_stat_activity WHERE state = ‘idle in transaction’'],
@@ -28,6 +30,9 @@ test.each([
   ['P1', 'SELECT name FROM goats WHERE lunch = NULL'],
   ['P3', "SELECT pid FROM pg_stat_activity WHERE state = 'idle'"],
   ['P5', 'SELECT name FROM goats WHERE id NOT IN (SELECT goat_id FROM naps)'],
+  ['P7', 'SELECT count(lunch) FROM goats'],
+  ['P9', 'SELECT g.name, count(*) FROM goats g LEFT JOIN naps n ON n.goat_id = g.id GROUP BY g.name'],
+  ['P9', 'SELECT g.name, count(*) FROM goats g JOIN naps n ON n.goat_id = g.id GROUP BY g.name'],
 ])('%s is a disaster with %j', async (id, sql) => expect(await run(id, sql)).toMatchObject({ ok: false }), LIMIT);
 
 test.each([

@@ -1,6 +1,6 @@
 import { LEVELS } from '../../src/content';
 import { UI } from '../../src/content/ui';
-import { MYSQL_LEVELS } from '../../src/content/mysql';
+import { MYSQL_LEVELS } from './fixtures';
 import { answerText, checkAnswer } from '../../src/game/check';
 
 const m1 = MYSQL_LEVELS[0]!;

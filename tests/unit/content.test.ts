@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { CAMPS, LEVELS } from '../../src/content';
-import { MYSQL_LEVELS } from '../../src/content/mysql';
+import { MYSQL_LEVELS } from './fixtures';
 import type { Level } from '../../src/game/types';
 
 test('camp has M1 to M6', () => {
@@ -31,9 +31,19 @@ test('no decoy is part of an accepted answer', () => {
 test('complete camps have their six levels in order, and every id is unique', () => {
   expect(Object.keys(CAMPS)).toEqual(['linux', 'network', 'mysql', 'mongo', 'postgres', 'valkey', 'cloud']);
   for (const [i, camp] of Object.values(CAMPS).entries()) {
-    expect(camp.map((l) => l.id)).toEqual([1, 2, 3, 4, 5, 6].map((n) => `${'LNMGPVC'[i]}${n}`));
+    const numbers = camp.map((l) => Number(l.id.slice(1)));
+    expect(camp.every((l) => l.id[0] === 'LNMGPVC'[i])).toBe(true);
+    expect([...numbers].sort((a, b) => a - b)).toEqual(numbers.map((_, n) => n + 1));
+    // The first half is gentle: it holds 1 to 3 and 7 to 9, and never 4 to 6 or 10 to 12.
+    const gentle = numbers.slice(0, numbers.length / 2);
+    expect(numbers.length % 2).toBe(0);
+    expect([1, 2, 3, 7, 8, 9].every((n) => gentle.includes(n))).toBe(true);
+    expect([4, 5, 6, 10, 11, 12].some((n) => gentle.includes(n))).toBe(false);
+    // Panic is never gentle.
+    expect(camp.slice(0, numbers.length / 2).some((l) => l.type === 'Panic')).toBe(false);
   }
-  expect(LEVELS).toHaveLength(42);
+  expect(LEVELS.length).toBeGreaterThanOrEqual(84);
+  expect(new Set(LEVELS.map((l) => l.name)).size).toBe(LEVELS.length);
   expect(new Set(LEVELS.map((l) => l.id)).size).toBe(LEVELS.length);
 });
 
@@ -71,7 +81,7 @@ function copyOf(l: Level): readonly string[] {
   return [...lines, ...parts].filter((line): line is string => line !== undefined);
 }
 
-const fresh = LEVELS.filter((l) => l.camp !== 'mysql');
+const fresh = LEVELS.filter((l) => l.camp !== 'mysql' || Number(l.id.slice(1)) > 6);
 test.each(fresh.map((l) => [l.id, l] as const))('%s is told in the words of the scenario', (_, level) => {
   for (const line of copyOf(level)) expect(scenario).toContain(flat(line));
 });

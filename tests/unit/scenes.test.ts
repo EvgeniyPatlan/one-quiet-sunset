@@ -1,4 +1,5 @@
 import { LEVELS } from '../../src/content';
+import { SIX_EACH } from './fixtures';
 import { BREAKS } from '../../src/content/breaks';
 import { SCENES, sceneFor } from '../../src/content/pagerScenes';
 import { goatSvg } from '../../src/art/goat';
@@ -13,7 +14,7 @@ const CAMPS = ['linux', 'network', 'mysql', 'mongo', 'postgres', 'valkey'] as co
 const parse = (svg: string) => new DOMParser().parseFromString(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '), 'image/svg+xml');
 
 describe('moods', () => {
-  const moods = LEVELS.map((_, index) => moodFor({ ...newGame(LEVELS), index }));
+  const moods = SIX_EACH.map((_, index) => moodFor({ ...newGame(SIX_EACH), index }));
 
   test('a special mood comes now and then, never twice in a row', () => {
     const special = moods.map((m) => SPECIAL_MOODS.includes(m));
@@ -37,8 +38,8 @@ describe('moods', () => {
 
   test('the first question is never a special one, and climbs differ', () => {
     expect(USUAL_MOODS).toContain(moods[0]);
-    const other = newGame([...LEVELS.slice(0, 3)].reverse().concat(LEVELS.slice(3)));
-    expect(LEVELS.map((_, index) => moodFor({ ...other, index }))).not.toEqual(moods);
+    const other = newGame([...SIX_EACH.slice(0, 3)].reverse().concat(SIX_EACH.slice(3)));
+    expect(SIX_EACH.map((_, index) => moodFor({ ...other, index }))).not.toEqual(moods);
   });
 
   test('every mood is a drawing of its own with a label of its own', () => {

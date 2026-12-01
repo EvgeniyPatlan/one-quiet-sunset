@@ -9,21 +9,26 @@ function seeded(seed: number): () => number {
 const camps = Object.values(CAMPS);
 const climbs = Array.from({ length: 100 }, (_, seed) => drawRoute(CAMPS, { ...CHOICE, perCamp: 6 }, seeded(seed * 37)));
 
-test('a climb is one long path through every level, once each', () => {
+test('the longest climb has six different levels of each camp, in camp order', () => {
   for (const climb of climbs) {
     expect(climb).toHaveLength(42);
-    expect(new Set(climb.map((l) => l.id)).size).toBe(LEVELS.length);
+    expect(new Set(climb.map((l) => l.id)).size).toBe(42);
+    expect([...new Set(climb.map((l) => l.camp))]).toEqual(Object.keys(CAMPS));
   }
 });
 
-test('camps come in order, and gentle levels before steep ones', () => {
+test('in each camp gentle levels come before steep ones', () => {
   for (const climb of climbs) {
     camps.forEach((camp, i) => {
-      const ids = climb.slice(i * 6, i * 6 + 6).map((l) => l.id);
-      expect([...ids.slice(0, 3)].sort()).toEqual(camp.slice(0, 3).map((l) => l.id));
-      expect([...ids.slice(3)].sort()).toEqual(camp.slice(3).map((l) => l.id));
+      const places = climb.slice(i * 6, i * 6 + 6).map((l) => camp.indexOf(l));
+      expect(places.slice(0, 3).every((n) => n >= 0 && n < camp.length / 2)).toBe(true);
+      expect(places.slice(3).every((n) => n >= camp.length / 2)).toBe(true);
     });
   }
+});
+
+test('over many climbs every level turns up', () => {
+  expect(new Set(climbs.flat().map((l) => l.id)).size).toBe(LEVELS.length);
 });
 
 test('climbs differ', () => {

@@ -1,6 +1,7 @@
 import { LEVELS } from '../../src/content';
+import { SIX_EACH } from './fixtures';
 import { UI } from '../../src/content/ui';
-import { MYSQL_LEVELS } from '../../src/content/mysql';
+import { MYSQL_LEVELS } from './fixtures';
 import { HAY_PER_LEVEL, PANIC_SECONDS, heightOf, hints, newGame, reduce } from '../../src/game/state';
 import type { Action, GameState } from '../../src/game/state';
 
@@ -174,8 +175,8 @@ test('every climb goes from 0 m to the summit in even steps', () => {
 });
 
 test('heights never go down on the long path, and each camp starts at its own', () => {
-  const climb = newGame(LEVELS);
-  const heights = LEVELS.map((_, index) => heightOf({ ...climb, index }));
+  const climb = newGame(SIX_EACH);
+  const heights = SIX_EACH.map((_, index) => heightOf({ ...climb, index }));
   expect(heights.slice(0, 8)).toEqual([0, 100, 200, 300, 400, 500, 600, 700]);
   expect([0, 6, 12, 18, 24, 30, 36].map((i) => heights[i])).toEqual([0, 600, 1200, 1800, 2400, 3000, 3600]);
   heights.forEach((h, i) => i > 0 && expect(h).toBeGreaterThan(heights[i - 1]!));

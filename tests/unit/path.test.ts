@@ -1,4 +1,5 @@
 import { LEVELS } from '../../src/content';
+import { SIX_EACH } from './fixtures';
 import { STORY } from '../../src/content/story';
 import { UI } from '../../src/content/ui';
 import { campScene } from '../../src/art/camps';
@@ -43,7 +44,7 @@ function press(...names: string[]): void {
 const heading = () => root.querySelector('h1')!.textContent;
 
 test('the trail has one step per level, in camp groups, and shows where Pixel is', () => {
-  mount(LEVELS);
+  mount(SIX_EACH);
   expect(root.querySelectorAll('.trail [data-step]')).toHaveLength(42);
   expect(root.querySelectorAll('.trail [data-camp]')).toHaveLength(7);
   expect(root.textContent).toContain(UI.place(1, 42));
