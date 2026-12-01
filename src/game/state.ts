@@ -1,7 +1,7 @@
 import { cheatFor } from './cheats';
 import { answerText, checkAnswer } from './check';
 import type { Again, Submission, Verdict } from './check';
-import type { Level } from './types';
+import type { CampId, Level } from './types';
 
 export type Phase = 'playing' | 'checking' | 'disaster' | 'success' | 'summit';
 
@@ -46,7 +46,15 @@ export type Action =
 export const PANIC_SECONDS = 30;
 export const HAY_PER_LEVEL = 3;
 export const HELP_COUNT = 10;
-const CAMP_HEIGHT = 800;
+export const BASE_HEIGHT: Readonly<Record<CampId, number>> = {
+  linux: 0,
+  network: 400,
+  mysql: 800,
+  mongo: 1200,
+  postgres: 1600,
+  valkey: 2000,
+  cloud: 2400,
+};
 const LEDGE_HEIGHT = 200;
 const SUMMIT_HEIGHT = 2800;
 
@@ -181,6 +189,13 @@ export function hints(s: GameState): readonly string[] {
   return [...level.hay, `Answer: ${answerText(level)}`].slice(0, s.hayUsed);
 }
 
+/** How many ledges of the current camp are below Pixel. */
+export function ledgeInCamp(s: GameState): number {
+  const { camp } = currentLevel(s);
+  return s.levels.slice(0, s.index).filter((l) => l.camp === camp).length;
+}
+
 export function heightOf(s: GameState): number {
-  return s.phase === 'summit' ? SUMMIT_HEIGHT : CAMP_HEIGHT + LEDGE_HEIGHT * s.index;
+  if (s.phase === 'summit') return SUMMIT_HEIGHT;
+  return BASE_HEIGHT[currentLevel(s).camp] + LEDGE_HEIGHT * ledgeInCamp(s);
 }

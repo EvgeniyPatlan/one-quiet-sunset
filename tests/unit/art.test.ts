@@ -1,7 +1,9 @@
 import { MYSQL_LEVELS } from '../../src/content/mysql';
 import { goatSvg, poseFor } from '../../src/art/goat';
 import type { Pose } from '../../src/art/goat';
-import { lakeScene, sunsetScene } from '../../src/art/scenes';
+import { LEVELS } from '../../src/content';
+import { UI } from '../../src/content/ui';
+import { cliffsScene, lakeScene, sunsetScene } from '../../src/art/scenes';
 import { newGame, reduce } from '../../src/game/state';
 import type { Action, GameState } from '../../src/game/state';
 import { mountApp } from '../../src/ui/app';
@@ -130,4 +132,38 @@ test('climb again remembers that the timer was switched off', () => {
   [...root.querySelectorAll('button')].find((b) => b.textContent === 'Climb again')!.click();
   expect(again.getState()).toMatchObject({ phase: 'playing', timerOn: false });
   again.destroy();
+});
+
+test('the cliffs have two ledges, the far mountain, and are not the lake', () => {
+  expect(cliffsScene(0)).not.toBe(cliffsScene(1));
+  expect(cliffsScene(0)).not.toBe(lakeScene(0));
+  for (const ledge of [0, 1] as const) expect(parts(cliffsScene(ledge), 'mountain').length).toBeGreaterThan(1);
+});
+
+test('the badge, the picture and the greeting follow the camp', () => {
+  const root = document.createElement('div');
+  document.body.replaceChildren(root);
+  const p2 = LEVELS.find((l) => l.id === 'P2')!;
+  const p4 = LEVELS.find((l) => l.id === 'P4')!;
+  const app = mountApp(root, { levels: [m2, m6, p2, p4], rng: () => 0.5 });
+  const look = () => {
+    const bubble = root.querySelector<HTMLElement>('.bubble')!;
+    return [root.querySelector('.badge.dark')!.textContent, bubble.hidden ? '' : bubble.textContent];
+  };
+  const scene = () => root.querySelector('.scene')!.firstElementChild;
+  expect(look()).toEqual(['MySQL Lake', UI.camps.mysql.arrival]);
+  const before = scene();
+  app.dispatch({ type: 'hay' });
+  expect(scene()).toBe(before);
+  app.dispatch(RIGHT);
+  app.dispatch(NEXT);
+  expect(look()).toEqual(['MySQL Lake', '']);
+  app.dispatch(RIGHT);
+  app.dispatch(NEXT);
+  expect(look()).toEqual(['Postgres Cliffs', UI.camps.postgres.arrival]);
+  expect(scene()!.outerHTML).not.toContain('#2f7fa6');
+  app.dispatch(RIGHT);
+  app.dispatch(NEXT);
+  expect(look()).toEqual(['Postgres Cliffs', '']);
+  app.destroy();
 });

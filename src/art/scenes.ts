@@ -16,12 +16,17 @@ const SKIES = [
   { sky: '#d4e3d6', sun: '#ffd27a', sunY: 110 },
 ] as const;
 
-function ledgeLand(ledge: 0 | 1): string {
+interface LandColors {
+  readonly rock: string;
+  readonly top: string;
+}
+
+function ledgeLand(ledge: 0 | 1, { rock, top }: LandColors): string {
   const up = ledge * LEDGE_RISE;
   const y = (n: number): number => n - up;
   return (
-    `<path d="M0 ${y(560)} L150 ${y(552)} L320 ${y(566)} L392 ${y(594)} L362 ${y(640)} L378 ${y(700)} L350 ${y(750)} L372 750 H0Z" fill="#1d4f73"/>` +
-    `<path d="M0 ${y(560)} L150 ${y(552)} L320 ${y(566)} L392 ${y(594)} L320 ${y(606)} L150 ${y(592)} L0 ${y(598)}Z" fill="#6fa95c"/>`
+    `<path d="M0 ${y(560)} L150 ${y(552)} L320 ${y(566)} L392 ${y(594)} L362 ${y(640)} L378 ${y(700)} L350 ${y(750)} L372 750 H0Z" fill="${rock}"/>` +
+    `<path d="M0 ${y(560)} L150 ${y(552)} L320 ${y(566)} L392 ${y(594)} L320 ${y(606)} L150 ${y(592)} L0 ${y(598)}Z" fill="${top}"/>`
   );
 }
 
@@ -40,7 +45,32 @@ export function lakeScene(ledge: 0 | 1): string {
     '<path d="M0 560 Q380 520 760 556 Q980 576 1200 548 V750 H0Z" fill="#2f7fa6"/>' +
     '<path d="M430 620 H520 M600 660 H670 M450 702 H540 M760 640 H850 M900 700 H1000" stroke="#8cc9e0" stroke-width="5" stroke-linecap="round"/>' +
     OTTER +
-    ledgeLand(ledge) +
+    ledgeLand(ledge, { rock: '#1d4f73', top: '#6fa95c' }) +
+    '</svg>'
+  );
+}
+
+const CLIFF_SKIES = [
+  { sky: '#f3dca8', sun: '#fff0c4', sunY: 130 },
+  { sky: '#f5d194', sun: '#ffe2a0', sunY: 160 },
+] as const;
+
+/** Postgres Cliffs: a staircase of rock, in afternoon light. */
+export function cliffsScene(ledge: 0 | 1): string {
+  const { sky, sun, sunY } = CLIFF_SKIES[ledge];
+  return (
+    '<svg aria-hidden="true" viewBox="0 0 1200 750">' +
+    `<rect width="1200" height="750" fill="${sky}"/><circle cx="640" cy="${sunY}" r="46" fill="${sun}"/>` +
+    mountain('300,330 400,500 200,500', '#e2c79a') +
+    mountain('560,340 670,500 450,500', '#e2c79a') +
+    mountain('420,190 590,500 250,500', '#d1b183') +
+    '<path d="M420 190 L445 236 L430 231 L419 246 L408 229 L395 235Z" fill="#fff8ea"/>' +
+    mountain('350,320 460,500 250,500', '#c4a173') +
+    '<path d="M0 500 L160 470 L360 492 L520 476 L760 500 L1200 480 V750 H0Z" fill="#c08a58"/>' +
+    '<path d="M1200 240 H900 V350 H760 V460 H640 V570 H540 V660 H470 V750 H1200Z" fill="#a06a43"/>' +
+    '<path d="M900 240 H1200 V262 H900Z M760 350 H900 V372 H760Z M640 460 H760 V482 H640Z M540 570 H640 V592 H540Z M470 660 H540 V682 H470Z" fill="#7f9d55"/>' +
+    '<path d="M0 690 Q200 664 470 700 V750 H0Z" fill="#8a5636"/>' +
+    ledgeLand(ledge, { rock: '#7a4a30', top: '#7f9d55' }) +
     '</svg>'
   );
 }

@@ -26,3 +26,14 @@ export function shuffle<T>(xs: readonly T[], rng: Rng): readonly T[] {
   // Reversing first keeps a constant rng from returning the input order.
   return [...keyed].reverse().sort((a, b) => a.key - b.key).map(({ x }) => x);
 }
+
+const MAX_TRIES = 200;
+
+/** Two levels from each camp. Draws again until at least one level runs real SQL. */
+export function drawClimb(camps: readonly (readonly Level[])[], rng: Rng): readonly Level[] {
+  for (let i = 0; i < MAX_TRIES; i++) {
+    const climb = camps.flatMap((camp) => drawCamp(camp, rng));
+    if (climb.some((l) => l.answer.kind === 'sql')) return climb;
+  }
+  throw new Error('No climb with a SQL level');
+}

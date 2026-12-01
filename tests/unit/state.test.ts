@@ -165,3 +165,10 @@ describe('checking SQL', () => {
     expect(reduce(idle, { type: 'judged', run: 0, result: { ok: true } })).toBe(idle);
   });
 });
+
+test('each camp has its own height', () => {
+  const [p2, p4] = ['P2', 'P4'].map((id) => LEVELS.find((l) => l.id === id)!);
+  const climb = { ...newGame([m1, m6, p2!, p4!]) };
+  expect([0, 1, 2, 3].map((index) => heightOf({ ...climb, index }))).toEqual([800, 1000, 1600, 1800]);
+  expect(heightOf({ ...climb, phase: 'summit' })).toBe(2800);
+});

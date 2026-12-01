@@ -1,5 +1,13 @@
 export const UI = {
-  camp: 'MySQL Lake',
+  camps: {
+    linux: { name: 'Linux Valley', arrival: "Ms. Daemon: \"I've been running since boot. Nobody has said thanks.\"" },
+    network: { name: 'Network Bridge', arrival: 'Troll: "SYN." Pixel: "...meh?" Troll: "SYN-ACK. Nice to meet you."' },
+    mysql: { name: 'MySQL Lake', arrival: "Gill: \"The replica lake is behind. It still thinks it's Tuesday.\"" },
+    mongo: { name: 'Mongo Forest', arrival: 'Fern: "Every tree here is a different shape. We call it flexibility."' },
+    postgres: { name: 'Postgres Cliffs', arrival: 'Crag: "Welcome. Please read the 3,000-page sign."' },
+    valkey: { name: 'Valkey Ridge', arrival: 'Zip: "Hello! Have we met? Hello! Have we met?"' },
+    cloud: { name: 'Cloud Pass', arrival: 'Cumulus: "That greeting was four cents."' },
+  },
   height: (metres: number): string => `${metres.toLocaleString('en-US')} m`,
   submit: 'Try the fix',
   retry: 'Try again',
@@ -21,7 +29,6 @@ export const UI = {
   sqlPlaceholder: 'Type SQL',
   bankLabel: 'Pieces',
   optionsLabel: 'Options',
-  arrival: "Gill: \"The replica lake is behind. It still thinks it's Tuesday.\"",
   finalLine: (n: number): string => `${n} ${n === 1 ? 'incident' : 'incidents'} fixed. 0 pages. Uptime: one whole sunset.`,
   hayLeft: (n: number): string => `Hay left: ${n}`,
   funniest: (disaster: string): string => `Funniest disaster: ${disaster}`,
