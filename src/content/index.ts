@@ -3,15 +3,22 @@ import { CLOUD_LEVELS } from './cloud';
 import { LINUX_LEVELS } from './linux';
 import { MONGO_LEVELS } from './mongo';
 import { MYSQL_LEVELS } from './mysql';
+import { MYSQL_MORE_GENTLE, MYSQL_MORE_STEEP } from './mysqlMore';
 import { NETWORK_LEVELS } from './network';
 import { POSTGRES_LEVELS } from './postgres';
 import { VALKEY_LEVELS } from './valkey';
+
+/** Each half of a camp grows on its own: gentle levels first, then steep ones. */
+function withMore(levels: readonly Level[], gentle: readonly Level[], steep: readonly Level[]): readonly Level[] {
+  const half = levels.length / 2;
+  return [...levels.slice(0, half), ...gentle, ...levels.slice(half), ...steep];
+}
 
 /** The camps in climbing order, with their levels from gentle to steep. */
 export const CAMPS: Readonly<Record<CampId, readonly Level[]>> = {
   linux: LINUX_LEVELS,
   network: NETWORK_LEVELS,
-  mysql: MYSQL_LEVELS,
+  mysql: withMore(MYSQL_LEVELS, MYSQL_MORE_GENTLE, MYSQL_MORE_STEEP),
   mongo: MONGO_LEVELS,
   postgres: POSTGRES_LEVELS,
   valkey: VALKEY_LEVELS,

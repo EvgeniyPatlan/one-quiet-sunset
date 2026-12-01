@@ -742,6 +742,305 @@ Reason: Binary logs let a restored copy move forward to a chosen point.
 Hay 1: "Yesterday plus everything until the mistake." Hay 2: "Do it beside production, not on top of it."
 Success: *The rows are home. The WHERE clause sends its regards.*
 
+Gentle: M13 to M27. Steep: M28 to M42.
+
+**M13 · The Moving Picture** (Quick, Choice)
+Scene: mysqldump copies a busy InnoDB shop table by table. The orders come from noon, the payments from one o'clock.
+Task: What gives one consistent picture without locking the shop?
+Answer: --single-transaction
+✗ --quick: Quick, yes. It saves memory, not the truth.
+✗ Dump twice and compare: Two blurry photos. The lake moved during both.
+Reason: The dump reads all InnoDB tables from one consistent snapshot, as long as nobody changes table definitions meanwhile.
+Hay 1: "One view for the whole dump." Hay 2: "InnoDB can show everything as it was at one moment."
+Success: *Gill holds still for the photo. A first.*
+
+**M14 · Four Questions for the Lake** (Build, Pieces: match pairs)
+Scene: Four SHOW statements, four answers.
+Task: Match them.
+Answer: SHOW PROCESSLIST → who is connected and what they run; SHOW ENGINE INNODB STATUS → the latest deadlock; SHOW BINARY LOGS → the binary log files and their sizes; SHOW CREATE TABLE → how a table is defined
+Wrong: The goat asks the lake for a deadlock and receives a list of files.
+Reason: Each SHOW statement reads a different corner of the server.
+Hay 1: "Who, what, which files, which shape." Hay 2: "InnoDB remembers its last deadlock."
+Success: *The lake answers all four. Gill had only prepared three.*
+
+**M15 · Counted Too Early** (Fix, Pieces)
+Scene: Herds with more than ten goats are wanted. MySQL says: Invalid use of group function.
+Code: `SELECT herd, COUNT(*) FROM goats WHERE COUNT(*) > 10 GROUP BY herd`
+Task: Rebuild the query.
+Answer: `SELECT herd, COUNT(*) FROM goats` `GROUP BY herd` `HAVING COUNT(*) > 10`
+Decoys: `WHERE COUNT(*) > 10`, `ORDER BY 10`, `HAVING herd > 10`
+Wrong: The goat counts the goats before they are in groups. It gets eleven headaches.
+Reason: WHERE filters rows before grouping, and HAVING filters the groups.
+Hay 1: "WHERE looks at rows, before there are groups." Hay 2: "Filter groups with HAVING, after GROUP BY."
+Success: *Three big herds. One is a birthday party.*
+
+**M16 · Using Index** (Quick, Choice)
+Scene: EXPLAIN says "Using index" in Extra.
+Task: What does it tell you?
+Answer: Everything the query needs from that table is in the index, so the rows are not read
+✗ An index is used somehow: The goat celebrates too early. The key column says which index, Extra says how well.
+✗ An index is missing: The goat creates it again. Now there are two.
+Reason: "Using index" marks a covering index: no extra visit to the full row.
+Hay 1: "Read it as: using only the index." Hay 2: "The book was not opened. The register was enough."
+Success: *A covering index. The table takes the day off.*
+
+**M17 · Type: ALL** (Quick, Choice)
+Scene: EXPLAIN shows type: ALL for a table of eight million rows.
+Task: What will MySQL do with that table?
+Answer: Read all of it
+✗ Use all indexes: The goat counts the indexes. None of them was asked.
+✗ Lock all of it: Nobody is locked out. They are just bored.
+Reason: type ALL means a full table scan.
+Hay 1: "ALL is about rows." Hay 2: "A full scan, from the first row to the last."
+Success: *Eight million rows later, the answer is still no.*
+
+**M18 · Just Looking** (Build, Pieces)
+Scene: The report server, somewhere in 10.0.x.x, may read the database hay and nothing else.
+Task: Build the grant.
+Answer: `GRANT SELECT` `ON hay.*` `TO 'reader'@'10.0.%'`
+Decoys: `GRANT ALL PRIVILEGES`, `ON *.*`, `TO 'reader'@'%'`
+Wrong: The report server now also owns the lake, the boats and Gill.
+Reason: An account should get only the rights, objects and hosts it needs.
+Hay 1: "Read, one database, one network." Hay 2: "SELECT is enough for looking."
+Success: *The report server reads. It cannot even blink at the data.*
+
+**M19 · Ninety-Nine Cents** (Quick, Choice)
+Scene: Prices are stored as FLOAT. The total of many orders is off by a few cents.
+Task: Which type should the prices have?
+Answer: DECIMAL(10,2)
+✗ DOUBLE: The mistake is smaller now. It is still a mistake, with more digits.
+✗ VARCHAR(10): The sum turns every price back into a floating number on the way.
+Reason: DECIMAL stores exact decimal digits, while FLOAT and DOUBLE are approximate.
+Hay 1: "Some cents cannot be written in binary." Hay 2: "Money wants exact digits."
+Success: *The cents are back. They bought hay.*
+
+**M20 · The Second Column** (Quick, Choice)
+Scene: The index is (herd, born), with a hundred thousand herds. This query filters only by born and is slow.
+Code: `SELECT * FROM goats WHERE born = '2024-05-01'`
+Task: Why does the index help so little?
+Answer: born is not its leftmost column, so MySQL cannot go straight to one date
+✗ Dates cannot be indexed: The goat converts all dates to poems. Still slow.
+✗ The index is too new: The goat waits for it to ripen.
+Reason: Without a condition on herd, the matching dates are scattered over all herds.
+Hay 1: "A phone book, sorted by family name. Find every Anna." Hay 2: "Indexes are searched from the left."
+Success: *A new index on born. The goat knows everybody's birthday now.*
+
+**M21 · Four Ways to Look** (Build, Pieces: match pairs)
+Scene: Four isolation levels in InnoDB.
+Task: Match them.
+Answer: READ UNCOMMITTED → may see changes nobody has committed; READ COMMITTED → every statement sees what is committed by then; REPEATABLE READ → plain reads keep seeing the first snapshot; SERIALIZABLE → even plain reads in a transaction take locks
+Wrong: The goat reads a lunch that was never ordered.
+Reason: Each level decides which changes of others a transaction may see.
+Hay 1: "From the careless to the careful." Hay 2: "Repeatable means the same answer twice."
+Success: *Gill chose SERIALIZABLE. Gill chooses everything twice.*
+
+**M22 · The Missing Numbers** (Quick, Choice)
+Scene: Orders 1007 and 1008 do not exist. The ids are AUTO_INCREMENT, and nobody deleted anything.
+Task: What is the calm explanation?
+Answer: Failed or rolled back inserts used those numbers, and they are not given back
+✗ The table is corrupt: The goat repairs a healthy table for six hours.
+✗ Someone stole them: Gill confesses. Gill has nothing to do with it.
+Reason: AUTO_INCREMENT promises unique values, not values without gaps.
+Hay 1: "A number, once taken, is taken." Hay 2: "A rollback takes back the row, not the number."
+Success: *1007 and 1008 live together on a farm of unused numbers.*
+
+**M23 · Where Does the Time Go?** (Order, Order)
+Scene: The whole server is slow. Nobody knows which query to blame.
+Task: Arrange the hunt.
+Answer: collect queries with the slow log for a while → group them and find the pattern with the largest total time → run EXPLAIN on that pattern → change the query or an index → measure again
+Wrong: The goat tunes the query it dislikes most. The lake is as slow as before.
+Reason: Without measuring first you tune the wrong thing, and without measuring last you never know.
+Hay 1: "First measure, last measure." Hay 2: "Look for the total, not for the single worst run."
+Success: *Guilty: a tiny query, forty thousand times a minute.*
+
+**M24 · Gill or gill** (Quick, Choice)
+Scene: The column uses utf8mb4_0900_ai_ci. A search for "gill" also finds "Gill" and "Gíll".
+Task: Why?
+Answer: ai means accents are ignored, and ci means case is ignored
+✗ The index is wrong: The goat rebuilds it. Three Gills, as before.
+✗ LIKE was used in secret: No LIKE was harmed. The collation did it.
+Reason: The collation decides which strings count as equal.
+Hay 1: "Two small letters, twice." Hay 2: "Insensitive, and insensitive again."
+Success: *All three Gills wave.*
+
+**M25 · One More Visit** (Fix, Pieces)
+Scene: The table visits(goat PRIMARY KEY, n) counts visits. The first visit inserts a row, later ones should add one.
+Task: Build one statement for both.
+Answer: `INSERT INTO visits (goat, n)` `VALUES ('Pixel', 1)` `ON DUPLICATE KEY UPDATE n = n + 1`
+Decoys: `REPLACE INTO visits (goat, n)`, `ON CONFLICT DO NOTHING`, `WHERE goat = 'Pixel'`
+Wrong: Every visit is the first one. Zip would understand.
+Reason: ON DUPLICATE KEY UPDATE changes the existing row when a unique key already exists.
+Hay 1: "Insert, unless it is already there." Hay 2: "What should happen on a duplicate key?"
+Success: *Pixel: 12 visits. All for the hay.*
+
+**M26 · The Warm Corner** (Quick, Choice)
+Scene: After every restart the server is slow for half an hour, then quick again.
+Task: What is being filled again?
+Answer: The buffer pool, which keeps data and index pages in memory
+✗ The binary log: It fills too, but nobody reads from it to answer a query.
+✗ The goat: Also true. It does not help.
+Reason: Pages must come from disk until the buffer pool holds the busy ones. MySQL can also save and reload the list of pages.
+Hay 1: "Cold pages live on disk." Hay 2: "InnoDB keeps the popular pages close."
+Success: *The pool is warm. The otters refuse to leave.*
+
+**M27 · In the Blink of an Eye** (Build, Pieces)
+Scene: A nullable column is to be added to a billion rows in MySQL 8.4. It must happen without rebuilding the table, or fail.
+Task: Build the statement.
+Answer: `ALTER TABLE goats` `ADD COLUMN hat VARCHAR(20),` `ALGORITHM=INSTANT`
+Decoys: `ALGORITHM=COPY`, `LOCK=EXCLUSIVE`, `MODIFY COLUMN hat VARCHAR(20),`
+Wrong: A billion goats are copied, one by one, hatless.
+Reason: INSTANT changes only metadata, and naming it makes MySQL refuse any slower way.
+Hay 1: "Only the description of the table changes." Hay 2: "Ask for the algorithm, so it fails instead of copying."
+Success: *A billion goats got a place for a hat. They did not feel it.*
+
+**M28 · The Reader Who Never Left** (Detective, Choice)
+Scene: The history list length grows all day, and the undo space grows with it. Few rows are written.
+Task: What do you look for?
+Answer: A very old open transaction, even one that only reads
+✗ Too little buffer pool: A bigger pool holds the old versions more comfortably. They still cannot go.
+✗ A missing index: The goat adds one. It has a history too.
+Reason: Purge must keep old row versions as long as a snapshot might need them.
+Hay 1: "Somebody may still want to see how things were." Hay 2: "Who opened a snapshot this morning and went to lunch?"
+Success: *A SELECT from breakfast, left open in a console. Cold coffee beside it.*
+
+**M29 · Duplicate, Says the Replica** (Detective, Choice)
+Scene: Replication stopped with error 1062: duplicate entry. The row the source inserted is already on the replica.
+Task: What do you suspect first?
+Answer: Somebody wrote to the replica, so compare the data before going on
+✗ The network duplicated the event: Events do not multiply in cables. Gill checked.
+✗ Skip it and all later errors: The replica catches up quickly, with a different truth.
+Reason: A replica that accepts its own writes drifts away, and skipping errors hides it.
+Hay 1: "Who was there before the source?" Hay 2: "One extra row is seldom alone."
+Success: *Found: a test script, pointed at the wrong lake. super_read_only is on now.*
+
+**M30 · A New Pond** (Order, Order)
+Scene: A new replica is to be built from a physical backup of a running source.
+Task: Arrange the steps.
+Answer: take the backup with XtraBackup → prepare the backup → put it in place on the new server → set the source and the position from the backup → start replication
+Wrong: The goat starts replication on files that are still in the middle of a sentence.
+Reason: Preparing applies the redo log, and the recorded position tells replication where to continue.
+Hay 1: "Raw files are not consistent yet." Hay 2: "The backup remembers where it was taken."
+Success: *A new pond, with the same ripples.*
+
+**M31 · Standing Room Only** (Panic, Choice)
+Scene: "Too many connections." The app opens more every second, and you need to get in.
+Task: Pick the first move.
+Answer: Use the connection kept free for administrators, see who holds the rest, and stop the flood at the app
+✗ Kill mysqld: All connections are gone. The flood returns before the pages do.
+✗ Set max_connections to a million: The door is wider. The lake is not.
+Reason: MySQL keeps an extra connection, and can listen on an admin port, for exactly this moment.
+Hay 1: "There is one seat for the lifeguard." Hay 2: "Find the one who keeps inviting."
+Success: *Four thousand sleeping sessions from one pool. Good night.*
+
+**M32 · Nothing in the Way** (Detective, Choice)
+Scene: An INSERT waits for a lock. No row with that key exists. Another transaction, in REPEATABLE READ, ran SELECT ... FOR UPDATE on an empty range around it.
+Task: What blocks the INSERT?
+Answer: A gap lock on the empty range
+✗ The table is read-only: Then it would fail at once, not wait politely.
+✗ A missing primary key: The key is there. The emptiness is taken.
+Reason: In REPEATABLE READ, locking reads on a range also lock the gaps, so no row can appear there.
+Hay 1: "You can reserve a seat nobody sits on." Hay 2: "InnoDB can lock the space between rows."
+Success: *The gap is released. It had been holding its breath.*
+
+**M33 · The Ten-Second Commit** (Detective, Choice)
+Scene: Semi-synchronous replication is on. The replica went away, one commit took ten seconds, and then everything was fast again.
+Task: What happened?
+Answer: The source waited for its timeout and then went on without semi-sync
+✗ The replica came back in secret: Gill looked under the lake. No replica.
+✗ The commit was lost: It is on the source. It is just lonely.
+Reason: After rpl_semi_sync_source_timeout, the source falls back to asynchronous replication until a replica catches up.
+Hay 1: "Fast again does not mean safe again." Hay 2: "How long does the source wait for a reply?"
+Success: *The commits are fast, and for now nobody has a second copy.*
+
+**M34 · Hay So Far** (Write, Pieces)
+Scene: The table meals(day, hay) has one row per day.
+Task: Show each day with the total hay eaten until then.
+Answer: `SELECT day, hay,` `SUM(hay) OVER (` `ORDER BY day)` `AS so_far FROM meals`
+Decoys: `GROUP BY day`, `PARTITION BY day`, `LIMIT 1`
+Wrong: Every day starts at zero. The goat approves of this accounting.
+Reason: An ordered window sums from the first row up to the current one.
+Hay 1: "Keep every row and look back from it." Hay 2: "A window, ordered by day."
+Success: *By Thursday: 80 kilos. By Friday: a smaller door.*
+
+**M35 · The Page That Will Not Load** (Panic, Choice)
+Scene: After a disk failure InnoDB stops at a corrupt page and refuses to start. The backup is two days old.
+Task: Pick the first move.
+Answer: Copy all files as they are, then start with the lowest innodb_force_recovery that works and dump what you can
+✗ Start at innodb_force_recovery=6: It may start. What it destroys on the way was perhaps readable.
+✗ Delete the redo log: The last changes go with it, and perhaps the rest of the table too.
+Reason: Higher recovery levels skip more safety, and the copy lets you try again.
+Hay 1: "Do not experiment on the only copy." Hay 2: "Low numbers first. High numbers can do harm."
+Success: *Almost everything came out. The backup tells the rest.*
+
+**M36 · Only One Millisecond** (Detective, Choice)
+Scene: A query takes one millisecond and never appears in the slow log. The server is still busy with it all day.
+Task: What do you look at?
+Answer: How often it runs, because the total time counts
+✗ Its worst run: Two milliseconds, on a Tuesday. The server is still busy.
+✗ Its length: It is a short query. So is a mosquito.
+Reason: Performance Schema sums time per statement digest, which shows frequent small queries.
+Hay 1: "One drop is nothing." Hay 2: "Sum by digest, not by run."
+Success: *Nine million times an hour, from one loop. The loop has been spoken to.*
+
+**M37 · The Table Nobody Uses** (Order, Order)
+Scene: old_goats seems to be unused, and it is huge. It should go.
+Task: Arrange the careful way.
+Answer: check that nothing reads or writes it → take a backup of it → rename it → wait to see whether anyone complains → drop it
+Wrong: The table is gone. At month end the accounting herd comes running.
+Reason: Renaming is a test that can be undone in a second.
+Hay 1: "Keep a copy before you touch the name." Hay 2: "A new name is easy to undo. DROP is not."
+Success: *Nobody complained. Not even old_goats.*
+
+**M38 · An Hour in the Past** (Panic, Choice)
+Scene: An UPDATE without WHERE set every price to 1. A replica is delayed on purpose by one hour, and it happened twenty minutes ago.
+Task: Pick the first move.
+Answer: Stop the delayed replica from applying, then let it run up to just before the UPDATE
+✗ Run the UPDATE backwards: To which prices? They are all 1.
+✗ Set the delay to two hours: The goat bought time and left the mistake on its way.
+Reason: A delayed replica is still before the mistake, and can be brought to the exact event before it.
+Hay 1: "It has not happened there yet." Hay 2: "Hold it where it is. Forty minutes are left."
+Success: *The old prices are back. Somebody bought a boat for 1. We are negotiating.*
+
+**M39 · City Inside** (Build, Pieces)
+Scene: Orders are stored as JSON in doc. Searching by the city inside it scans everything.
+Task: Build the change that lets MySQL index the city.
+Answer: `ALTER TABLE orders` `ADD COLUMN city VARCHAR(40) AS (doc->>'$.city'),` `ADD INDEX (city)`
+Decoys: `ADD INDEX (doc)`, `ADD COLUMN city JSON AS (doc),`, `ADD FULLTEXT (doc)`
+Wrong: The goat indexes the whole document. MySQL politely declines.
+Reason: A JSON column cannot be indexed directly, but a generated column with one of its values can.
+Hay 1: "Give the value a column of its own." Hay 2: "A generated column can be indexed."
+Success: *All orders from Goatham, in two milliseconds.*
+
+**M40 · Yesterday It Was Fast** (Detective, Choice)
+Scene: After a huge import the optimizer picks a strange index. Its row estimates are far from the truth.
+Task: What do you try first?
+Answer: ANALYZE TABLE, so the statistics match the data again
+✗ Drop the strange index: Another query needed it. It is now strange too.
+✗ FORCE INDEX in every query: It works until the data changes again. Then it is your fault.
+Reason: The optimizer plans with statistics, and a large change can leave them behind.
+Hay 1: "It decides by what it believes." Hay 2: "Refresh what it believes."
+Success: *The optimizer apologises. It had old maps.*
+
+**M41 · Everybody Wants One Row** (Detective, Choice)
+Scene: A single row counts all visits. Thousands of transactions update it at the same time and wait for each other.
+Task: What helps most?
+Answer: Split the counter into several rows and add them up when reading
+✗ More CPU: More cores, waiting in a longer queue.
+✗ A longer lock timeout: They wait longer now, and more loyally.
+Reason: A row can be changed by one transaction at a time, so the load must be spread over rows.
+Hay 1: "One door, a thousand goats." Hay 2: "Open more doors, count afterwards."
+Success: *Sixteen small counters. The queue is now sixteen short chats.*
+
+**M42 · Dumped at Noon** (Panic, Choice)
+Scene: Somebody started mysqldump with --lock-all-tables on the primary at noon. All writes hang.
+Task: Pick the first move.
+Answer: Find the connection of the dump and kill it, then dump from a replica with --single-transaction
+✗ Wait until it is done: It is at the letter B. It is a large alphabet.
+✗ Restart the server: The dump is gone. So is the warm buffer pool, at noon.
+Reason: A global read lock stops all writes until its owner lets go.
+Hay 1: "One session holds the lake." Hay 2: "Make it let go. Then do it elsewhere."
+Success: *The lake moves again. The dump apologises from a replica.*
+
 #### Mongo Forest
 
 **G7 · The Promise** (Quick, Choice)
