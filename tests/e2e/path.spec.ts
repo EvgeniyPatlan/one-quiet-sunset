@@ -62,6 +62,7 @@ for (const [screen, use] of SCREENS) {
       const errors: string[] = [];
       const postgres: number[] = [];
       let level = 0;
+      let sql = 0;
       page.on('pageerror', (e) => errors.push(e.message));
       page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
       page.context().on('request', (r) => /pglite\.wasm/.test(r.url()) && postgres.push(level));
@@ -77,6 +78,8 @@ for (const [screen, use] of SCREENS) {
           await page.waitForTimeout(800);
           await page.screenshot({ path: `${SHOTS}/path-${screen}-${String(level).padStart(2, '0')}.png` });
         }
+        const name = await page.locator('h1').textContent();
+        if (LEVELS.find((l) => l.name === name)?.answer.kind === 'sql') sql++;
         await solve(page);
         await climbOn(page);
       }
@@ -93,6 +96,7 @@ for (const [screen, use] of SCREENS) {
       await expect(page.getByText('42 incidents fixed. 0 pages. Uptime: one whole sunset.')).toBeVisible();
       await page.screenshot({ path: `${SHOTS}/path-${screen}-sunset.png` });
       expect(errors).toEqual([]);
+      expect(sql).toBeGreaterThan(0);
       expect(postgres.length).toBeGreaterThan(0);
       expect(Math.min(...postgres)).toBeGreaterThan(12);
     });

@@ -1,6 +1,7 @@
 import type { CampId, Level } from '../game/types';
 import { CLOUD_LEVELS } from './cloud';
 import { LINUX_LEVELS } from './linux';
+import { LINUX_MORE_GENTLE, LINUX_MORE_STEEP } from './linuxMore';
 import { MONGO_LEVELS } from './mongo';
 import { MONGO_MORE_GENTLE, MONGO_MORE_STEEP } from './mongoMore';
 import { MYSQL_LEVELS } from './mysql';
@@ -18,7 +19,7 @@ function withMore(levels: readonly Level[], gentle: readonly Level[], steep: rea
 
 /** The camps in climbing order, with their levels from gentle to steep. */
 export const CAMPS: Readonly<Record<CampId, readonly Level[]>> = {
-  linux: LINUX_LEVELS,
+  linux: withMore(LINUX_LEVELS, LINUX_MORE_GENTLE, LINUX_MORE_STEEP),
   network: NETWORK_LEVELS,
   mysql: withMore(MYSQL_LEVELS, MYSQL_MORE_GENTLE, MYSQL_MORE_STEEP),
   mongo: withMore(MONGO_LEVELS, MONGO_MORE_GENTLE, MONGO_MORE_STEEP),

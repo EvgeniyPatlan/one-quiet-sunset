@@ -75,6 +75,6 @@ export function judgeSql(level: Level, text: string, o: SqlOutcome): Verdict | A
     case 'timeout':
       return { again: UI.sqlTimeout };
     case 'unavailable':
-      return evenSql(text) === evenSql(answer.reference) ? { ok: true } : { again: UI.sqlUnavailable };
+      return evenSql(text) === evenSql(answer.reference) ? { ok: true } : { again: UI.sqlUnavailable(answer.reference) };
   }
 }

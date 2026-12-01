@@ -60,7 +60,7 @@ export const UI = {
   wrongColumn: 'Right goats. Return their names.',
   sqlError: (message: string): string => `Postgres says: ${message.length > 300 ? `${message.slice(0, 300)}…` : message}`,
   sqlTimeout: 'Postgres is still thinking after three seconds. Try something quicker.',
-  sqlUnavailable: "Postgres won't start here, so only Old Marmot's own answer counts. Try again.",
+  sqlUnavailable: (answer: string): string => `Postgres won't start here, so Old Marmot lends you an answer. Type: ${answer}`,
   help: (left: number): string => `Percona help (${left} left)`,
   helpGiven: 'Percona filled in the answer. Try the fix.',
   codeLabel: 'Secret code',

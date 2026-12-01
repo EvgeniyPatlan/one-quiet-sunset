@@ -1,3 +1,4 @@
+import { answerText } from '../../src/game/check';
 import { LEVELS } from '../../src/content';
 import { UI } from '../../src/content/ui';
 import { judgeSql } from '../../src/game/sqlJudge';
@@ -56,9 +57,10 @@ test('a statement without columns, an error and a timeout are try again', () => 
 test('without Postgres only the reference passes, however it is spaced or cased', () => {
   const down: SqlOutcome = { kind: 'unavailable' };
   expect(judge(down, ' select NAME\n from goats where lunch is null ; ')).toEqual({ ok: true });
-  expect(judge(down, 'SELECT 1')).toEqual({ again: UI.sqlUnavailable });
+  expect(judge(down, 'SELECT 1')).toEqual({ again: UI.sqlUnavailable(answerText(p1)) });
+  expect(UI.sqlUnavailable(answerText(p1))).toContain(answerText(p1));
   expect(judgeSql(p3, "SELECT pid FROM pg_stat_activity WHERE state='idle in transaction'", down)).toEqual({ ok: true });
-  expect(judgeSql(p3, "SELECT pid FROM pg_stat_activity WHERE state = 'IDLE in transaction'", down)).toEqual({ again: UI.sqlUnavailable });
+  expect(judgeSql(p3, "SELECT pid FROM pg_stat_activity WHERE state = 'IDLE in transaction'", down)).toEqual({ again: UI.sqlUnavailable(answerText(p3)) });
 });
 
 test('a level without SQL is refused', () => {
