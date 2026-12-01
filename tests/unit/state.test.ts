@@ -131,3 +131,37 @@ test('a command that is not understood changes nothing but the message', () => {
     again: undefined,
   });
 });
+
+describe('checking SQL', () => {
+  const p1 = LEVELS.find((l) => l.id === 'P1')!;
+  const ASK: Action = { type: 'submit', submission: { kind: 'sql', text: 'SELECT 1' } };
+  const asked = () => play(newGame([p1]), ASK);
+
+  test('SQL waits for a result', () => {
+    expect(asked()).toMatchObject({ phase: 'checking', run: 1 });
+  });
+
+  test('nothing else happens while waiting', () => {
+    const s = asked();
+    const blocked: Action[] = [ASK, { type: 'hay' }, { type: 'continue' }, { type: 'tick' }, { type: 'help' }];
+    for (const a of blocked) expect(reduce(s, a)).toBe(s);
+  });
+
+  test('the result decides', () => {
+    expect(play(asked(), { type: 'judged', run: 1, result: { ok: true } }).phase).toBe('success');
+    expect(play(asked(), { type: 'judged', run: 1, result: { ok: false, disaster: 'Oh no' } })).toMatchObject({
+      phase: 'disaster', stumbled: true, disasters: ['Oh no'],
+    });
+    expect(play(asked(), { type: 'judged', run: 1, result: { again: 'Hm' } })).toMatchObject({
+      phase: 'playing', stumbled: false, disasters: [], again: 'Hm',
+    });
+  });
+
+  test('a result from an older run, or with nothing waiting, is ignored', () => {
+    const twice = play(asked(), { type: 'judged', run: 1, result: { again: 'Hm' } }, ASK);
+    expect(twice.run).toBe(2);
+    expect(reduce(twice, { type: 'judged', run: 1, result: { ok: true } })).toBe(twice);
+    const idle = newGame([p1]);
+    expect(reduce(idle, { type: 'judged', run: 0, result: { ok: true } })).toBe(idle);
+  });
+});

@@ -27,6 +27,7 @@ export const UI = {
   funniest: (disaster: string): string => `Funniest disaster: ${disaster}`,
   again: 'Climb again',
   unknownCommand: "Old Marmot doesn't know that command. Try again.",
+  checking: 'Postgres is thinking…',
   extraColumns: 'Right rows, but too many columns. Return only what was asked for.',
   noRows: 'That returned nothing to check. Try a SELECT.',
   sqlError: (message: string): string => `Postgres says: ${message}`,

@@ -48,7 +48,7 @@ function answerView(level: Level, props: LevelProps): HTMLElement {
       return typingView({
         text: draft.text,
         several: answer.kind === 'sql',
-        readOnly: false,
+        readOnly: props.state.phase === 'checking',
         onText: props.setText,
         onSubmit: props.submit,
       });
@@ -106,11 +106,13 @@ function resultView({ state, dispatch }: LevelProps, level: Level): HTMLElement 
 function controlsView(props: LevelProps, level: Level): HTMLElement {
   const { state, draft, dispatch } = props;
   const left = HAY_PER_LEVEL - state.hayUsed;
+  // Marked as used rather than disabled, so focus stays put while Postgres thinks.
+  const checking = state.phase === 'checking';
   const help = button({
     label: UI.help(state.helpsLeft),
     key: 'help',
     className: 'hay',
-    spent: state.helped || state.helpsLeft === 0,
+    spent: checking || state.helped || state.helpsLeft === 0,
     onPress: () => dispatch({ type: 'help' }),
   });
   return el('div', { class: 'controls' }, [
@@ -118,7 +120,7 @@ function controlsView(props: LevelProps, level: Level): HTMLElement {
       label: UI.hay(left),
       key: 'hay',
       className: 'hay',
-      spent: left === 0,
+      spent: checking || left === 0,
       onPress: () => dispatch({ type: 'hay' }),
     }),
     ...(state.helpsTaken ? [help] : []),
@@ -127,6 +129,7 @@ function controlsView(props: LevelProps, level: Level): HTMLElement {
       key: 'submit',
       className: 'primary',
       disabled: !submissionOf(level, draft),
+      spent: checking,
       onPress: props.submit,
     }),
   ]);
@@ -147,6 +150,7 @@ function playingView(props: LevelProps, level: Level): HTMLElement[] {
   const { state, dispatch } = props;
   return [
     answerView(level, props),
+    ...(state.phase === 'checking' ? [el('p', { class: 'again-note' }, [UI.checking])] : []),
     ...(state.again === undefined ? [] : [el('p', { class: 'again-note' }, [state.again])]),
     ...hintsView(state),
     controlsView(props, level),
@@ -157,7 +161,7 @@ function playingView(props: LevelProps, level: Level): HTMLElement[] {
 export function levelView(props: LevelProps): HTMLElement {
   const { state, dispatch } = props;
   const level = currentLevel(state);
-  const playing = state.phase === 'playing';
+  const playing = state.phase === 'playing' || state.phase === 'checking';
   const panel = el('section', { class: 'panel' }, [
     el('h1', { tabindex: '-1', 'data-key': 'heading' }, [level.name]),
     el('p', {}, [level.scene]),

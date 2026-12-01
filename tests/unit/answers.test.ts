@@ -2,6 +2,8 @@ import { LEVELS } from '../../src/content';
 import { UI } from '../../src/content/ui';
 import { mountApp } from '../../src/ui/app';
 import type { AppHandle } from '../../src/ui/app';
+import type { SqlOutcome } from '../../src/game/sqlJudge';
+import type { SqlRunner } from '../../src/sql/runner';
 
 const byId = (id: string) => LEVELS.find((l) => l.id === id)!;
 
@@ -160,5 +162,105 @@ describe('match', () => {
     expect(button('Try the fix').disabled).toBe(true);
     press('hash', 'Try the fix');
     expect(app.getState().phase).toBe('success');
+  });
+});
+
+describe('SQL', () => {
+  const PASS: SqlOutcome = { kind: 'rows', columns: 1, count: 2, rows: [['Nub'], ['Bramble']] };
+  let warmed: number;
+  let asked: string[];
+  let answers: ((o: SqlOutcome) => void)[];
+  let fails: (() => void)[];
+
+  function mountSql(...ids: string[]): void {
+    [warmed, asked, answers, fails] = [0, [], [], []];
+    const runner: SqlRunner = {
+      warm: () => { warmed++; },
+      run: (sql) => {
+        asked = [...asked, sql];
+        return new Promise((resolve, reject) => {
+          answers = [...answers, resolve];
+          fails = [...fails, () => reject(new Error('broken'))];
+        });
+      },
+      destroy: () => undefined,
+    };
+    root = document.createElement('div');
+    document.body.replaceChildren(root);
+    app = mountApp(root, { levels: ids.map(byId), rng: () => 0.5, runner });
+  }
+  const settle = async (o: SqlOutcome, n = answers.length - 1): Promise<void> => {
+    answers[n]!(o);
+    await new Promise((r) => setTimeout(r, 0));
+  };
+
+  test('Postgres is warmed only when a level needs it', () => {
+    mountSql('L2', 'P2');
+    expect(warmed).toBe(0);
+    app.destroy();
+    mountSql('L2', 'P1');
+    expect(warmed).toBe(1);
+  });
+
+  test('one press, one query, one verdict', async () => {
+    mountSql('P1');
+    type('SELECT x');
+    field().focus();
+    key({ key: 'Enter', ctrlKey: true });
+    key({ key: 'Enter', ctrlKey: true });
+    expect(asked).toEqual(['SELECT x']);
+    expect(root.querySelector('.panel')!.textContent).toContain(UI.checking);
+    expect(announced()).toBe(UI.checking);
+    expect(field().readOnly).toBe(true);
+    expect(document.activeElement).toBe(field());
+    await settle(PASS);
+    expect(app.getState().phase).toBe('success');
+    expect(document.activeElement?.getAttribute('data-key')).toBe('status');
+  });
+
+  test('a press on the button ends with focus on the text after try again', async () => {
+    mountSql('P1');
+    type('SELECT nam');
+    button('Try the fix').focus();
+    press('Try the fix');
+    await settle({ kind: 'error', message: 'column "nam" does not exist' });
+    expect(app.getState().phase).toBe('playing');
+    expect(field().value).toBe('SELECT nam');
+    expect(field().readOnly).toBe(false);
+    expect(document.activeElement).toBe(field());
+    expect(root.querySelector('.again-note')!.textContent).toContain('column "nam" does not exist');
+    expect(announced()).toContain('column "nam" does not exist');
+  });
+
+  test('a broken run falls back to the reference answer', async () => {
+    mountSql('P1');
+    type('select name from goats where lunch is null');
+    press('Try the fix');
+    fails[0]!();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(app.getState().phase).toBe('success');
+  });
+
+  test('without any runner the reference answer still passes', async () => {
+    mount('P1');
+    type('SELECT name FROM goats WHERE lunch IS NULL');
+    press('Try the fix');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(app.getState().phase).toBe('success');
+  });
+
+  test('a late result after a new climb or the end is ignored', async () => {
+    mountSql('P1');
+    type('SELECT x');
+    press('Try the fix');
+    await settle(PASS);
+    press('Climb on', 'Climb again');
+    expect(app.getState()).toMatchObject({ phase: 'playing', run: 1 });
+    type('SELECT y');
+    press('Try the fix');
+    expect(app.getState().run).toBe(2);
+    app.destroy();
+    await settle(PASS);
+    expect(app.getState().phase).toBe('checking');
   });
 });

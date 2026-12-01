@@ -1,7 +1,10 @@
 import type { Rng } from '../game/draw';
 import { currentLevel, hints, newGame, reduce } from '../game/state';
 import type { Action, GameState, Phase } from '../game/state';
+import { judgeSql } from '../game/sqlJudge';
+import type { SqlOutcome } from '../game/sqlJudge';
 import type { Level } from '../game/types';
+import type { SqlRunner } from '../sql/runner';
 import { el } from './dom';
 import { newDraft, solvedDraft, submissionOf } from './draft';
 import type { Draft } from './draft';
@@ -15,6 +18,8 @@ export interface AppOptions {
   readonly rng: Rng;
   /** Levels for the next climb. Without it, the same levels are climbed again. */
   readonly redraw?: () => readonly Level[];
+  /** Runs SQL. Without it, only reference answers pass. */
+  readonly runner?: SqlRunner;
 }
 
 export interface AppHandle {
@@ -29,7 +34,8 @@ const RESULT_FOCUS: Partial<Record<Phase, string>> = { disaster: 'status', succe
 
 /** What a screen reader should hear after an action, if anything. */
 function announcement(action: Action, s: GameState): string | undefined {
-  if (action.type === 'submit') return s.again;
+  if (s.phase === 'checking') return UI.checking;
+  if (action.type === 'submit' || action.type === 'judged') return s.again;
   if (action.type === 'hay') return hints(s).at(-1);
   if (action.type === 'help') return UI.helpGiven;
   return action.type === 'cheat' && s.notice ? UI.notices[s.notice] : undefined;
@@ -72,10 +78,29 @@ function openAtTop(root: HTMLElement, key: string): void {
   window.scrollTo(0, 0);
 }
 
-export function mountApp(root: HTMLElement, { levels, rng, redraw }: AppOptions): AppHandle {
+/** Never fails: a runner that breaks counts as unavailable. */
+async function runSql(runner: SqlRunner | undefined, sql: string): Promise<SqlOutcome> {
+  try {
+    return (await runner?.run(sql)) ?? { kind: 'unavailable' };
+  } catch {
+    return { kind: 'unavailable' };
+  }
+}
+
+const needsSql = (levels: readonly Level[]): boolean => levels.some((l) => l.answer.kind === 'sql');
+
+/** Waiting for Postgres keeps focus where it is. Coming back goes to the text. */
+function focusFor(before: GameState, s: GameState): 'same' | 'top' | string {
+  if (s.phase === 'checking' || s.phase === before.phase) return 'same';
+  if (s.phase === 'summit' || s.index !== before.index) return 'top';
+  return RESULT_FOCUS[s.phase] ?? (before.phase === 'checking' ? 'text' : 'heading');
+}
+
+export function mountApp(root: HTMLElement, { levels, rng, redraw, runner }: AppOptions): AppHandle {
   let state = newGame(levels);
   let draft = newDraft(currentLevel(state), rng);
   let codeOpen = false;
+  let destroyed = false;
   const openCode = (): void => {
     if (state.phase !== 'playing') return;
     codeOpen = true;
@@ -97,6 +122,7 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw }: AppOptions)
   };
 
   const showGame = (): void => {
+    if (needsSql(state.levels)) runner?.warm();
     codeOpen = false;
     stage = createStage(openCode);
     view.replaceChildren(el('main', { class: 'game' }, [stage.node, panel]));
@@ -104,7 +130,7 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw }: AppOptions)
   };
 
   const climbAgain = (): void => {
-    state = newGame(redraw?.() ?? levels, state.timerOn);
+    state = newGame(redraw?.() ?? levels, state.timerOn, state.run);
     draft = newDraft(currentLevel(state), rng);
     showGame();
     openAtTop(root, 'heading');
@@ -127,13 +153,21 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw }: AppOptions)
     if (submission) dispatch({ type: 'submit', submission });
   };
 
+  const askPostgres = async (sql: string): Promise<void> => {
+    const { run } = state;
+    const level = currentLevel(state);
+    const outcome = await runSql(runner, sql);
+    if (!destroyed) dispatch({ type: 'judged', run, result: judgeSql(level, sql, outcome) });
+  };
+
   const show = (before: GameState): void => {
     const focus = focusIn(root);
     if (state.phase === 'summit') view.replaceChildren(summitView(state, climbAgain));
     else renderPanel();
-    if (state.phase === before.phase) restoreFocus(root, focus);
-    else if (state.phase === 'summit' || state.index !== before.index) openAtTop(root, RESULT_FOCUS[state.phase] ?? 'heading');
-    else focusKey(root, RESULT_FOCUS[state.phase] ?? 'heading');
+    const target = focusFor(before, state);
+    if (target === 'same') restoreFocus(root, focus);
+    else if (target === 'top') openAtTop(root, RESULT_FOCUS[state.phase] ?? 'heading');
+    else focusKey(root, target);
   };
 
   const dispatch = (action: Action): void => {
@@ -150,9 +184,15 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw }: AppOptions)
     const spoken = announcement(action, state);
     if (spoken !== undefined) announce(announcer, spoken);
     show(before);
+    if (action.type === 'submit' && action.submission.kind === 'sql') void askPostgres(action.submission.text);
   };
 
   const timer = setInterval(() => dispatch({ type: 'tick' }), TICK_MS);
+  const destroy = (): void => {
+    destroyed = true;
+    clearInterval(timer);
+    runner?.destroy();
+  };
   showGame();
-  return { getState: () => state, dispatch, destroy: () => clearInterval(timer) };
+  return { getState: () => state, dispatch, destroy };
 }
