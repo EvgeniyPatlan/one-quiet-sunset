@@ -1,12 +1,9 @@
 import type { GameState } from '../game/state';
+import { movable } from './movable';
 
 export type Pose = 'ready' | 'happy' | 'confused' | 'paged' | 'sigh' | 'eyeroll' | 'whistle' | 'cover' | 'hide' | 'stare' | 'asleep' | 'headbutt' | 'tumble' | 'peace';
 
 const INK = '#14354a';
-/** Part of a drawing that turns or stretches around one point. The class says how. */
-const movable = (name: string, [x, y]: readonly [number, number], inner: string): string =>
-  `<g transform="translate(${x} ${y})"><g class="${name}"><g transform="translate(${-x} ${-y})">${inner}</g></g></g>`;
-
 const LEGS =
   '<rect x="60" y="180" width="24" height="54" rx="8" fill="#cddae2"/><rect x="174" y="180" width="24" height="54" rx="8" fill="#cddae2"/>';
 const SPLAYED_LEGS =
