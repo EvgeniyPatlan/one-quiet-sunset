@@ -45,10 +45,21 @@ test('Pixel walks from where it was to the next place', async ({ page }) => {
   expect(Math.abs((await x()) - early)).toBeGreaterThan(20);
 });
 
-test('with reduced motion Pixel is simply there', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/?levels=M2,P2');
-  await button(page, 'A primary key').click();
-  await button(page, 'Try the fix').click();
-  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
-});
+const hikerAnimations = (page: Page) =>
+  page.evaluate(async () => {
+    const frame = () => new Promise((r) => requestAnimationFrame(r));
+    await frame();
+    await frame();
+    return document.querySelector('[data-part="hiker"]')!.getAnimations().length;
+  });
+
+for (const [reducedMotion, expected] of [['no-preference', 1], ['reduce', 0]] as const) {
+  test(`Pixel's walk with motion "${reducedMotion}"`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto('/?levels=M2,P2');
+    await button(page, 'A primary key').click();
+    await button(page, 'Try the fix').click();
+    expect(await hikerAnimations(page)).toBe(expected);
+    if (expected === 0) expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  });
+}

@@ -50,6 +50,7 @@ export function createStage(onTapped: () => void): Stage {
   let pose: Pose | undefined;
   let ledge: 0 | 1 | undefined;
   let camp: CampId | undefined;
+  let closeness = 0;
   let map: HTMLElement | undefined;
 
   let landing: ReturnType<typeof setTimeout> | undefined;
@@ -81,13 +82,14 @@ export function createStage(onTapped: () => void): Stage {
     height.textContent = UI.height(heightOf(s));
     const here = currentLevel(s).camp;
     bubble.hidden = ledgeInCamp(s) > 0;
-    if (ledge !== ledgeOf(s) || camp !== here) {
+    if (ledge !== ledgeOf(s) || camp !== here || closeness !== closenessOf(s)) {
       const climbed = ledge !== undefined;
+      closeness = closenessOf(s);
       ledge = ledgeOf(s);
       camp = here;
       campName.textContent = UI.camps[here].name;
       bubble.textContent = UI.camps[here].arrival;
-      scene.replaceChildren(drawingNode(campScene(here, ledge, closenessOf(s))));
+      scene.replaceChildren(drawingNode(campScene(here, ledge, closeness)));
       node.dataset['ledge'] = String(ledge);
       goat.classList.toggle('arrive', climbed);
     }

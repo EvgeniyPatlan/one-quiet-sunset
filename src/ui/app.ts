@@ -249,6 +249,7 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
   };
 
   const showSummit = (): void => {
+    stage.destroy();
     if (!story) return showSunset();
     sound?.play('page');
     view.replaceChildren(lastAlertView(state, showPicnic, () => sound?.play('fly')));
