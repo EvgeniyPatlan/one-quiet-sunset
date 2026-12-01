@@ -16,7 +16,7 @@ test('steps never start out in the right order', () => {
 
 test.each(LEVELS.map((l) => [l.id, l] as const))('%s: an untouched draft cannot be submitted, a solved one passes', (_, level) => {
   const draft = newDraft(level, () => 0.3);
-  expect(submissionOf(level, draft)).toBeUndefined();
+  if (level.answer.kind !== 'sql' || !level.code) expect(submissionOf(level, draft)).toBeUndefined();
   const solved = submissionOf(level, solvedDraft(draft, level))!;
   if (solved.kind === 'sql') expect(solved.text).toBe(answerText(level));
   else expect(checkAnswer(level, solved)).toEqual({ ok: true });
@@ -29,6 +29,17 @@ test('order and match wait until every place is filled', () => {
   const v5 = byId('V5');
   const match = solvedDraft(newDraft(v5, () => 0.3), v5);
   expect(submissionOf(v5, { ...match, picks: [undefined, ...match.picks.slice(1)] })).toBeUndefined();
+});
+
+test.each(['P1', 'P5'])('%s starts with the broken query, ready to edit', (id) => {
+  const level = byId(id);
+  const draft = newDraft(level, () => 0.3);
+  expect(draft.text).toBe(level.code);
+  expect(submissionOf(level, draft)).toEqual({ kind: 'sql', text: level.code });
+});
+
+test('a query to write starts empty', () => {
+  expect(newDraft(byId('P3'), () => 0.3).text).toBe('');
 });
 
 test('blank typing cannot be submitted', () => {

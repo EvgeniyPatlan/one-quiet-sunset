@@ -86,6 +86,23 @@ for (const [screen, use] of SCREENS) {
       await passed(page);
     });
 
+    test('P5 is fixed by editing the query already in the box', async ({ page }) => {
+      await page.goto('/?levels=P5');
+      const broken = 'SELECT name FROM goats WHERE id NOT IN (SELECT goat_id FROM naps)';
+      await expect(field(page)).toHaveValue(broken);
+      await button(page, 'Try the fix').click();
+      await expect(page.getByText('Everyone is asleep')).toBeVisible({ timeout: 20000 });
+      await button(page, 'Try again').click();
+      await expect(field(page)).toHaveValue(broken);
+      await page.screenshot({ path: `${SHOTS}/prefilled-${screen}.png`, fullPage: true });
+      await field(page).focus();
+      await page.keyboard.press('Control+End');
+      await page.keyboard.press('ArrowLeft');
+      await field(page).pressSequentially(' WHERE goat_id IS NOT NULL');
+      await button(page, 'Try the fix').click();
+      await passed(page);
+    });
+
     test('a whole climb reaches the sunset', async ({ page }) => {
       await page.goto('/?levels=M2,M6,P1,P6');
       const go = async (name: string | RegExp) => button(page, name).click();

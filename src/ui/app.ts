@@ -4,6 +4,8 @@ import type { Action, GameState, Phase } from '../game/state';
 import { judgeSql } from '../game/sqlJudge';
 import type { SqlOutcome } from '../game/sqlJudge';
 import type { Level } from '../game/types';
+import { STORY } from '../content/story';
+import { shuffle } from '../game/draw';
 import type { SqlRunner } from '../sql/runner';
 import { el } from './dom';
 import { newDraft, solvedDraft, submissionOf } from './draft';
@@ -11,6 +13,7 @@ import type { Draft } from './draft';
 import { levelView, updateSubmit, updateTimer } from './levelView';
 import { UI } from '../content/ui';
 import { createStage } from './stage';
+import { introView, lastAlertView } from './storyView';
 import { summitView } from './summitView';
 
 export interface AppOptions {
@@ -20,6 +23,8 @@ export interface AppOptions {
   readonly redraw?: () => readonly Level[];
   /** Runs SQL. Without it, only reference answers pass. */
   readonly runner?: SqlRunner;
+  /** Tells the story: the opening, the Pager between levels and its last alert. */
+  readonly story?: boolean;
 }
 
 export interface AppHandle {
@@ -29,6 +34,7 @@ export interface AppHandle {
 }
 
 const TICK_MS = 1000;
+const BEEP_MS = 30000;
 
 const RESULT_FOCUS: Partial<Record<Phase, string>> = { disaster: 'status', success: 'status', summit: 'summit' };
 
@@ -114,11 +120,14 @@ function focusFor(before: GameState, s: GameState): 'same' | 'top' | string {
   return RESULT_FOCUS[s.phase] ?? (before.phase === 'checking' ? 'text' : 'heading');
 }
 
-export function mountApp(root: HTMLElement, { levels, rng, redraw, runner }: AppOptions): AppHandle {
+export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story = false }: AppOptions): AppHandle {
   let state = newGame(levels);
   let draft = newDraft(currentLevel(state), rng);
   let codeOpen = false;
   let destroyed = false;
+  let reading = false;
+  let beep: ReturnType<typeof setTimeout> | undefined;
+  let pagerLines = shuffle(STORY.pagerLines, rng);
   const openCode = (): void => {
     if (state.phase !== 'playing') return;
     codeOpen = true;
@@ -132,23 +141,34 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner }: App
   const announcer = el('div', { class: 'sr-only', 'aria-live': 'polite', 'data-part': 'announcer' });
   root.replaceChildren(view, announcer);
 
+  const pagerLine = (): string | undefined => {
+    const line = pagerLines[state.index % pagerLines.length];
+    return story && line && state.index < state.levels.length - 1 ? STORY.pager(line) : undefined;
+  };
+
   const renderPanel = (): void => {
-    const next = levelView({ state, draft, codeOpen, dispatch, setDraft, setText, submit });
+    const next = levelView({ state, draft, codeOpen, dispatch, setDraft, setText, submit, pagerLine: pagerLine() });
     panel.replaceWith(next);
     panel = next;
     stage.update(state);
   };
 
   const showGame = (): void => {
-    if (needsSql(state.levels)) runner?.warm();
     codeOpen = false;
     stage = createStage(openCode);
     view.replaceChildren(el('main', { class: 'game' }, [stage.node, panel]));
     renderPanel();
   };
 
+  const warm = (): void => {
+    if (needsSql(state.levels)) runner?.warm();
+  };
+
   const climbAgain = (): void => {
+    clearTimeout(beep);
     state = newGame(redraw?.() ?? levels, state.timerOn, state.run);
+    pagerLines = shuffle(STORY.pagerLines, rng);
+    warm();
     draft = newDraft(currentLevel(state), rng);
     showGame();
     openAtTop(root, 'heading');
@@ -178,10 +198,30 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner }: App
     if (!destroyed) dispatch({ type: 'judged', run, result: judgeSql(level, sql, outcome) });
   };
 
+  const showSunset = (): void => {
+    clearTimeout(beep);
+    view.replaceChildren(summitView(state, climbAgain));
+    if (!story) return;
+    beep = setTimeout(() => {
+      const line = view.querySelector('[data-part="beep"]');
+      if (line) line.textContent = STORY.summit.beep;
+    }, BEEP_MS);
+  };
+
+  const watchSunset = (): void => {
+    showSunset();
+    openAtTop(root, 'summit');
+  };
+
+  const showSummit = (): void => {
+    if (story) view.replaceChildren(lastAlertView(state, watchSunset));
+    else showSunset();
+  };
+
   const show = (before: GameState): void => {
     const place = placeIn(root);
-    if (state.phase === 'summit') view.replaceChildren(summitView(state, climbAgain));
-    else renderPanel();
+    if (state.phase !== 'summit') renderPanel();
+    else if (before.phase !== 'summit') showSummit();
     const target = focusFor(before, state);
     if (target === 'same') restorePlace(root, place);
     else if (target === 'top') openAtTop(root, RESULT_FOCUS[state.phase] ?? 'heading');
@@ -189,6 +229,7 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner }: App
   };
 
   const dispatch = (action: Action): void => {
+    if (reading) return;
     const before = state;
     state = reduce(before, action);
     if (state === before) return;
@@ -209,8 +250,18 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner }: App
   const destroy = (): void => {
     destroyed = true;
     clearInterval(timer);
+    clearTimeout(beep);
     runner?.destroy();
   };
-  showGame();
+  const start = (): void => {
+    reading = false;
+    showGame();
+    openAtTop(root, 'heading');
+  };
+  warm();
+  if (story) {
+    reading = true;
+    view.replaceChildren(introView(levels.length, start));
+  } else showGame();
   return { getState: () => state, dispatch, destroy };
 }
