@@ -160,7 +160,8 @@ function playingView(props: LevelProps, level: Level): HTMLElement[] {
     ...(state.again === undefined ? [] : [el('p', { class: 'again-note' }, [state.again])]),
     ...hintsView(state),
     controlsView(props, level),
-    ...(props.codeOpen ? [codeView(state, (code) => dispatch({ type: 'cheat', code }))] : []),
+    ...(state.notice ? [el('p', { class: 'notice' }, [UI.notices[state.notice]])] : []),
+    ...(props.codeOpen ? [codeView((code) => dispatch({ type: 'cheat', code }))] : []),
   ];
 }
 

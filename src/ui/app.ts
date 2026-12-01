@@ -127,8 +127,9 @@ const needsSql = ({ levels, index }: GameState): boolean =>
 
 /** Waiting for Postgres keeps focus where it is. Coming back goes to the text. */
 function focusFor(before: GameState, s: GameState): 'same' | 'top' | string {
+  if (s.index !== before.index) return 'top';
   if (s.phase === 'checking' || s.phase === before.phase) return 'same';
-  if (s.phase === 'summit' || s.index !== before.index) return 'top';
+  if (s.phase === 'summit') return 'top';
   return RESULT_FOCUS[s.phase] ?? (before.phase === 'checking' ? 'text' : 'heading');
 }
 
@@ -277,9 +278,12 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
       warm();
     }
     if (action.type === 'help') draft = solvedDraft(draft, currentLevel(state));
+    const known = action.type === 'cheat' && state.notice !== 'unknown';
+    if (known) codeOpen = false;
     const spoken = announcement(action, state);
     if (spoken !== undefined) announce(announcer, spoken);
     show(before);
+    if (known && state.index === before.index) focusKey(root, state.helpsTaken ? 'help' : 'heading');
     if (action.type === 'submit' && action.submission.kind === 'sql') void askPostgres(action.submission.text);
   };
 

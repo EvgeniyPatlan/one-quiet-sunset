@@ -171,6 +171,26 @@ describe('on screen', () => {
     expect(root.querySelector('input')).not.toBeNull();
   });
 
+  test('a known code hides the box, shows its message and moves focus on', () => {
+    mount([m2, m5]);
+    enter(helps);
+    expect(root.querySelector('.code input')).toBeNull();
+    expect(root.querySelector('.panel')!.textContent).toContain('Percona to the rescue!');
+    expect(document.activeElement?.textContent).toBe('Percona help (10 left)');
+    enter(helps);
+    expect(root.querySelector('.code input')).toBeNull();
+    expect(root.querySelector('.panel')!.textContent).toContain('already came by');
+    enter(jumps[0]!);
+    expect(root.querySelector('.code input')).toBeNull();
+    expect(document.activeElement).toBe(root.querySelector('h1'));
+  });
+
+  test('an unknown code leaves the box open', () => {
+    mount([m2]);
+    enter('nope');
+    expect(root.querySelector('.code input')).not.toBeNull();
+  });
+
   test('a new climb hides the box again', () => {
     mount([m2]);
     tapGoat(5);

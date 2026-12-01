@@ -29,7 +29,8 @@ function fakeContext() {
   const param = () => ({ value: 0, setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() });
   const context = {
     currentTime: 0,
-    state: 'suspended',
+    state: 'running' as string,
+    close: vi.fn(() => Promise.resolve()),
     destination: {},
     resume: vi.fn(() => Promise.resolve()),
     createOscillator: () => ({ type: 'sine', frequency: param(), connect: vi.fn(), start: (t: number) => started.push(t), stop: vi.fn() }),
@@ -48,12 +49,11 @@ test('sound is off until asked for, and no audio is made before', () => {
 });
 
 test('once on it plays, wakes the audio, and is remembered', () => {
-  const { make, started, context } = fakeContext();
+  const { make, started } = fakeContext();
   const kept = store();
   const sound = createSound(make, kept);
   sound.toggle();
   sound.play('win');
-  expect(context.resume).toHaveBeenCalled();
   expect(started).toHaveLength(TUNES.win.length);
   expect(make).toHaveBeenCalledTimes(1);
   expect(createSound(make, kept).isOn()).toBe(true);
@@ -61,6 +61,49 @@ test('once on it plays, wakes the audio, and is remembered', () => {
   expect(createSound(make, kept).isOn()).toBe(false);
   sound.play('fall');
   expect(started).toHaveLength(TUNES.win.length);
+});
+
+test.each(['suspended', 'interrupted'])('%s audio is woken first, so notes are not piled up on a stopped clock', async (stopped) => {
+  const { make, started, context } = fakeContext();
+  const sound = createSound(make, store());
+  sound.toggle();
+  context.state = stopped;
+  let wake = (): void => undefined;
+  context.resume = vi.fn(() => new Promise<void>((r) => { wake = r; }));
+  sound.play('win');
+  expect(started).toEqual([]);
+  context.state = 'running';
+  wake();
+  await Promise.resolve();
+  expect(started).toHaveLength(TUNES.win.length);
+});
+
+test('a sound that could not wake in time is dropped', async () => {
+  const { make, started, context } = fakeContext();
+  const sound = createSound(make, store());
+  sound.toggle();
+  context.state = 'suspended';
+  let wake = (): void => undefined;
+  context.resume = vi.fn(() => new Promise<void>((r) => { wake = r; }));
+  const now = vi.spyOn(performance, 'now').mockReturnValue(0);
+  sound.play('faint');
+  now.mockReturnValue(5000);
+  wake();
+  await Promise.resolve();
+  now.mockRestore();
+  expect(started).toEqual([]);
+});
+
+test('switching off silences what is still ringing', () => {
+  const { make, context } = fakeContext();
+  const sound = createSound(make, store());
+  sound.toggle();
+  sound.play('sunset');
+  sound.toggle();
+  expect(context.close).toHaveBeenCalled();
+  sound.toggle();
+  sound.play('win');
+  expect(make).toHaveBeenCalledTimes(2);
 });
 
 test('every tune is short and quiet', () => {

@@ -1,9 +1,8 @@
 import { UI } from '../content/ui';
-import type { GameState } from '../game/state';
 import { button, el } from './dom';
 
 /** A typed box rather than hidden key presses, so it works on phones and beside typing levels. */
-export function codeView(s: GameState, onCode: (code: string) => void): HTMLElement {
+export function codeView(onCode: (code: string) => void): HTMLElement {
   const input = el('input', {
     type: 'text',
     'data-key': 'code',
@@ -20,5 +19,5 @@ export function codeView(s: GameState, onCode: (code: string) => void): HTMLElem
     e.preventDefault();
     onCode(input.value);
   });
-  return el('div', { class: 'code' }, [form, ...(s.notice ? [el('p', { class: 'notice' }, [UI.notices[s.notice]])] : [])]);
+  return el('div', { class: 'code' }, [form]);
 }

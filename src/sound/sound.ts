@@ -65,14 +65,33 @@ function wasOn(store: Store | undefined): boolean {
   }
 }
 
+/** A sound that wakes later than this is about something already over. */
+const STALE_MS = 500;
+
+/** A stopped clock would pile every note up, so the audio wakes first. Phone calls also stop it. */
+async function playWhenAwake(context: AudioContext, name: SoundName, isWanted: () => boolean): Promise<void> {
+  if (context.state !== 'running') {
+    const asked = performance.now();
+    await context.resume();
+    if (performance.now() - asked > STALE_MS || !isWanted()) return;
+  }
+  TUNES[name].forEach((n) => playNote(context, n));
+}
+
 /** Off until the player asks, because on-call people play at work. */
 export function createSound(makeContext: () => AudioContext, store?: Store): Sound {
   let on = wasOn(store);
   let context: AudioContext | undefined;
+  const hush = (): void => {
+    const ringing = context;
+    context = undefined;
+    ringing?.close().catch(() => undefined);
+  };
   return {
     isOn: () => on,
     toggle() {
       on = !on;
+      if (!on) hush();
       try {
         store?.setItem(KEY, on ? 'on' : 'off');
       } catch {
@@ -82,12 +101,11 @@ export function createSound(makeContext: () => AudioContext, store?: Store): Sou
     play(name) {
       if (!on) return;
       try {
-        context ??= makeContext();
-        const playing = context;
-        if (playing.state === 'suspended') void playing.resume().catch(() => undefined);
-        TUNES[name].forEach((n) => playNote(playing, n));
+        const playing = (context ??= makeContext());
+        // No audio, or no permission yet: the game is complete without it.
+        playWhenAwake(playing, name, () => context === playing).catch(() => undefined);
       } catch {
-        // No audio in this browser: the game is complete without it.
+        // This browser cannot make audio at all.
       }
     },
   };
