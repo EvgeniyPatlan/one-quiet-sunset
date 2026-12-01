@@ -3,7 +3,7 @@ import { STORY } from '../../src/content/story';
 import { UI } from '../../src/content/ui';
 import { campScene } from '../../src/art/camps';
 import { sunsetScene } from '../../src/art/scenes';
-import { BASE_HEIGHT } from '../../src/game/state';
+import { CAMPS } from '../../src/content';
 import type { CampId } from '../../src/game/types';
 import type { Store } from '../../src/game/save';
 import type { SqlRunner } from '../../src/sql/runner';
@@ -60,7 +60,7 @@ test('the trail fills as levels are won', () => {
   expect(root.textContent).toContain(UI.place(2, 3));
 });
 
-const camps = Object.keys(BASE_HEIGHT) as CampId[];
+const camps = Object.keys(CAMPS) as CampId[];
 test('every camp has its own picture with two ledges and the far mountain', () => {
   const pictures = camps.flatMap((c) => [campScene(c, 0), campScene(c, 1)]);
   expect(new Set(pictures).size).toBe(14);
@@ -123,7 +123,7 @@ describe('coming back', () => {
     app.dispatch(NEXT);
     app.destroy();
     mount([...CLIMB].reverse(), { storage, story: true });
-    expect(root.textContent).toContain(STORY.waiting('Postgres Cliffs', '2,400 m', 1, 3));
+    expect(root.textContent).toContain(STORY.waiting('Postgres Cliffs', '1,400 m', 1, 3));
     press(STORY.resume);
     expect(heading()).toBe(CLIMB[1]!.name);
     expect(document.activeElement).toBe(root.querySelector('h1'));

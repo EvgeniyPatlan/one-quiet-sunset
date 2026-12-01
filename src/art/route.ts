@@ -9,7 +9,6 @@ type Point = readonly [x: number, y: number];
 const STOPS: readonly Point[] = [
   [76, 706], [236, 668], [404, 608], [300, 544], [452, 486], [356, 434], [454, 382], [430, 318],
 ];
-const CAMPS: readonly CampId[] = ['linux', 'network', 'mysql', 'mongo', 'postgres', 'valkey', 'cloud'];
 const LAST = STOPS.length - 1;
 const STEPS_PER_STOP = 24;
 const stop = (i: number): Point => STOPS[Math.min(Math.max(i, 0), LAST)] ?? [0, 0];
@@ -36,18 +35,25 @@ const SKIES: Readonly<Record<CampId, string>> = {
   linux: '#e6c3c0', network: '#cfe4ea', mysql: '#c3e2ea', mongo: '#a9daf0', postgres: '#f3dca8', valkey: '#f7c47c', cloud: '#e49aae',
 };
 
-const tent = (camp: CampId, i: number, reached: boolean): string => {
-  const [x, y] = stop(i);
-  const left = i === 3 || i === 5;
-  const [dx, anchor] = left ? [-24, 'end'] : [24, 'start'];
-  const beside = `<text x="${x + dx}" y="${y + 2}" text-anchor="${anchor}"`;
-  const label = i === 0 ? `<text x="${x - 40}" y="${y + 30}"` : i === 1 ? `<text x="${x - 30}" y="${y - 30}"` : beside;
-  const side = i < 2 || left ? '' : ' on-right';
+/** Below this the road is flat, and a label beside it would lie on it. */
+const FLAT_FROM = 640;
+/** Labels left of here point left, where the slope leaves room. */
+const LEFT_UNTIL = 370;
+
+function tentLabel(x: number, y: number, place: number): string {
+  if (place === 0) return `<text x="${x - 40}" y="${y + 30}" class="place-name">`;
+  if (y > FLAT_FROM) return `<text x="${x - 30}" y="${y - 30}" class="place-name">`;
+  if (x <= LEFT_UNTIL) return `<text x="${x - 24}" y="${y + 2}" text-anchor="end" class="place-name">`;
+  return `<text x="${x + 24}" y="${y + 2}" class="place-name on-right">`;
+}
+
+function tent({ camp, place }: CampPlace, reached: boolean): string {
+  const [x, y] = pointAt(place);
   return (
     `<g data-camp="${camp}" data-reached="${reached}"><path d="M${x - 16} ${y + 6} L${x} ${y - 20} L${x + 16} ${y + 6}Z" fill="${reached ? '#e8663d' : '#cdbcae'}" stroke="#14354a" stroke-width="2.5"/>` +
-    `<path d="M${x - 5} ${y + 6} L${x} ${y - 6} L${x + 5} ${y + 6}Z" fill="#14354a"/>${label} class="place-name${side}">${UI.camps[camp].name}</text></g>`
+    `<path d="M${x - 5} ${y + 6} L${x} ${y - 6} L${x + 5} ${y + 6}Z" fill="#14354a"/>${tentLabel(x, y, place)}${UI.camps[camp].name}</text></g>`
   );
-};
+}
 
 const [SUMMIT_X, SUMMIT_Y] = stop(LAST);
 const MOUNTAIN =
@@ -92,8 +98,14 @@ function hiker(at: Point, { height, geared, lifted }: Walk): string {
   );
 }
 
+export interface CampPlace {
+  readonly camp: CampId;
+  readonly place: number;
+}
+
 export interface Walk {
   readonly camp: CampId;
+  readonly camps: readonly CampPlace[];
   readonly from: number;
   readonly to: number;
   readonly height: string;
@@ -104,8 +116,7 @@ export interface Walk {
 
 /** The whole road, with the part just climbed. */
 export function routeScene(walk: Walk): string {
-  const { camp, from, to, height, lifted } = walk;
-  const reached = (i: number): boolean => i <= to;
+  const { camp, camps, from, to, height, lifted } = walk;
   return (
     `<svg role="img" aria-label="${UI.route(height, UI.height(SUMMIT_HEIGHT))}" viewBox="0 0 1200 750" xmlns="http://www.w3.org/2000/svg">` +
     `<rect width="1200" height="750" fill="${SKIES[camp]}"/><circle cx="640" cy="330" r="38" fill="#ffe9ae"/>` +
@@ -113,7 +124,7 @@ export function routeScene(walk: Walk): string {
     `<path d="${line(0, LAST)}" fill="none" stroke="#fff6e8" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 13"/>` +
     (from > 0 ? `<path d="${line(0, from)}" fill="none" stroke="#e8663d" stroke-width="7" stroke-linecap="round"/>` : '') +
     (lifted ? '' : `<path class="walked" pathLength="1" d="${line(from, to)}" fill="none" stroke="#e8663d" stroke-width="7" stroke-linecap="round"/>`) +
-    CAMPS.map((c, i) => tent(c, i, reached(i))).join('') +
+    camps.map((c) => tent(c, c.place <= to)).join('') +
     FLAG +
     hiker(pointAt(to), walk) +
     '</svg>'

@@ -187,7 +187,7 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, route, runner
   };
 
   const renderPanel = (): void => {
-    const next = levelView({ state, draft, codeOpen, dispatch, setDraft, setText, submit, waiting, pagerLine: pagerLine() });
+    const next = levelView({ state, draft, codeOpen, dispatch, setDraft, setText, submit, waiting, stopWaiting, pagerLine: pagerLine() });
     panel.replaceWith(next);
     panel = next;
     stage.update(state);
@@ -258,6 +258,9 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, route, runner
     waiting = !runner || runner.isReady() ? UI.checking : UI.loading;
     if (submission) dispatch({ type: 'submit', submission });
   };
+
+  /** The query may go on, but its result no longer counts. */
+  const stopWaiting = (): void => dispatch({ type: 'judged', run: state.run, result: { again: UI.stoppedWaiting } });
 
   const askPostgres = async (sql: string): Promise<void> => {
     const { run } = state;

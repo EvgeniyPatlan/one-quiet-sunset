@@ -11,11 +11,11 @@ interface ChooserOptions {
 
 export const questionsIn = ({ perCamp, camps }: Choice): number => perCamp * camps.length;
 
-function option(type: 'radio' | 'checkbox', label: string, checked: boolean, onPick: (on: boolean) => void, note?: string): HTMLElement {
+function option(type: 'radio' | 'checkbox', label: string, checked: boolean, onPick: (on: boolean) => void): HTMLElement {
   const input = el('input', { type, ...(type === 'radio' ? { name: 'route-length' } : {}) });
   input.checked = checked;
   input.addEventListener('change', () => onPick(input.checked));
-  return el('label', { class: 'pick' }, [input, el('span', {}, [label]), ...(note ? [el('small', {}, [note])] : [])]);
+  return el('label', { class: 'pick' }, [input, el('span', {}, [label])]);
 }
 
 /** Length and camps. Says at once how many questions that is. */
@@ -32,7 +32,7 @@ export function routeChooser({ choice: first, onChange }: ChooserOptions): HTMLE
     onChange(choice);
   };
   const lengths = LENGTHS.map((n) =>
-    option('radio', STORY.route.lengths[n], choice.perCamp === n, () => change({ ...choice, perCamp: n }), STORY.route.count(n)),
+    option('radio', STORY.route.lengths[n], choice.perCamp === n, () => change({ ...choice, perCamp: n })),
   );
   const camps = CHOICE.camps.map((camp) =>
     option('checkbox', UI.camps[camp].name, choice.camps.includes(camp), (on) =>

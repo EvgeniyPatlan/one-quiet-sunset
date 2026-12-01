@@ -67,6 +67,7 @@ test('a query is stopped at three seconds', async () => {
   expect(await result).toEqual({ kind: 'timeout' });
   expect(made[0]!.terminated).toBe(true);
   expect(QUERY_MS).toBe(3000);
+  expect(START_MS).toBe(60000);
 });
 
 test('a start that never ends, or fails, is unavailable', async () => {

@@ -267,6 +267,22 @@ describe('SQL', () => {
     expect(app.getState().phase).toBe('success');
   });
 
+  test('the player can stop waiting, and a late result no longer counts', async () => {
+    mountSql('P1');
+    ready = false;
+    type('SELECT x');
+    press('Try the fix', UI.stopWaiting);
+    expect(app.getState()).toMatchObject({ phase: 'playing', tries: 0, lives: 5 });
+    expect(field().value).toBe('SELECT x');
+    expect(document.activeElement).toBe(field());
+    expect(root.querySelector('.again-note')!.textContent).toBe(UI.stoppedWaiting);
+    ready = true;
+    await settle(PASS);
+    expect(app.getState().phase).toBe('playing');
+    press('Eat hay (3 left)');
+    expect(app.getState().hayUsed).toBe(1);
+  });
+
   test('a broken run falls back to the reference answer', async () => {
     mountSql('P1');
     type('select name from goats where lunch is null');

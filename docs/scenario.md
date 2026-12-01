@@ -36,6 +36,9 @@ knowing something, or an explanation is technically wrong. DBAs will notice.
 
 **The climb.** All 42 levels in one long path: 7 camps × 6 levels. [user, 2026-12-01; first planned as 14 of 42]
 
+**Choosing a route.** [user, 2026-12-01] Before a climb the player chooses its length (2, 4 or 6 levels per camp) and
+its camps. Levels are drawn at random.
+
 **Order of levels.** [call] Each camp has three *gentle* levels (1–3) and three *steep* levels (4–6). Camps
 always come in the same order. Inside a camp the gentle levels come first, then the steep ones, and each
 group is shuffled, so replays differ.
@@ -46,7 +49,7 @@ group is shuffled, so replays differ.
   shown, and the player retries. [call] The reason is the level's "Reason" line if it has one,
   otherwise the explanation in the disaster line.
 
-**The road.** [user, 2026-12-01] Each level is 100 m; the summit is at 4,200 m. A right answer shows the road up
+**The road.** [user, 2026-12-01] Every climb goes from 0 m to 4,200 m in even steps (100 m in the longest). A right answer shows the road up
 the mountain, and Pixel walks to the next place on it. The far mountain grows as Pixel climbs.
 
 **Lives and attempts.** [user, 2026-12-01; the numbers are calls] Pixel has 5 lives and each question 3 attempts.

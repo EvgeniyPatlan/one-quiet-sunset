@@ -108,7 +108,7 @@ for (const [screen, use] of SCREENS) {
       const go = async (name: string | RegExp) => button(page, name).click();
       for (const name of ['A primary key', 'Try the fix', 'Climb on', /^Check what the replicas/, 'Try the fix', 'Climb on']) await go(name);
       await expect(page.getByText('Postgres Cliffs')).toBeVisible();
-      await expect(page.getByText('2,400 m')).toBeVisible();
+      await expect(page.getByText('2,100 m')).toBeVisible();
       await page.waitForTimeout(900);
       await page.screenshot({ path: `${SHOTS}/cliffs1-${screen}.png` });
       await fix(page, P1);

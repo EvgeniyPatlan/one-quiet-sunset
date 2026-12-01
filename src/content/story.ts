@@ -24,7 +24,6 @@ export const STORY = {
     title: 'Choose your route',
     length: 'How long?',
     lengths: { 2: 'Short', 4: 'Medium', 6: 'Long' },
-    count: (n: number): string => `${n} per camp`,
     camps: 'Which camps?',
     total: (n: number): string => `${n} ${n === 1 ? 'question' : 'questions'} to the summit.`,
     none: 'Pick at least one camp.',

@@ -1,6 +1,6 @@
 import { pointAt, pointsBetween, routeScene } from '../art/route';
 import { UI } from '../content/ui';
-import { currentLevel, heightAt, routePlace } from '../game/state';
+import { campPlaces, currentLevel, heightAt, routePlace } from '../game/state';
 import type { GameState } from '../game/state';
 import { drawingNode, el } from './dom';
 import { prefersStill } from './still';
@@ -19,7 +19,7 @@ function roadMap(s: GameState, from: number, index: number, lifted: boolean): HT
   const metres = heightAt(s, index);
   const to = routePlace(s, index);
   const camp = currentLevel(s).camp;
-  const drawing = routeScene({ camp, from, to, height: UI.height(metres), geared: s.geared, lifted });
+  const drawing = routeScene({ camp, camps: campPlaces(s), from, to, height: UI.height(metres), geared: s.geared, lifted });
   return el('div', { class: 'route', 'data-part': 'route', 'data-height': String(metres) }, [drawingNode(drawing)]);
 }
 
