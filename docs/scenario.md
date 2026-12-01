@@ -745,12 +745,12 @@ Success: *The rows are home. The WHERE clause sends its regards.*
 Gentle: M13 to M27. Steep: M28 to M42.
 
 **M13 · The Moving Picture** (Quick, Choice)
-Scene: mysqldump copies a busy InnoDB shop table by table. The orders come from noon, the payments from one o'clock.
+Scene: mysqldump --skip-lock-tables copies a busy InnoDB shop table by table. The orders come from noon, the payments from one o'clock.
 Task: What gives one consistent picture without locking the shop?
 Answer: --single-transaction
 ✗ --quick: Quick, yes. It saves memory, not the truth.
 ✗ Dump twice and compare: Two blurry photos. The lake moved during both.
-Reason: The dump reads all InnoDB tables from one consistent snapshot, as long as nobody changes table definitions meanwhile.
+Reason: The dump reads all InnoDB tables from one consistent snapshot, as long as nobody alters, drops, renames or truncates a table meanwhile.
 Hay 1: "One view for the whole dump." Hay 2: "InnoDB can show everything as it was at one moment."
 Success: *Gill holds still for the photo. A first.*
 
@@ -778,14 +778,14 @@ Success: *Three big herds. One is a birthday party.*
 Scene: EXPLAIN says "Using index" in Extra.
 Task: What does it tell you?
 Answer: Everything the query needs from that table is in the index, so the rows are not read
-✗ An index is used somehow: The goat celebrates too early. The key column says which index, Extra says how well.
+✗ An index is used, then each row is read: The goat walks to the barn for nothing. It was all in the register.
 ✗ An index is missing: The goat creates it again. Now there are two.
 Reason: "Using index" marks a covering index: no extra visit to the full row.
 Hay 1: "Read it as: using only the index." Hay 2: "The book was not opened. The register was enough."
 Success: *A covering index. The table takes the day off.*
 
 **M17 · Type: ALL** (Quick, Choice)
-Scene: EXPLAIN shows type: ALL for a table of eight million rows.
+Scene: EXPLAIN shows type: ALL for a plain SELECT without LIMIT on one table of eight million rows.
 Task: What will MySQL do with that table?
 Answer: Read all of it
 ✗ Use all indexes: The goat counts the indexes. None of them was asked.
@@ -795,7 +795,7 @@ Hay 1: "ALL is about rows." Hay 2: "A full scan, from the first row to the last.
 Success: *Eight million rows later, the answer is still no.*
 
 **M18 · Just Looking** (Build, Pieces)
-Scene: The report server, somewhere in 10.0.x.x, may read the database hay and nothing else.
+Scene: The account of the report server, somewhere in 10.0.x.x, exists. It may read the database hay and nothing else.
 Task: Build the grant.
 Answer: `GRANT SELECT` `ON hay.*` `TO 'reader'@'10.0.%'`
 Decoys: `GRANT ALL PRIVILEGES`, `ON *.*`, `TO 'reader'@'%'`
@@ -847,11 +847,11 @@ Success: *1007 and 1008 live together on a farm of unused numbers.*
 **M23 · Where Does the Time Go?** (Order, Order)
 Scene: The whole server is slow. Nobody knows which query to blame.
 Task: Arrange the hunt.
-Answer: collect queries with the slow log for a while → group them and find the pattern with the largest total time → run EXPLAIN on that pattern → change the query or an index → measure again
+Answer: log every query for a while (slow log, long_query_time = 0) → group them and find the pattern with the largest total time → run EXPLAIN on that pattern → change the query or an index → measure again
 Wrong: The goat tunes the query it dislikes most. The lake is as slow as before.
 Reason: Without measuring first you tune the wrong thing, and without measuring last you never know.
 Hay 1: "First measure, last measure." Hay 2: "Look for the total, not for the single worst run."
-Success: *Guilty: a tiny query, forty thousand times a minute.*
+Success: *Guilty: the report nobody reads, every minute.*
 
 **M24 · Gill or gill** (Quick, Choice)
 Scene: The column uses utf8mb4_0900_ai_ci. A search for "gill" also finds "Gill" and "Gíll".
@@ -879,12 +879,12 @@ Task: What is being filled again?
 Answer: The buffer pool, which keeps data and index pages in memory
 ✗ The binary log: It fills too, but nobody reads from it to answer a query.
 ✗ The goat: Also true. It does not help.
-Reason: Pages must come from disk until the buffer pool holds the busy ones. MySQL can also save and reload the list of pages.
+Reason: Pages must come from disk until the buffer pool holds the busy ones. By default MySQL saves a list of the hottest pages and reloads them after a clean restart, but not all of them.
 Hay 1: "Cold pages live on disk." Hay 2: "InnoDB keeps the popular pages close."
 Success: *The pool is warm. The otters refuse to leave.*
 
 **M27 · In the Blink of an Eye** (Build, Pieces)
-Scene: A nullable column is to be added to a billion rows in MySQL 8.4. It must happen without rebuilding the table, or fail.
+Scene: A nullable column is to be added to a billion rows of an ordinary InnoDB table in MySQL 8.4. It must happen without rebuilding the table, or fail.
 Task: Build the statement.
 Answer: `ALTER TABLE goats` `ADD COLUMN hat VARCHAR(20),` `ALGORITHM=INSTANT`
 Decoys: `ALGORITHM=COPY`, `LOCK=EXCLUSIVE`, `MODIFY COLUMN hat VARCHAR(20),`
@@ -901,11 +901,11 @@ Answer: A very old open transaction, even one that only reads
 ✗ A missing index: The goat adds one. It has a history too.
 Reason: Purge must keep old row versions as long as a snapshot might need them.
 Hay 1: "Somebody may still want to see how things were." Hay 2: "Who opened a snapshot this morning and went to lunch?"
-Success: *A SELECT from breakfast, left open in a console. Cold coffee beside it.*
+Success: *A transaction from breakfast with one SELECT, left open in a console. Cold coffee beside it.*
 
 **M29 · Duplicate, Says the Replica** (Detective, Choice)
 Scene: Replication stopped with error 1062: duplicate entry. The row the source inserted is already on the replica.
-Task: What do you suspect first?
+Task: What do you suspect, and what do you do?
 Answer: Somebody wrote to the replica, so compare the data before going on
 ✗ The network duplicated the event: Events do not multiply in cables. Gill checked.
 ✗ Skip it and all later errors: The replica catches up quickly, with a different truth.
@@ -916,7 +916,7 @@ Success: *Found: a test script, pointed at the wrong lake. super_read_only is on
 **M30 · A New Pond** (Order, Order)
 Scene: A new replica is to be built from a physical backup of a running source.
 Task: Arrange the steps.
-Answer: take the backup with XtraBackup → prepare the backup → put it in place on the new server → set the source and the position from the backup → start replication
+Answer: take the backup with XtraBackup → prepare the backup → start MySQL on the prepared files → set the source and the position from the backup → start replication
 Wrong: The goat starts replication on files that are still in the middle of a sentence.
 Reason: Preparing applies the redo log, and the recorded position tells replication where to continue.
 Hay 1: "Raw files are not consistent yet." Hay 2: "The backup remembers where it was taken."
@@ -927,7 +927,7 @@ Scene: "Too many connections." The app opens more every second, and you need to 
 Task: Pick the first move.
 Answer: Use the connection kept free for administrators, see who holds the rest, and stop the flood at the app
 ✗ Kill mysqld: All connections are gone. The flood returns before the pages do.
-✗ Set max_connections to a million: The door is wider. The lake is not.
+✗ Set max_connections to a hundred thousand: The door is wider. The lake is not.
 Reason: MySQL keeps an extra connection, and can listen on an admin port, for exactly this moment.
 Hay 1: "There is one seat for the lifeguard." Hay 2: "Find the one who keeps inviting."
 Success: *Four thousand sleeping sessions from one pool. Good night.*
@@ -943,7 +943,7 @@ Hay 1: "You can reserve a seat nobody sits on." Hay 2: "InnoDB can lock the spac
 Success: *The gap is released. It had been holding its breath.*
 
 **M33 · The Ten-Second Commit** (Detective, Choice)
-Scene: Semi-synchronous replication is on. The replica went away, one commit took ten seconds, and then everything was fast again.
+Scene: Semi-synchronous replication is on. The only replica went away, one commit took ten seconds, and then everything was fast again.
 Task: What happened?
 Answer: The source waited for its timeout and then went on without semi-sync
 ✗ The replica came back in secret: Gill looked under the lake. No replica.
@@ -965,7 +965,7 @@ Success: *By Thursday: 80 kilos. By Friday: a smaller door.*
 **M35 · The Page That Will Not Load** (Panic, Choice)
 Scene: After a disk failure InnoDB stops at a corrupt page and refuses to start. The backup is two days old.
 Task: Pick the first move.
-Answer: Copy all files as they are, then start with the lowest innodb_force_recovery that works and dump what you can
+Answer: Copy all files to a healthy disk, then start with the lowest innodb_force_recovery that works and dump what you can
 ✗ Start at innodb_force_recovery=6: It may start. What it destroys on the way was perhaps readable.
 ✗ Delete the redo log: The last changes go with it, and perhaps the rest of the table too.
 Reason: Higher recovery levels skip more safety, and the copy lets you try again.
@@ -984,7 +984,7 @@ Success: *Nine million times an hour, from one loop. The loop has been spoken to
 
 **M37 · The Table Nobody Uses** (Order, Order)
 Scene: old_goats seems to be unused, and it is huge. It should go.
-Task: Arrange the careful way.
+Task: Arrange the careful way: look first, and keep a copy before touching anything.
 Answer: check that nothing reads or writes it → take a backup of it → rename it → wait to see whether anyone complains → drop it
 Wrong: The table is gone. At month end the accounting herd comes running.
 Reason: Renaming is a test that can be undone in a second.
@@ -994,7 +994,7 @@ Success: *Nobody complained. Not even old_goats.*
 **M38 · An Hour in the Past** (Panic, Choice)
 Scene: An UPDATE without WHERE set every price to 1. A replica is delayed on purpose by one hour, and it happened twenty minutes ago.
 Task: Pick the first move.
-Answer: Stop the delayed replica from applying, then let it run up to just before the UPDATE
+Answer: Stop the delayed replica from applying, then remove the delay and let it run only up to just before the UPDATE
 ✗ Run the UPDATE backwards: To which prices? They are all 1.
 ✗ Set the delay to two hours: The goat bought time and left the mistake on its way.
 Reason: A delayed replica is still before the mistake, and can be brought to the exact event before it.

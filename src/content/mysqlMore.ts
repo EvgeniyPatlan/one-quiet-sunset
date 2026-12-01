@@ -6,7 +6,7 @@ export const MYSQL_MORE_GENTLE: readonly Level[] = [
     camp: 'mysql',
     name: 'The Moving Picture',
     type: 'Quick',
-    scene: "mysqldump copies a busy InnoDB shop table by table. The orders come from noon, the payments from one o'clock.",
+    scene: "mysqldump --skip-lock-tables copies a busy InnoDB shop table by table. The orders come from noon, the payments from one o'clock.",
     task: 'What gives one consistent picture without locking the shop?',
     answer: {
       kind: 'choice',
@@ -22,7 +22,7 @@ export const MYSQL_MORE_GENTLE: readonly Level[] = [
         },
       ],
     },
-    reason: 'The dump reads all InnoDB tables from one consistent snapshot, as long as nobody changes table definitions meanwhile.',
+    reason: 'The dump reads all InnoDB tables from one consistent snapshot, as long as nobody alters, drops, renames or truncates a table meanwhile.',
     hay: ['One view for the whole dump.', 'InnoDB can show everything as it was at one moment.'],
     success: 'Gill holds still for the photo. A first.',
   },
@@ -79,8 +79,8 @@ export const MYSQL_MORE_GENTLE: readonly Level[] = [
       options: [
         { text: 'Everything the query needs from that table is in the index, so the rows are not read' },
         {
-          text: 'An index is used somehow',
-          disaster: 'The goat celebrates too early. The key column says which index, Extra says how well.',
+          text: 'An index is used, then each row is read',
+          disaster: 'The goat walks to the barn for nothing. It was all in the register.',
         },
         {
           text: 'An index is missing',
@@ -97,7 +97,7 @@ export const MYSQL_MORE_GENTLE: readonly Level[] = [
     camp: 'mysql',
     name: 'Type: ALL',
     type: 'Quick',
-    scene: 'EXPLAIN shows type: ALL for a table of eight million rows.',
+    scene: 'EXPLAIN shows type: ALL for a plain SELECT without LIMIT on one table of eight million rows.',
     task: 'What will MySQL do with that table?',
     answer: {
       kind: 'choice',
@@ -122,7 +122,7 @@ export const MYSQL_MORE_GENTLE: readonly Level[] = [
     camp: 'mysql',
     name: 'Just Looking',
     type: 'Build',
-    scene: 'The report server, somewhere in 10.0.x.x, may read the database hay and nothing else.',
+    scene: 'The account of the report server, somewhere in 10.0.x.x, exists. It may read the database hay and nothing else.',
     task: 'Build the grant.',
     answer: {
       kind: 'pieces',
@@ -243,7 +243,7 @@ export const MYSQL_MORE_GENTLE: readonly Level[] = [
     answer: {
       kind: 'order',
       steps: [
-        'collect queries with the slow log for a while',
+        'log every query for a while (slow log, long_query_time = 0)',
         'group them and find the pattern with the largest total time',
         'run EXPLAIN on that pattern',
         'change the query or an index',
@@ -253,7 +253,7 @@ export const MYSQL_MORE_GENTLE: readonly Level[] = [
     },
     reason: 'Without measuring first you tune the wrong thing, and without measuring last you never know.',
     hay: ['First measure, last measure.', 'Look for the total, not for the single worst run.'],
-    success: 'Guilty: a tiny query, forty thousand times a minute.',
+    success: 'Guilty: the report nobody reads, every minute.',
   },
   {
     id: 'M24',
@@ -320,7 +320,7 @@ export const MYSQL_MORE_GENTLE: readonly Level[] = [
         },
       ],
     },
-    reason: 'Pages must come from disk until the buffer pool holds the busy ones. MySQL can also save and reload the list of pages.',
+    reason: 'Pages must come from disk until the buffer pool holds the busy ones. By default MySQL saves a list of the hottest pages and reloads them after a clean restart, but not all of them.',
     hay: ['Cold pages live on disk.', 'InnoDB keeps the popular pages close.'],
     success: 'The pool is warm. The otters refuse to leave.',
   },
@@ -329,7 +329,7 @@ export const MYSQL_MORE_GENTLE: readonly Level[] = [
     camp: 'mysql',
     name: 'In the Blink of an Eye',
     type: 'Build',
-    scene: 'A nullable column is to be added to a billion rows in MySQL 8.4. It must happen without rebuilding the table, or fail.',
+    scene: 'A nullable column is to be added to a billion rows of an ordinary InnoDB table in MySQL 8.4. It must happen without rebuilding the table, or fail.',
     task: 'Build the statement.',
     answer: {
       kind: 'pieces',
@@ -369,7 +369,7 @@ export const MYSQL_MORE_STEEP: readonly Level[] = [
     },
     reason: 'Purge must keep old row versions as long as a snapshot might need them.',
     hay: ['Somebody may still want to see how things were.', 'Who opened a snapshot this morning and went to lunch?'],
-    success: 'A SELECT from breakfast, left open in a console. Cold coffee beside it.',
+    success: 'A transaction from breakfast with one SELECT, left open in a console. Cold coffee beside it.',
   },
   {
     id: 'M29',
@@ -377,7 +377,7 @@ export const MYSQL_MORE_STEEP: readonly Level[] = [
     name: 'Duplicate, Says the Replica',
     type: 'Detective',
     scene: 'Replication stopped with error 1062: duplicate entry. The row the source inserted is already on the replica.',
-    task: 'What do you suspect first?',
+    task: 'What do you suspect, and what do you do?',
     answer: {
       kind: 'choice',
       options: [
@@ -408,7 +408,7 @@ export const MYSQL_MORE_STEEP: readonly Level[] = [
       steps: [
         'take the backup with XtraBackup',
         'prepare the backup',
-        'put it in place on the new server',
+        'start MySQL on the prepared files',
         'set the source and the position from the backup',
         'start replication',
       ],
@@ -434,7 +434,7 @@ export const MYSQL_MORE_STEEP: readonly Level[] = [
           disaster: 'All connections are gone. The flood returns before the pages do.',
         },
         {
-          text: 'Set max_connections to a million',
+          text: 'Set max_connections to a hundred thousand',
           disaster: 'The door is wider. The lake is not.',
         },
       ],
@@ -473,7 +473,7 @@ export const MYSQL_MORE_STEEP: readonly Level[] = [
     camp: 'mysql',
     name: 'The Ten-Second Commit',
     type: 'Detective',
-    scene: 'Semi-synchronous replication is on. The replica went away, one commit took ten seconds, and then everything was fast again.',
+    scene: 'Semi-synchronous replication is on. The only replica went away, one commit took ten seconds, and then everything was fast again.',
     task: 'What happened?',
     answer: {
       kind: 'choice',
@@ -522,7 +522,7 @@ export const MYSQL_MORE_STEEP: readonly Level[] = [
     answer: {
       kind: 'choice',
       options: [
-        { text: 'Copy all files as they are, then start with the lowest innodb_force_recovery that works and dump what you can' },
+        { text: 'Copy all files to a healthy disk, then start with the lowest innodb_force_recovery that works and dump what you can' },
         {
           text: 'Start at innodb_force_recovery=6',
           disaster: 'It may start. What it destroys on the way was perhaps readable.',
@@ -568,7 +568,7 @@ export const MYSQL_MORE_STEEP: readonly Level[] = [
     name: 'The Table Nobody Uses',
     type: 'Order',
     scene: 'old_goats seems to be unused, and it is huge. It should go.',
-    task: 'Arrange the careful way.',
+    task: 'Arrange the careful way: look first, and keep a copy before touching anything.',
     answer: {
       kind: 'order',
       steps: [
@@ -594,7 +594,7 @@ export const MYSQL_MORE_STEEP: readonly Level[] = [
     answer: {
       kind: 'choice',
       options: [
-        { text: 'Stop the delayed replica from applying, then let it run up to just before the UPDATE' },
+        { text: 'Stop the delayed replica from applying, then remove the delay and let it run only up to just before the UPDATE' },
         {
           text: 'Run the UPDATE backwards',
           disaster: 'To which prices? They are all 1.',
