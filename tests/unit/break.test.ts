@@ -6,6 +6,7 @@ import type { Store } from '../../src/game/save';
 import { newGame, reduce } from '../../src/game/state';
 import type { Action, GameState } from '../../src/game/state';
 import { GAMES } from '../../src/games';
+import { breakView } from '../../src/ui/breakView';
 import { mountApp } from '../../src/ui/app';
 import type { AppHandle } from '../../src/ui/app';
 
@@ -124,13 +125,34 @@ describe('on screen', () => {
     expect(root.textContent).toContain(BREAKS.mysql.ad);
   });
 
-  test('leaving the page during a game stops it', () => {
+  test.each(['linux', 'network', 'mysql', 'mongo', 'postgres', 'valkey'] as const)('%s: leaving its game by Skip or by closing leaves nothing running', (camp) => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'requestAnimationFrame', 'cancelAnimationFrame'] });
+    const open = () => {
+      const view = breakView({ camp, lives: 5, geared: false, rng: () => 0.5, onDone: () => undefined })!;
+      document.body.replaceChildren(view.node);
+      [...view.node.querySelectorAll('button')].find((b) => b.textContent === BREAKS.play)!.click();
+      vi.advanceTimersByTime(700);
+      return view;
+    };
+    const skipped = open();
+    [...skipped.node.querySelectorAll('button')].find((b) => b.textContent === BREAKS.skip)!.click();
+    expect(vi.getTimerCount()).toBe(0);
+    open().destroy();
+    expect(vi.getTimerCount()).toBe(0);
+    vi.useRealTimers();
+    mount();
+  });
+
+  test('a tap on the picture keeps the keys working, and a held Enter does not press on', () => {
     mount();
     toBreak();
     press(BREAKS.play);
-    const cancel = vi.spyOn(globalThis, 'clearTimeout');
-    app.destroy();
-    cancel.mockRestore();
-    expect(root.querySelector('.mini-game')).toBeNull();
+    const game = root.querySelector<HTMLElement>('.mini-game')!;
+    (document.activeElement as HTMLElement).blur();
+    game.querySelector('.telling')!.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(document.activeElement).toBe(game);
+    const held = new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true, cancelable: true });
+    game.dispatchEvent(held);
+    expect(held.defaultPrevented).toBe(true);
   });
 });

@@ -45,6 +45,8 @@ export const catchHayGame: MiniGame = ({ rng, calm, end }) => {
     go(wayOf(e.key));
   });
   node.addEventListener('keyup', (e) => wayOf(e.key) === way && go(0));
+  const letGo = (): void => go(0);
+  window.addEventListener('blur', letGo);
 
   const draw = (): void => {
     part(picture, 'goat').setAttribute('transform', `translate(${Math.round(state.x)} 205)`);
@@ -70,6 +72,7 @@ export const catchHayGame: MiniGame = ({ rng, calm, end }) => {
     },
     destroy() {
       clearTimeout(nudge);
+      window.removeEventListener('blur', letGo);
       stop();
     },
   };

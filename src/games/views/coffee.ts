@@ -8,6 +8,8 @@ import { pressButton, tell, teller } from './parts';
 const SWING = 2.1;
 const CALM_SWING = 3.4;
 const NEEDED = 2;
+/** Long enough to lift the finger and read the last word. */
+const LOOK_MS = 800;
 
 export const coffeeGame: MiniGame = ({ rng, calm, end }) => {
   let step = 0;
@@ -15,6 +17,7 @@ export const coffeeGame: MiniGame = ({ rng, calm, end }) => {
   let seconds = 0;
   let target = newTarget(rng);
   let stop = (): void => undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const zone = el('span', { class: 'zone' });
   const marker = el('span', { class: 'marker' });
   const title = el('h2', {}, []);
@@ -37,7 +40,7 @@ export const coffeeGame: MiniGame = ({ rng, calm, end }) => {
     target = newTarget(rng);
     if (step < BREAKS.coffeeSteps.length) return draw();
     stop();
-    end(perfect >= NEEDED);
+    timer = setTimeout(() => end(perfect >= NEEDED), LOOK_MS);
   };
 
   const button = pressButton({ label: BREAKS.stop, key: 'stop', onDown: press });
@@ -60,6 +63,9 @@ export const coffeeGame: MiniGame = ({ rng, calm, end }) => {
         draw();
       }, false);
     },
-    destroy: () => stop(),
+    destroy() {
+      clearTimeout(timer);
+      stop();
+    },
   };
 };

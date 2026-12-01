@@ -109,7 +109,10 @@ pre { margin: 0; padding: 14px; background: var(--wash); border-radius: 12px; fo
 .mini-game { display: flex; flex-direction: column; gap: 10px; }
 .mini-game .field { display: block; width: 100%; border-radius: 12px; touch-action: manipulation; }
 .telling { font-size: 15px; min-height: 1.4em; }
-.mini-game button { touch-action: none; user-select: none; -webkit-user-select: none; }
+/* Arrows and the like react to the press itself, so a press must not scroll. */
+.mini-game button { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.mini-game .arrow, .mini-game .primary { touch-action: none; }
+.mini-game:focus { outline: none; }
 .arrows { display: flex; gap: 10px; justify-content: center; }
 .arrow { min-width: 60px; min-height: 56px; text-align: center; background: var(--ink); color: var(--paper); font-size: 22px; }
 .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 260px; width: 100%; align-self: center; }
@@ -172,6 +175,19 @@ button:disabled, button[aria-disabled='true'] { cursor: not-allowed; background:
 @media (max-width: 340px) {
   .badge { font-size: 16px; padding-inline: 10px; }
 }
+/* Held sideways, a phone has room for the game or for the picture, not for both. */
+@media (max-height: 560px) {
+  .game.playing { grid-template-columns: minmax(0, 1fr); padding: 8px; align-items: start; }
+  .playing .stage, .playing .how { display: none; }
+  .playing .panel { max-width: 640px; width: 100%; justify-self: center; padding: 10px 16px; gap: 6px; }
+  .playing h1 { font-size: 20px; }
+  .playing .mini-game { gap: 6px; }
+  .playing .mini-game .field { width: auto; max-width: 100%; height: calc(100vh - 170px); margin: 0 auto; }
+  .playing .telling { font-size: 13px; }
+  .playing .arrow { min-height: 46px; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+  /* Following the cups is the game itself. It is slower then. */
+  .mini-game .cup { transition: left var(--swap, 900ms) ease-in-out !important; }
 }

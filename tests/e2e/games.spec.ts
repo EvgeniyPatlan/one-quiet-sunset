@@ -51,6 +51,28 @@ for (const [name, use] of [
   });
 }
 
+for (const [width, height] of [[667, 375], [844, 390], [900, 420]] as const) {
+  test(`each game fits a phone held sideways at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(START);
+    await button(page, 'Skip the story').click();
+    for (const [i, camp] of CAMPS.entries()) {
+      await win(page, i);
+      await button(page, BREAKS.play).click();
+      await page.waitForTimeout(200);
+      if (camp === 'linux' || camp === 'network' || camp === 'valkey') {
+        const field = (await page.locator('.mini-game .field').boundingBox())!;
+        const control = (await page.locator('.mini-game button').first().boundingBox())!;
+        expect(control.y + control.height - field.y, camp).toBeLessThanOrEqual(height);
+        expect(field.y, camp).toBeGreaterThanOrEqual(0);
+        expect(control.y + control.height, camp).toBeLessThanOrEqual(height);
+      }
+      await page.screenshot({ path: `${SHOTS}/side-${camp}-${width}.png` });
+      await button(page, BREAKS.skip).click();
+    }
+  });
+}
+
 test('the maze is walked by keyboard, and winning gives a life back', async ({ page }) => {
   await page.goto('/?levels=N2,M2&story');
   await button(page, 'Skip the story').click();

@@ -3,7 +3,7 @@ import { button, el } from '../../ui/dom';
 import { applySwap, newCups, swaps } from '../cups';
 import type { Swap } from '../cups';
 import type { MiniGame } from '../types';
-import { teller } from './parts';
+import { tellAgain, teller } from './parts';
 
 const ROUNDS = [4, 6, 8] as const;
 const NEEDED = 2;
@@ -56,7 +56,7 @@ export const cupsGame: MiniGame = ({ rng, calm, end }) => {
     }
     pebble = applySwap(pebble, swap);
     places = places.map((p) => applySwap(p, swap));
-    telling.textContent = BREAKS.cupsSwap(BREAKS.cup[swap[0]] ?? '', BREAKS.cup[swap[1]] ?? '');
+    tellAgain(telling, BREAKS.cupsSwap(BREAKS.cup[swap[0]] ?? '', BREAKS.cup[swap[1]] ?? ''));
     draw(false);
     later(SWAP_MS, () => run(rest));
   };
@@ -83,5 +83,9 @@ export const cupsGame: MiniGame = ({ rng, calm, end }) => {
     next.focus();
   };
 
-  return { node, start: startRound, destroy: () => clearTimeout(timer) };
+  const start = (): void => {
+    node.focus();
+    startRound();
+  };
+  return { node, start, destroy: () => clearTimeout(timer) };
 };

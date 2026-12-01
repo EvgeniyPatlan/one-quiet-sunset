@@ -124,6 +124,7 @@ test('coffee: stopping in the orange part is a good cup, at the edge it is not',
       if (i % 2) key('Enter');
       else down(labelled(BREAKS.stop));
     }
+    vi.advanceTimersByTime(1000);
     expect(ended).toEqual([good]);
     game.destroy();
   }
@@ -162,6 +163,35 @@ test('catching hay: a press from a screen reader moves the basket a little and t
   expect(after).toBeGreaterThan(before);
   vi.advanceTimersByTime(1000);
   expect(x()).toBe(after);
+});
+
+test('catching hay: looking away lets go of the arrow, and other mouse buttons do nothing', () => {
+  const node = play('catchHay');
+  const x = (): number => Number(/translate\((\d+)/.exec(node.querySelector('[data-game="goat"]')!.getAttribute('transform')!)![1]);
+  vi.advanceTimersByTime(50);
+  key('ArrowRight');
+  vi.advanceTimersByTime(100);
+  window.dispatchEvent(new Event('blur'));
+  vi.advanceTimersByTime(50);
+  const after = x();
+  vi.advanceTimersByTime(300);
+  expect(x()).toBe(after);
+  const other = new Event('pointerdown', { bubbles: true, cancelable: true });
+  Object.defineProperty(other, 'button', { value: 2 });
+  labelled(BREAKS.arrows.left).dispatchEvent(other);
+  vi.advanceTimersByTime(300);
+  expect(x()).toBe(after);
+});
+
+test('coffee: the last press cannot also press what comes next', () => {
+  play('coffee');
+  for (let i = 0; i < 3; i++) {
+    vi.advanceTimersByTime(100);
+    down(labelled(BREAKS.stop));
+  }
+  expect(ended).toEqual([]);
+  vi.advanceTimersByTime(1000);
+  expect(ended).toHaveLength(1);
 });
 
 test('every game can be stopped half way and leaves nothing running', () => {

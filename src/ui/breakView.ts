@@ -33,9 +33,20 @@ export function breakView({ camp, lives, geared, rng, onDone }: BreakOptions): B
     onDone(won);
   };
   const stop = (): void => {
+    node.classList.remove('playing');
     game?.destroy();
     game?.node.remove();
     game = undefined;
+  };
+  /** Keys reach the game wherever it was tapped, and a held key presses nothing twice. */
+  const hold = (node: HTMLElement): void => {
+    node.tabIndex = -1;
+    node.addEventListener('pointerdown', (e) => {
+      if (!(e.target instanceof Element) || !e.target.closest('button')) node.focus({ preventScroll: true });
+    });
+    node.addEventListener('keydown', (e) => {
+      if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+    });
   };
   const panel = el('section', { class: 'panel break' });
   const heading = (): HTMLElement => el('h1', { tabindex: '-1', 'data-key': 'heading' }, [about.title]);
@@ -57,16 +68,19 @@ export function breakView({ camp, lives, geared, rng, onDone }: BreakOptions): B
   const play = (): void => {
     stop();
     game = GAMES[about.game]({ rng, calm: isCalm(), end: finish });
+    hold(game.node);
     panel.replaceChildren(heading(), el('p', { class: 'how' }, [about.how]), game.node, skip());
+    node.classList.add('playing');
+    window.scrollTo(0, 0);
     game.start();
   };
 
+  const node = el('main', { class: 'game' }, [picture('happy', campScene(camp, 0, 0.5), geared), panel]);
   panel.append(
     el('aside', { class: 'ad', 'aria-label': BREAKS.adLabel }, [el('b', {}, [BREAKS.adLabel]), el('p', {}, [about.ad])]),
     heading(),
     el('p', {}, [about.how]),
     el('div', { class: 'controls' }, [skip(), playButton(BREAKS.play)]),
   );
-  const node = el('main', { class: 'game' }, [picture('happy', campScene(camp, 0, 0.5), geared), panel]);
   return { node, destroy: stop };
 }
