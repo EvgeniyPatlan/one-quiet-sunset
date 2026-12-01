@@ -234,7 +234,7 @@ index on `created_at`.
 Task: Rebuild the condition so the index can be used.
 Answer: `created_at >= '2026-11-30'` `AND` `created_at < '2026-12-01'`, conditions in either order
 Decoys: `YEAR(created_at) = 2026`, `OR`, `created_at LIKE '2026-11-30%'`
-Wrong: the goat reads every order ever placed, aloud. A function around the column hides the plain index.
+Wrong: the goat reads every order ever placed, aloud. The index helps when the column stands bare and the range covers exactly one day.
 Hay 1: "Leave the column bare." Hay 2: "A day has a start and a next day."
 Success: *Nine minutes to nine milliseconds. The goat had already ordered lunch.*
 
@@ -251,7 +251,7 @@ Success: Gill: *"It knows it's Monday! Is it Monday?"*
 **M3 · Phone Number Trouble** (Fix, Pieces)
 Scene: `phone` is an indexed `VARCHAR`. `WHERE phone = 5551234` scans the whole lake.
 Task: Rebuild the condition.
-Answer: `WHERE` `phone` `=` `'5551234'`
+Answer: `WHERE` `phone` `=` `'5551234'`, or with the two sides of `=` swapped
 Decoys: `5551234`, `phone + 0`, `LIKE '%5551234%'`
 Wrong: the goat does maths on every fish.
 Reason: A number against a string column converts every row, and a leading wildcard can't use the index either.
