@@ -191,12 +191,14 @@ describe('SQL', () => {
   let asked: string[];
   let answers: ((o: SqlOutcome) => void)[];
   let fails: (() => void)[];
+  let ready = true;
 
   function mountSql(...ids: string[]): void {
     [warmed, asked, answers, fails] = [0, [], [], []];
     const runner: SqlRunner = {
       warm: () => { warmed++; },
       rest: () => undefined,
+      isReady: () => ready,
       run: (sql) => {
         asked = [...asked, sql];
         return new Promise((resolve, reject) => {
@@ -251,6 +253,34 @@ describe('SQL', () => {
     expect(document.activeElement).toBe(field());
     expect(root.querySelector('.again-note')!.textContent).toContain('column "nam" does not exist');
     expect(announced()).toContain('column "nam" does not exist');
+  });
+
+  test('while Postgres is still loading, the player is told so', async () => {
+    mountSql('P1');
+    ready = false;
+    type('SELECT x');
+    press('Try the fix');
+    expect(root.querySelector('.again-note')!.textContent).toBe(UI.loading);
+    expect(announced()).toBe(UI.loading);
+    ready = true;
+    await settle(PASS);
+    expect(app.getState().phase).toBe('success');
+  });
+
+  test('the player can stop waiting, and a late result no longer counts', async () => {
+    mountSql('P1');
+    ready = false;
+    type('SELECT x');
+    press('Try the fix', UI.stopWaiting);
+    expect(app.getState()).toMatchObject({ phase: 'playing', tries: 0, lives: 5 });
+    expect(field().value).toBe('SELECT x');
+    expect(document.activeElement).toBe(field());
+    expect(root.querySelector('.again-note')!.textContent).toBe(UI.stoppedWaiting);
+    ready = true;
+    await settle(PASS);
+    expect(app.getState().phase).toBe('playing');
+    press('Eat hay (3 left)');
+    expect(app.getState().hayUsed).toBe(1);
   });
 
   test('a broken run falls back to the reference answer', async () => {

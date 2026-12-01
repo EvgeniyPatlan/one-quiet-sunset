@@ -67,6 +67,7 @@ for (const [screen, use] of SCREENS) {
       page.context().on('request', (r) => /pglite\.wasm/.test(r.url()) && postgres.push(level));
       await page.goto('/');
       await button(page, 'Look at the summit').click();
+      await page.getByLabel('Long').check();
       await expect(page.getByText('Correction. 42.')).toBeVisible();
       await button(page, 'Start climbing').click();
       for (level = 1; level <= LAST; level++) {
@@ -93,7 +94,7 @@ for (const [screen, use] of SCREENS) {
       await page.screenshot({ path: `${SHOTS}/path-${screen}-sunset.png` });
       expect(errors).toEqual([]);
       expect(postgres.length).toBeGreaterThan(0);
-      expect(Math.min(...postgres)).toBeGreaterThan(20);
+      expect(Math.min(...postgres)).toBeGreaterThan(12);
     });
   });
 }
@@ -101,6 +102,8 @@ for (const [screen, use] of SCREENS) {
 test('a closed tab can be continued, and a new climb chosen instead', async ({ page }) => {
   await page.goto('/');
   await button(page, 'Skip the story').click();
+  await page.getByLabel('Long').check();
+  await button(page, 'Start climbing').click();
   for (let i = 0; i < 2; i++) {
     await solve(page);
     await button(page, 'Climb on').click();
@@ -116,12 +119,16 @@ test('a closed tab can be continued, and a new climb chosen instead', async ({ p
   await page.reload();
   await button(page, 'Start a new climb').click();
   await button(page, 'Skip the story').click();
+  await page.getByLabel('Long').check();
+  await button(page, 'Start climbing').click();
   await expect(page.getByText('Level 1 of 42')).toBeVisible();
 });
 
 test('a won level stays won after closing the tab', async ({ page }) => {
   await page.goto('/');
   await button(page, 'Skip the story').click();
+  await page.getByLabel('Long').check();
+  await button(page, 'Start climbing').click();
   await solve(page);
   await page.reload();
   await button(page, 'Continue the climb').click();

@@ -6,7 +6,9 @@ import { STORY } from '../content/story';
 import type { GameState } from '../game/state';
 import { HAY_PER_LEVEL, currentLevel, heightOf } from '../game/state';
 import { UI } from '../content/ui';
+import type { Choice } from '../game/draw';
 import { button, drawingNode, el } from './dom';
+import { questionsIn, routeChooser } from './routeChooser';
 
 const PAGER =
   '<svg aria-hidden="true" viewBox="0 0 32 24"><rect width="32" height="24" rx="5" fill="#14354a"/><rect x="6" y="5" width="20" height="7" fill="#ffd27a"/></svg>';
@@ -27,20 +29,70 @@ const spoken = (...lines: readonly string[]): HTMLElement =>
 
 const focusStory = (node: HTMLElement): void => node.querySelector<HTMLElement>('[data-key="story"]')?.focus();
 
+/** Where the player chooses the route. Without it, the climb is given. */
+export interface RouteSetting {
+  readonly choice: Choice;
+  readonly onChange: (choice: Choice) => void;
+}
+
+interface IntroOptions {
+  readonly alerts: number;
+  readonly route?: RouteSetting;
+  readonly onStart: () => void;
+  readonly onLook: () => void;
+}
+
+/** The start button, with the chooser above it when there is something to choose. */
+function startParts(route: RouteSetting | undefined, onStart: () => void, onCount: (n: number) => void): HTMLElement[] {
+  const start = button({ label: STORY.start, key: 'start', className: 'primary', onPress: onStart });
+  if (!route) return [start];
+  const chooser = routeChooser({
+    choice: route.choice,
+    onChange: (choice) => {
+      start.disabled = questionsIn(choice) === 0;
+      onCount(questionsIn(choice));
+      route.onChange(choice);
+    },
+  });
+  return [chooser, start];
+}
+
+/** Only the route, for players who know the story. */
+export function routeView(route: RouteSetting, onStart: () => void): HTMLElement {
+  return el('main', { class: 'game intro' }, [
+    picture('ready'),
+    el('section', { class: 'panel' }, [
+      el('h1', { tabindex: '-1', 'data-key': 'heading' }, [STORY.route.title]),
+      ...startParts(route, onStart, () => undefined),
+    ]),
+  ]);
+}
+
 /** The opening: one alert, then rather more. */
-export function introView(alerts: number, onStart: () => void, onLook: () => void): HTMLElement {
+export function introView({ alerts, route, onStart, onLook }: IntroOptions): HTMLElement {
   const node = el('main', { class: 'game intro' });
   const second = (): void => {
+    const said = spoken(STORY.looked, STORY.pager(STORY.correction(route ? questionsIn(route.choice) : alerts)));
+    const recount = (n: number): void => {
+      const line = said.lastElementChild;
+      if (line && n > 0) line.textContent = STORY.pager(STORY.correction(n));
+    };
     const panel = el('section', { class: 'panel' }, [
       el('h1', {}, [STORY.title]),
-      spoken(STORY.looked, STORY.pager(STORY.correction(alerts))),
+      said,
       el('h2', {}, [STORY.rulesTitle]),
       el('ul', { class: 'rules' }, STORY.rules.map((rule) => el('li', {}, [rule]))),
-      button({ label: STORY.start, key: 'start', className: 'primary', onPress: onStart }),
+      ...startParts(route, onStart, recount),
     ]);
     onLook();
     node.replaceChildren(picture('paged'), panel);
     focusStory(node);
+    window.scrollTo(0, 0);
+  };
+  const skip = (): void => {
+    if (!route) return onStart();
+    node.replaceChildren(...routeView(route, onStart).childNodes);
+    node.querySelector<HTMLElement>('[data-key="heading"]')?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   };
   const first = el('section', { class: 'panel' }, [
@@ -48,7 +100,7 @@ export function introView(alerts: number, onStart: () => void, onLook: () => voi
     el('p', {}, [STORY.premise]),
     el('p', { class: 'task' }, [STORY.pager(STORY.alert)]),
     el('div', { class: 'controls' }, [
-      button({ label: STORY.skip, key: 'skip', className: 'quiet', onPress: onStart }),
+      button({ label: STORY.skip, key: 'skip', className: 'quiet', onPress: skip }),
       button({ label: STORY.look, key: 'look', className: 'primary', onPress: second }),
     ]),
   ]);

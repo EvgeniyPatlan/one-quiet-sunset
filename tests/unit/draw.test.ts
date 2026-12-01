@@ -1,5 +1,5 @@
 import { CAMPS, LEVELS } from '../../src/content';
-import { drawClimb, shuffle } from '../../src/game/draw';
+import { CHOICE, drawRoute, shuffle } from '../../src/game/draw';
 
 function seeded(seed: number): () => number {
   let n = seed;
@@ -7,7 +7,7 @@ function seeded(seed: number): () => number {
 }
 
 const camps = Object.values(CAMPS);
-const climbs = Array.from({ length: 100 }, (_, seed) => drawClimb(camps, seeded(seed * 37)));
+const climbs = Array.from({ length: 100 }, (_, seed) => drawRoute(CAMPS, { ...CHOICE, perCamp: 6 }, seeded(seed * 37)));
 
 test('a climb is one long path through every level, once each', () => {
   for (const climb of climbs) {

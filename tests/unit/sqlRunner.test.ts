@@ -67,6 +67,7 @@ test('a query is stopped at three seconds', async () => {
   expect(await result).toEqual({ kind: 'timeout' });
   expect(made[0]!.terminated).toBe(true);
   expect(QUERY_MS).toBe(3000);
+  expect(START_MS).toBe(60000);
 });
 
 test('a start that never ends, or fails, is unavailable', async () => {
@@ -116,6 +117,17 @@ test('rest stops the spare, and the next run starts a new one', async () => {
   made[1]!.say('ready');
   made[1]!.say(ROWS);
   expect(await result).toEqual(ROWS);
+});
+
+test('it can say whether a query would start at once', () => {
+  const r = runner();
+  expect(r.isReady()).toBe(false);
+  r.warm();
+  expect(r.isReady()).toBe(false);
+  made[0]!.say('ready');
+  expect(r.isReady()).toBe(true);
+  r.rest();
+  expect(r.isReady()).toBe(false);
 });
 
 test('destroy stops everything and settles a waiting run', async () => {

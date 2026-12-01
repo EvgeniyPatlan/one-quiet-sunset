@@ -5,14 +5,15 @@ import '@fontsource/jetbrains-mono/latin-500.css';
 import './style.css';
 import { CAMPS, LEVELS } from './content';
 import { forcedLevels } from './dev';
-import { drawClimb } from './game/draw';
+import { CHOICE, drawRoute } from './game/draw';
+import type { Choice } from './game/draw';
 import { browserSound } from './sound/sound';
 import { browserRunner } from './sql/runner';
 import { mountApp } from './ui/app';
 
 const root = document.getElementById('app');
 if (!root) throw new Error('Missing #app element');
-const draw = () => drawClimb(Object.values(CAMPS), Math.random);
+const route = (choice: Choice) => drawRoute(CAMPS, choice, Math.random);
 const forced = import.meta.env.DEV ? forcedLevels(location.search, LEVELS) : undefined;
 // Chosen levels start at once, unless the story is asked for too.
 const story = !forced || new URLSearchParams(location.search).has('story');
@@ -28,10 +29,10 @@ function browserStorage(): Storage | undefined {
 
 const storage = story ? browserStorage() : undefined;
 mountApp(root, {
-  levels: forced ?? draw(),
+  levels: forced ?? route(CHOICE),
   pool: LEVELS,
   rng: Math.random,
-  redraw: draw,
+  route: forced ? undefined : route,
   runner: browserRunner(),
   sound: browserSound(storage),
   storage,

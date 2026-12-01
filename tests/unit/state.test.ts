@@ -102,8 +102,8 @@ test('switching the timer off stops it', () => {
 });
 
 test('height climbs by ledge up to the summit', () => {
-  expect(heightOf(start())).toBe(1200);
-  expect(heightOf(play(start(), RIGHT_M1, { type: 'continue' }))).toBe(1500);
+  expect(heightOf(start())).toBe(0);
+  expect(heightOf(play(start(), RIGHT_M1, { type: 'continue' }))).toBe(2100);
   expect(heightOf(play(start(), RIGHT_M1, { type: 'continue' }, RIGHT_M6, { type: 'continue' }))).toBe(4200);
 });
 
@@ -166,10 +166,10 @@ describe('checking SQL', () => {
   });
 });
 
-test('each camp has its own height', () => {
+test('every climb goes from 0 m to the summit in even steps', () => {
   const [p2, p4] = ['P2', 'P4'].map((id) => LEVELS.find((l) => l.id === id)!);
   const climb = { ...newGame([m1, m6, p2!, p4!]) };
-  expect([0, 1, 2, 3].map((index) => heightOf({ ...climb, index }))).toEqual([1200, 1500, 2400, 2700]);
+  expect([0, 1, 2, 3].map((index) => heightOf({ ...climb, index }))).toEqual([0, 1050, 2100, 3150]);
   expect(heightOf({ ...climb, phase: 'summit' })).toBe(4200);
 });
 

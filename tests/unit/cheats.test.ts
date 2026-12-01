@@ -85,7 +85,7 @@ test('gear fits every pose, on the road and at the sunset', () => {
     expect(goatSvg(pose)).not.toContain('data-part="gear"');
     expect(goatSvg(pose, true)).toContain('data-part="gear"');
   }
-  const walk = { camp: 'mysql', from: 2, to: 3, height: 'x' } as const;
+  const walk = { camp: 'mysql', camps: [], from: 2, to: 3, height: 'x' } as const;
   expect(routeScene(walk)).not.toContain('data-part="gear"');
   expect(routeScene({ ...walk, geared: true })).toContain('data-part="gear"');
   expect(routeScene({ ...walk, lifted: true })).toContain('data-part="helicopter"');

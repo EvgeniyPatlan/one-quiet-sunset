@@ -10,19 +10,21 @@ for (const [width, height] of SIZES) {
   test(`the road is in view at ${width}x${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     // The answers do not matter here, only the places along the road.
-    for (const ids of ['L1,L3,L6', 'M2,P2', 'C6']) {
+    for (const ids of ['L1,L3,L6', 'M2,P2', 'L1,N2,M2,G1,P2,V1,C6', 'C6']) {
       await page.goto(`/?levels=${ids}`);
-      const right: Record<string, string> = { 'L1,L3,L6': 'df -i', 'M2,P2': 'A primary key', C6: 'Make sure the old primary is fenced off, then promote the standby' };
+      const right: Record<string, string> = { 'L1,L3,L6': 'df -i', 'L1,N2,M2,G1,P2,V1,C6': 'df -i', 'M2,P2': 'A primary key', C6: 'Make sure the old primary is fenced off, then promote the standby' };
       await button(page, right[ids]!).click();
       await button(page, 'Try the fix').click();
       await expect(page.locator('[data-part="route"]')).toBeVisible();
       await page.waitForTimeout(1700);
       await page.evaluate(() => window.scrollTo(0, 0));
-      await page.screenshot({ path: `${SHOTS}/road-${ids.slice(0, 2)}-${width}x${height}.png` });
+      await page.screenshot({ path: `${SHOTS}/road-${ids.slice(0, 5).replace(',', '')}-${width}x${height}.png` });
       const panel = (await page.locator('.panel').boundingBox())!;
       const stage = (await page.locator('.stage').boundingBox())!;
       const beside = panel.y < stage.y + stage.height - 1;
-      for (const part of ['[data-part="hiker"]', '[data-camp="linux"][data-reached] path', '[data-camp="cloud"][data-reached] path']) {
+      const tents = await page.locator('[data-camp][data-reached]').evaluateAll((all) => all.map((n) => `[data-camp="${n.getAttribute('data-camp')}"][data-reached] path`));
+      expect(tents.length).toBeGreaterThan(0);
+      for (const part of ['[data-part="hiker"]', ...tents]) {
         const b = (await page.locator(part).first().boundingBox())!;
         expect(b.x, part).toBeGreaterThanOrEqual(0);
         expect(b.y, part).toBeGreaterThanOrEqual(0);

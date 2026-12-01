@@ -2,7 +2,7 @@ import { LEVELS } from '../../src/content';
 import { UI } from '../../src/content/ui';
 import { campScene } from '../../src/art/camps';
 import { pointAt, routeScene } from '../../src/art/route';
-import { newGame, routePlace } from '../../src/game/state';
+import { campPlaces, newGame, routePlace } from '../../src/game/state';
 import type { Action } from '../../src/game/state';
 import { mountApp } from '../../src/ui/app';
 import type { AppHandle } from '../../src/ui/app';
@@ -10,6 +10,7 @@ import type { AppHandle } from '../../src/ui/app';
 const byId = (id: string) => LEVELS.find((l) => l.id === id)!;
 const RIGHT: Action = { type: 'submit', submission: { kind: 'choice', index: 0 } };
 const WRONG: Action = { type: 'submit', submission: { kind: 'choice', index: 1 } };
+const ALL = campPlaces(newGame(LEVELS));
 const NEXT: Action = { type: 'continue' };
 
 test('every level is further along the road than the one before, up to the summit', () => {
@@ -44,7 +45,7 @@ test('the road stays where phones and panels leave it visible', () => {
 });
 
 test('the map has seven camps, the summit and the walked part of the road', () => {
-  const map = new DOMParser().parseFromString(routeScene({ camp: 'mysql', from: 2, to: 2.2, height: '1,300 m' }), 'image/svg+xml');
+  const map = new DOMParser().parseFromString(routeScene({ camp: 'mysql', camps: ALL, from: 2, to: 2.2, height: '1,300 m' }), 'image/svg+xml');
   expect(map.querySelector('parsererror')).toBeNull();
   expect([...map.querySelectorAll('[data-camp]')].map((n) => n.getAttribute('data-camp'))).toEqual([
     'linux', 'network', 'mysql', 'mongo', 'postgres', 'valkey', 'cloud',
@@ -52,6 +53,14 @@ test('the map has seven camps, the summit and the walked part of the road', () =
   expect([...map.querySelectorAll('[data-camp][data-reached="true"]')]).toHaveLength(3);
   expect(map.querySelector('svg')!.textContent).toContain('4,200 m');
   expect(map.querySelector('svg')!.textContent).toContain('1,300 m');
+});
+
+test('a partial route uses the whole road, and shows only its own camps', () => {
+  const s = newGame(['M1', 'M2', 'C1', 'C2'].map(byId));
+  expect([0, 1, 2, 3, 4].map((i) => routePlace(s, i))).toEqual([0, 1.75, 3.5, 5.25, 7]);
+  expect(campPlaces(s)).toEqual([{ camp: 'mysql', place: 0 }, { camp: 'cloud', place: 3.5 }]);
+  const map = new DOMParser().parseFromString(routeScene({ camp: 'mysql', camps: campPlaces(s), from: 0, to: 1.75, height: 'x' }), 'image/svg+xml');
+  expect([...map.querySelectorAll('[data-camp]')].map((n) => [n.getAttribute('data-camp'), n.getAttribute('data-reached')])).toEqual([['mysql', 'true'], ['cloud', 'false']]);
 });
 
 test('the mountain is closer the further Pixel has come', () => {
@@ -78,8 +87,8 @@ describe('on screen', () => {
     expect(map()).toBeNull();
     app.dispatch(RIGHT);
     expect(stage().classList.contains('mapping')).toBe(true);
-    expect(map()!.dataset['height']).toBe('1500');
-    expect(map()!.querySelector('svg')!.getAttribute('aria-label')).toBe(UI.route('1,500 m', '4,200 m'));
+    expect(map()!.dataset['height']).toBe('1400');
+    expect(map()!.querySelector('svg')!.getAttribute('aria-label')).toBe(UI.route('1,400 m', '4,200 m'));
     const before = map();
     app.dispatch({ type: 'toggleTimer' });
     expect(map()).toBe(before);
