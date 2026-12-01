@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { CAMPS, LEVELS } from '../../src/content';
 import { MYSQL_LEVELS } from '../../src/content/mysql';
+import type { Level } from '../../src/game/types';
 
 test('camp has M1 to M6', () => {
   expect(MYSQL_LEVELS.map((l) => l.id)).toEqual(['M1', 'M2', 'M3', 'M4', 'M5', 'M6']);
@@ -23,4 +26,51 @@ test('no decoy is part of an accepted answer', () => {
     if (l.answer.kind !== 'pieces') continue;
     for (const d of l.answer.decoys) expect(l.answer.accepted.flat()).not.toContain(d);
   }
+});
+
+test('complete camps have their six levels in order, and every id is unique', () => {
+  expect(Object.keys(CAMPS)).toEqual(['mysql', 'postgres']);
+  expect(CAMPS.postgres!.map((l) => l.id)).toEqual(['P1', 'P2', 'P3', 'P4', 'P5', 'P6']);
+  expect(new Set(LEVELS.map((l) => l.id)).size).toBe(LEVELS.length);
+  expect(LEVELS.map((l) => l.id)).toEqual(
+    expect.arrayContaining(['L2', 'L5', 'N1', 'N4', 'G2', 'V2', 'V5', 'C3', 'C5']),
+  );
+});
+
+test('each level knows its camp', () => {
+  const letters = { L: 'linux', N: 'network', M: 'mysql', G: 'mongo', P: 'postgres', V: 'valkey', C: 'cloud' } as const;
+  for (const l of LEVELS) expect(l.camp).toBe(letters[l.id[0] as keyof typeof letters]);
+});
+
+test('each command level accepts its own reference', () => {
+  const commands = LEVELS.flatMap((l) => (l.answer.kind === 'command' ? [l.answer] : []));
+  expect(commands).toHaveLength(5);
+  for (const a of commands) expect(a.check(a.reference)).toBe('right');
+});
+
+const flat = (text: string): string => text.replace(/[`*]/g, '').replace(/\s+/g, ' ').toLowerCase();
+const scenario = flat(readFileSync('docs/scenario.md', 'utf8'));
+
+function disastersOf({ answer }: Level): readonly string[] {
+  if (answer.kind === 'choice') return answer.options.flatMap((o) => (o.disaster ? [o.disaster] : []));
+  return [answer.disaster];
+}
+
+function copyOf(l: Level): readonly string[] {
+  // A query shown in its own block is called "This query" in the scene.
+  const scene = l.scene.replace(/^This query /, '');
+  const lines = [l.name, scene, l.code, l.task, l.reason, ...l.hay, l.success, ...disastersOf(l)];
+  const { answer } = l;
+  const parts =
+    answer.kind === 'order' ? answer.steps
+    : answer.kind === 'match' ? answer.pairs.flat()
+    : answer.kind === 'choice' ? answer.options.map((o) => o.text)
+    : answer.kind === 'command' || answer.kind === 'sql' ? [answer.reference]
+    : [];
+  return [...lines, ...parts].filter((line): line is string => line !== undefined);
+}
+
+const fresh = LEVELS.filter((l) => l.camp !== 'mysql');
+test.each(fresh.map((l) => [l.id, l] as const))('%s is told in the words of the scenario', (_, level) => {
+  for (const line of copyOf(level)) expect(scenario).toContain(flat(line));
 });

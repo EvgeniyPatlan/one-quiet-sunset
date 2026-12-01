@@ -3,6 +3,7 @@ import type { Level } from '../game/types';
 export const MYSQL_LEVELS: readonly Level[] = [
   {
     id: 'M1',
+    camp: 'mysql',
     name: 'The Index Nobody Used',
     type: 'Fix',
     scene: 'This query takes nine minutes, ignoring the index on created_at.',
@@ -23,6 +24,7 @@ export const MYSQL_LEVELS: readonly Level[] = [
   },
   {
     id: 'M2',
+    camp: 'mysql',
     name: "Yesterday's Lake",
     type: 'Quick',
     scene: 'A row-based replica falls hours behind after a huge UPDATE on a table with no primary key.',
@@ -41,6 +43,7 @@ export const MYSQL_LEVELS: readonly Level[] = [
   },
   {
     id: 'M3',
+    camp: 'mysql',
     name: 'Phone Number Trouble',
     type: 'Fix',
     scene: 'phone is an indexed VARCHAR. This condition scans the whole lake.',
@@ -62,6 +65,7 @@ export const MYSQL_LEVELS: readonly Level[] = [
   },
   {
     id: 'M4',
+    camp: 'mysql',
     name: 'Hay Champions',
     type: 'Write',
     scene: 'The festival needs the top goat by hay in each herd, from goats(name, herd, hay). No ties.',
@@ -87,6 +91,7 @@ export const MYSQL_LEVELS: readonly Level[] = [
   },
   {
     id: 'M5',
+    camp: 'mysql',
     name: 'The Stuck Renovation',
     type: 'Detective',
     scene:
@@ -111,6 +116,7 @@ export const MYSQL_LEVELS: readonly Level[] = [
   },
   {
     id: 'M6',
+    camp: 'mysql',
     name: 'Flooded with Binlogs',
     type: 'Panic',
     scene: 'The disk is 99% full of binary logs. One replica still needs the newest ones.',

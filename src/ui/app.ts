@@ -30,6 +30,7 @@ function newDraft({ answer }: Level, rng: Rng): Draft {
     const texts = answer.options.map((o) => o.text);
     return { order: [], texts, shown: shuffle(texts.map((_, i) => i), rng) };
   }
+  if (answer.kind !== 'pieces') return { order: [], texts: [], shown: [] };
   const texts = shuffle([...(answer.accepted[0] ?? []), ...answer.decoys], rng);
   return { order: [], texts, shown: [] };
 }
@@ -37,6 +38,7 @@ function newDraft({ answer }: Level, rng: Rng): Draft {
 /** The draft with the right answer put in. */
 function solvedDraft(draft: Draft, { answer }: Level): Draft {
   if (answer.kind === 'choice') return { ...draft, choice: answer.options.findIndex((o) => !o.disaster) };
+  if (answer.kind !== 'pieces') return draft;
   const order = (answer.accepted[0] ?? []).map((piece) => draft.texts.indexOf(piece));
   return { ...draft, order };
 }

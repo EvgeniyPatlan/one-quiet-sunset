@@ -27,6 +27,8 @@ export interface GameState {
   /** True once a help has been spent on this level. */
   readonly helped: boolean;
   readonly notice?: Notice;
+  /** Why the last answer was neither right nor wrong. */
+  readonly again?: string;
 }
 
 export type Action =
@@ -75,6 +77,7 @@ function submit(before: GameState, submission: Submission): GameState {
   if (before.phase !== 'playing') return before;
   const s = { ...before, notice: undefined };
   const verdict = checkAnswer(currentLevel(s), submission);
+  if ('again' in verdict) return { ...s, again: verdict.again };
   if (verdict.ok) return { ...s, verdict, phase: 'success' };
   return { ...s, verdict, phase: 'disaster', stumbled: true, disasters: [...s.disasters, verdict.disaster] };
 }
@@ -134,7 +137,12 @@ function tick(s: GameState): GameState {
   return { ...s, secondsLeft: PANIC_SECONDS, faints: s.faints + 1 };
 }
 
-export function reduce(s: GameState, a: Action): GameState {
+export function reduce(before: GameState, a: Action): GameState {
+  const s = before.again !== undefined && a.type !== 'tick' ? { ...before, again: undefined } : before;
+  return act(s, a);
+}
+
+function act(s: GameState, a: Action): GameState {
   switch (a.type) {
     case 'submit':
       return submit(s, a.submission);

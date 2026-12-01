@@ -1,0 +1,123 @@
+import type { Level } from '../game/types';
+
+export const POSTGRES_LEVELS: readonly Level[] = [
+  {
+    id: 'P1',
+    camp: 'postgres',
+    name: 'Who Forgot Lunch?',
+    type: 'Fix',
+    scene: 'This query finds nobody. Two stomachs disagree.',
+    code: 'SELECT name FROM goats WHERE lunch = NULL',
+    task: 'Fix it.',
+    answer: {
+      kind: 'sql',
+      reference: 'SELECT name FROM goats WHERE lunch IS NULL',
+      rows: [['Bramble'], ['Nub']],
+      disaster: 'The goat feeds an unknown number of unknown goats. Nothing equals NULL, not even NULL.',
+    },
+    hay: ["Unknown isn't a value.", 'There are two words after lunch.'],
+    success: 'Crag: "See page 1,204." Two goats are already eating page 1,204.',
+  },
+  {
+    id: 'P2',
+    camp: 'postgres',
+    name: 'Too Many Clients',
+    type: 'Quick',
+    scene: '"Sorry, too many clients already." Nine hundred app threads each want a connection, mostly idle.',
+    task: 'Pick the lasting fix.',
+    answer: {
+      kind: 'choice',
+      options: [
+        { text: 'Put a connection pooler in front' },
+        {
+          text: 'max_connections = 100000',
+          disaster: 'Every client gets a chair and no floor. Connections cost memory.',
+        },
+        { text: 'Restart every hour', disaster: 'The crowd returns hourly, better organised.' },
+      ],
+    },
+    reason: 'Each connection is a server process, so many idle ones are costly.',
+    hay: ['Share.', 'Nine hundred goats, twenty doors, one polite queue.'],
+    success: 'PgBouncer arrives wearing a small bow tie.',
+  },
+  {
+    id: 'P3',
+    camp: 'postgres',
+    name: 'Sleeping on the Ledge',
+    type: 'Write',
+    scene: 'Sessions began transactions and dozed off, blocking the ledge.',
+    task: 'Return the pid of every session that is idle in transaction, from pg_stat_activity.',
+    answer: {
+      kind: 'sql',
+      reference: "SELECT pid FROM pg_stat_activity WHERE state = 'idle in transaction'",
+      rows: [['4211'], ['4214']],
+      disaster: "The goat wakes someone who was working. They're a hornet.",
+    },
+    reason: 'Match the state exactly: idle and idle in transaction are different.',
+    hay: ['Check the state column.', 'The exact text is idle in transaction.'],
+    success: 'Two sleepers relocated to a soft COMMIT.',
+  },
+  {
+    id: 'P4',
+    camp: 'postgres',
+    name: "The Cleaner Can't Clean",
+    type: 'Detective',
+    scene: 'Autovacuum runs, but reports dead rows that "cannot be removed yet". The table keeps swelling.',
+    task: 'What do you look for?',
+    answer: {
+      kind: 'choice',
+      options: [
+        {
+          text: 'Something holding old row versions: a long transaction, a stale replication slot, or a prepared transaction',
+        },
+        {
+          text: 'Run vacuum more often',
+          disaster: 'The cleaner visits hourly to look at the same locked cupboard.',
+        },
+        { text: 'Add a column', disaster: 'The cupboard is now wider.' },
+      ],
+    },
+    reason: "Vacuum can't remove rows that something old may still need to see.",
+    hay: ["The cleaner isn't lazy. Someone may still need the rows.", "Who's the oldest one still looking?"],
+    success: 'A report started in March finishes. It was page one of two.',
+  },
+  {
+    id: 'P5',
+    camp: 'postgres',
+    name: 'The Nap That Ate the List',
+    type: 'Fix',
+    scene: 'This query returns nothing.',
+    code: 'SELECT name FROM goats WHERE id NOT IN (SELECT goat_id FROM naps)',
+    task: 'Return the goats with no nap.',
+    answer: {
+      kind: 'sql',
+      reference: 'SELECT g.name FROM goats g WHERE NOT EXISTS (SELECT 1 FROM naps n WHERE n.goat_id = g.id)',
+      rows: [['Bramble'], ['Clover']],
+      disaster: 'Everyone is asleep, logically. One NULL in the list makes NOT IN never true.',
+    },
+    hay: ['Look closely at naps.', 'Try NOT EXISTS.'],
+    success: 'Bramble and Clover are awake and would like it noted.',
+  },
+  {
+    id: 'P6',
+    camp: 'postgres',
+    name: 'The Counter at the Edge',
+    type: 'Panic',
+    scene: 'Transaction IDs are nearly used up. The database warns it will soon refuse new ones.',
+    task: 'Pick the rescue.',
+    answer: {
+      kind: 'choice',
+      options: [
+        { text: 'End what holds old transactions, then VACUUM the tables with the oldest IDs' },
+        {
+          text: 'Turn autovacuum off to save CPU',
+          disaster: 'The cliff edge approaches with less noise.',
+        },
+        { text: 'pg_resetwal', disaster: 'The goat resets gravity. The data notices.' },
+      ],
+    },
+    reason: 'Old IDs must be frozen, and only vacuum can do that safely.',
+    hay: ['Freeze the old rows.', 'Unblock the cleaner, then clean the oldest.'],
+    success: 'Crag: "Wrapped in time. Page 2,117 is unscathed."',
+  },
+];

@@ -20,6 +20,7 @@ export const UI = {
   hayLeft: (n: number): string => `Hay left: ${n}`,
   funniest: (disaster: string): string => `Funniest disaster: ${disaster}`,
   again: 'Climb again',
+  unknownCommand: "Old Marmot doesn't know that command. Try again.",
   help: (left: number): string => `Percona help (${left} left)`,
   helpGiven: 'Percona filled in the answer. Try the fix.',
   codeLabel: 'Secret code',

@@ -1,3 +1,5 @@
+import { LEVELS } from '../../src/content';
+import { UI } from '../../src/content/ui';
 import { MYSQL_LEVELS } from '../../src/content/mysql';
 import { HAY_PER_LEVEL, PANIC_SECONDS, heightOf, hints, newGame, reduce } from '../../src/game/state';
 import type { Action, GameState } from '../../src/game/state';
@@ -117,4 +119,15 @@ test('a stumble is remembered until the next ledge', () => {
 test('faints do not carry over to the next level', () => {
   const s = play(newGame([m6, m1]), ...ticks(PANIC_SECONDS), RIGHT_M6, { type: 'continue' });
   expect(s.faints).toBe(0);
+});
+
+test('a command that is not understood changes nothing but the message', () => {
+  const l2 = LEVELS.find((l) => l.id === 'L2')!;
+  const asked = play(newGame([l2]), { type: 'submit', submission: { kind: 'command', text: 'hello' } });
+  expect(asked).toMatchObject({ phase: 'playing', stumbled: false, disasters: [], again: UI.unknownCommand });
+  expect(play(asked, { type: 'hay' }).again).toBeUndefined();
+  expect(play(asked, { type: 'submit', submission: { kind: 'command', text: 'lsof +L1' } })).toMatchObject({
+    phase: 'success',
+    again: undefined,
+  });
 });
