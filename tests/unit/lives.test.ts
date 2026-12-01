@@ -6,6 +6,7 @@ import type { Store } from '../../src/game/save';
 import { ATTEMPTS, MAX_LIVES, newGame, reduce } from '../../src/game/state';
 import type { Action, GameState } from '../../src/game/state';
 import { soundFor } from '../../src/sound/sound';
+import { localCodes } from './localCodes';
 import { mountApp } from '../../src/ui/app';
 import type { AppHandle } from '../../src/ui/app';
 
@@ -101,7 +102,7 @@ describe('saving', () => {
     expect(s).toMatchObject({ index: 3, lives: 5, tries: 0, passed: 3, hayLeftTotal: 8 });
     const back = play(s, ...times(15, WRONG, NEXT));
     expect(back).toMatchObject({ index: 2, lives: 5, passed: 2 });
-    expect(back.hayLeftTotal).toBeLessThanOrEqual(6);
+    expect(back.hayLeftTotal).toBe(6);
   });
 
   test.each([
@@ -114,6 +115,15 @@ describe('saving', () => {
     expect(loadGame(store, LEVELS)).toBeDefined();
     store.text = JSON.stringify({ ...JSON.parse(store.text!), ...change });
     expect(loadGame(store, LEVELS)).toBeUndefined();
+  });
+});
+
+const codes = localCodes();
+describe.skipIf(!codes)('after a jump', () => {
+  test('losing every life in the new camp keeps what was earned before it', () => {
+    const jumped = play(start(), { type: 'hay' }, RIGHT, NEXT, { type: 'cheat', code: codes!.jumps[0]! });
+    expect(jumped).toMatchObject({ index: 4, passed: 1, hayLeftTotal: 2 });
+    expect(play(jumped, ...times(15, WRONG, NEXT))).toMatchObject({ index: 2, passed: 1, hayLeftTotal: 2, lives: 5 });
   });
 });
 

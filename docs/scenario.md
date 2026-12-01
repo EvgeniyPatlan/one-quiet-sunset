@@ -47,7 +47,7 @@ group is shuffled, so replays differ.
   otherwise the explanation in the disaster line.
 
 **Lives and attempts.** [user, 2026-12-01; the numbers are calls] Pixel has 5 lives and each question 3 attempts.
-A wrong answer uses an attempt. The third costs a life and the question starts fresh. With no lives left, Pixel goes
+A wrong answer uses an attempt. The third costs a life and gives three new attempts; eaten hay stays eaten. With no lives left, Pixel goes
 back to the start of the current camp with 5 new lives; hay and levels earned in that camp are earned again. Finishing
 a camp gives one life back. "Try again" answers, hay and fainting cost nothing.
 
