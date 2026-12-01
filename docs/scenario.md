@@ -2092,6 +2092,302 @@ Reason: A leaking pool fills any limit, so it has to be fixed at its source.
 Hay 1: "The birds are not eating. They are only sitting." Hay 2: "Make room, from the side of the app if you must, then find out who keeps inviting them."
 Success: *The branch springs back up. Zip is surprised by the view.*
 
+Gentle: V13 to V27. Steep: V28 to V42.
+
+**V13 · Two Visits, One Counted** (Quick, Choice)
+Scene: Two clients GET the counter, both see 7, and both SET it to 8. One visit is lost.
+Task: Which single command counts correctly?
+Answer: INCR
+✗ GETSET: It swaps politely. Both still bring the same 8.
+✗ SETNX: The counter exists already, so nothing happens. Twice.
+Reason: INCR reads, adds and writes as one command, and commands run one at a time.
+Hay 1: "Read and write must be one step." Hay 2: "It is short for increment."
+Success: *Zip: "Eight. Nine. I can do this all day. Do what?"*
+
+**V14 · Two Ends of a List** (Build, Pieces: match pairs)
+Scene: A list is used as a queue. Four commands.
+Task: Match them.
+Answer: LPUSH → add at the left end; RPOP → take from the right end; BRPOP → take from the right end, or wait for something; LLEN → how many are waiting
+Wrong: The goat waits for the length and measures the waiting.
+Reason: Pushing at one end and popping at the other makes a queue, and the B commands wait.
+Hay 1: "L and R are left and right." Hay 2: "B is for blocking."
+Success: *First in, first out. Zip forgets in the same order.*
+
+**V15 · A Walk in Small Steps** (Build, Pieces)
+Scene: Start walking over all keys beginning with session:, with about a hundred looked at in this step.
+Task: Build the first command.
+Answer: `SCAN` `0` `MATCH session:*` `COUNT 100`; or `SCAN` `0` `COUNT 100` `MATCH session:*`
+Decoys: `KEYS`, `LIMIT 100`, `1`
+Wrong: Everybody stops and waits for the goat to finish reading.
+Reason: SCAN returns a cursor for the next step, and COUNT only hints at how much work one step does.
+Hay 1: "A walk begins at cursor zero." Hay 2: "COUNT is a wish, not a promise."
+Success: *Zip walks beside the goat and is surprised at every key.*
+
+**V16 · The Session That Stayed** (Quick, Choice)
+Scene: session:goat had ten minutes left. Then the app ran SET session:goat moss. Now TTL says -1.
+Task: Why?
+Answer: A plain SET removes the old expiry
+✗ Moss never expires: The goat tested this theory. It does, and slowly.
+✗ TTL shows minutes: It shows seconds, and -1 is no number of either.
+Reason: SET replaces the value and its expiry, unless KEEPTTL or a new expiry is given.
+Hay 1: "A new value, a new life." Hay 2: "KEEPTTL would have kept it."
+Success: *KEEPTTL. The session leaves on time and takes its moss.*
+
+**V17 · Dressing the Goat** (Build, Pieces)
+Scene: goat:1 is a hash.
+Task: Give it the name Pixel and a red hat, in one command.
+Answer: `HSET` `goat:1` `name Pixel` `hat red`; or `HSET` `goat:1` `hat red` `name Pixel`
+Decoys: `HGET`, `SADD`, `hat=red`
+Wrong: The goat is now a set of four words. One of them is hat.
+Reason: HSET takes the key and then any number of field and value pairs.
+Hay 1: "Hash commands begin with H." Hay 2: "Field, value, field, value."
+Success: *Pixel, in a red hat, in one step.*
+
+**V18 · The Wrong Kind of Nest** (Quick, Choice)
+Scene: LPUSH nest:1 twig answers WRONGTYPE.
+Task: What is wrong?
+Answer: nest:1 already holds something that is not a list
+✗ twig is not a valid value: Every string is valid. Even twig.
+✗ The list is full: It would be a list then. It is not.
+Reason: A key holds one type of value, and commands for another type are refused.
+Hay 1: "The key has a type already." Hay 2: "TYPE nest:1 will tell you."
+Success: *TYPE says: string. It says "TODO: list".*
+
+**V19 · Four Ways to Remember** (Build, Pieces: match pairs)
+Scene: Four words about persistence.
+Task: Match them.
+Answer: RDB → snapshots from time to time; AOF → a log of write commands; appendfsync always → flushed to disk with every group of writes; appendfsync everysec → flushed to disk about once a second
+Wrong: The goat expects a photo of every second and a diary with one page.
+Reason: Snapshots are compact, while the log loses less. The fsync setting decides how much less.
+Hay 1: "One is a photo, one is a diary." Hay 2: "The last two say how often the diary is put in the safe."
+Success: *Zip keeps a diary now. It starts with: "I keep a diary."*
+
+**V20 · Only If It Has None** (Build, Pieces)
+Scene: nest:1 exists. Give it an expiry of ten minutes, but only if it has no expiry yet.
+Task: Build the command.
+Answer: `EXPIRE` `nest:1` `600` `NX`
+Decoys: `XX`, `10`, `PERSIST`
+Wrong: The nest lives for ten seconds, or the old expiry is gone.
+Reason: EXPIRE with NX sets an expiry only when the key has none.
+Hay 1: "Seconds, please." Hay 2: "NX is for something that is not there yet."
+Success: *Ten minutes. Zip plans to use all of them.*
+
+**V21 · Hay and Moss** (Quick, Choice)
+Scene: Two sets: eats:hay and eats:moss.
+Task: Which command returns the goats that eat both?
+Answer: SINTER eats:hay eats:moss
+✗ SUNION eats:hay eats:moss: Everybody who eats anything. The table is too small.
+✗ SDIFF eats:hay eats:moss: Those who refuse moss. A longer list than expected.
+Reason: SINTER returns the members that all the given sets share.
+Hay 1: "In the one and in the other." Hay 2: "It is short for intersection."
+Success: *One goat eats both. It is not proud of the moss.*
+
+**V22 · Four Questions for Zip** (Build, Pieces: match pairs)
+Scene: Four commands that answer questions.
+Task: Match them.
+Answer: SLOWLOG GET → which commands took long to execute; CLIENT LIST → who is connected; MEMORY USAGE → how many bytes one key takes; INFO replication → whether this is a primary or a replica
+Wrong: The goat asks one key for its friends and the friends for their weight.
+Reason: Each command looks at another part of the server.
+Hay 1: "One of them needs a key." Hay 2: "INFO has sections."
+Success: *Zip answers everything, then asks what the question was.*
+
+**V23 · A Thousand Little Trips** (Quick, Choice)
+Scene: The app sends 1,000 GETs, one at a time, and waits for each answer. A round trip takes 1 ms, so it takes over a second.
+Task: What helps most?
+Answer: Sending them in a pipeline
+✗ A faster CPU on the server: The server was bored. The road was long.
+✗ Sending them in alphabetical order: The trips are the same. The goat feels tidy.
+Reason: A pipeline sends many commands without waiting for each reply, so the round trips are shared.
+Hay 1: "The waiting is on the road." Hay 2: "Do not wait for each answer before asking again."
+Success: *A thousand questions, a few trips.*
+
+**V24 · Nobody Was Listening** (Quick, Choice)
+Scene: A subscriber of an ordinary Pub/Sub channel was away for a minute. The messages of that minute never arrive.
+Task: What suits better if none may be lost?
+Answer: A stream with a consumer group
+✗ More publishers: More people shout into the same empty room.
+✗ A louder channel name: CHANNEL:IMPORTANT. Still nobody home.
+Reason: Pub/Sub delivers only to those who listen at that moment, while a stream stores its entries.
+Hay 1: "Pub/Sub does not keep anything." Hay 2: "Which type holds messages until they are read?"
+Success: *The messages wait now. Zip would not have.*
+
+**V25 · The Top Three** (Build, Pieces)
+Scene: hay:scores is a sorted set.
+Task: Show the three highest scores, the best first, with their scores.
+Answer: `ZRANGE` `hay:scores` `0 2` `REV` `WITHSCORES`; or `ZRANGE` `hay:scores` `0 2` `WITHSCORES` `REV`
+Decoys: `-3 -1`, `BYSCORE`, `ZCARD`
+Wrong: The three hungriest goats receive a medal for modesty.
+Reason: ZRANGE goes by position, and REV counts from the highest score.
+Hay 1: "Counting begins at zero." Hay 2: "Normally the lowest come first."
+Success: *Gold, silver, moss.*
+
+**V26 · Mostly Misses** (Quick, Choice)
+Scene: INFO stats of a cache: keyspace_hits:200, keyspace_misses:9800.
+Task: What does it say?
+Answer: Only 2 of 100 lookups found their key
+✗ The cache is 98 percent full: It may be empty. These numbers count lookups.
+✗ 9,800 keys were evicted: Evicted keys have a counter of their own.
+Reason: The hit ratio is hits divided by all lookups: 200 of 10,000.
+Hay 1: "Somebody asked, and was it there?" Hay 2: "Hits divided by hits and misses."
+Success: *It was caching the wrong thing. Very reliably.*
+
+**V27 · The Open Window** (Quick, Choice)
+Scene: A client on another machine gets: DENIED. The server is running in protected mode.
+Task: What is the right way to let it in?
+Answer: Listen only on the needed address, set up users and passwords, and limit who can reach the port
+✗ protected-mode no, on every address: The whole internet says hello. Some of it stays.
+✗ FLUSHALL: There is nothing left to protect. That is one way.
+Reason: Protected mode guards a server without a password, and authentication and network limits should replace it.
+Hay 1: "It noticed that nobody needs a key." Hay 2: "Who may come, through which door, with which key?"
+Success: *One door, one key, one guest.*
+
+**V28 · Slow, but Not in the Log** (Detective, Choice)
+Scene: Clients wait 200 ms for some answers. SLOWLOG shows no command over 1 ms.
+Task: What does that tell you?
+Answer: The wait is outside the execution: in the network, in the queue or in a pause of the whole process
+✗ The clients imagine it: The goat tells them so. They wait 200 ms before they answer.
+✗ SLOWLOG is broken: It is honest. It was asked about something else.
+Reason: SLOWLOG counts only the time a command executes, not the time it waits before or the reply travels.
+Hay 1: "It measures the cooking, not the queue." Hay 2: "Swapping and forking pause everybody."
+Success: *Found: a fork on a host with a very large nest.*
+
+**V29 · Not in One Place** (Detective, Choice)
+Scene: In a cluster, MGET goat:1:hay goat:1:hat answers CROSSSLOT.
+Task: What makes keys like these live together?
+Answer: A hash tag, such as {goat:1}:hay and {goat:1}:hat
+✗ Longer names: More letters, other slots.
+✗ More nodes: Now they are even further apart.
+Reason: With a hash tag, only the part in the brackets decides the slot, so both keys share it.
+Hay 1: "The slot comes from the name." Hay 2: "Curly brackets choose the part that counts."
+Success: *Hay and hat in one nest. One of them is eaten.*
+
+**V30 · Moved, Again** (Detective, Choice)
+Scene: In a healthy, settled cluster a client keeps failing with MOVED 3999 10.0.0.7:6379.
+Task: What is wrong?
+Answer: The client does not speak the cluster protocol and does not follow the redirection
+✗ The node 10.0.0.7 is down: It is up, and wondering why nobody comes.
+✗ The key was deleted: It lives at 10.0.0.7. The note says so.
+Reason: MOVED tells the client which node serves the slot, and a cluster-aware client goes there and remembers.
+Hay 1: "The note says where to go." Hay 2: "Who should read it?"
+Success: *A cluster-aware client. It reads notes.*
+
+**V31 · Acknowledged and Gone** (Detective, Choice)
+Scene: The primary answered OK and died a moment later. The replica took over, and the write is missing.
+Task: Why?
+Answer: Replication is asynchronous, and the write had not reached the replica
+✗ The replica deletes new keys first: It keeps everything it was given. It was not given this.
+✗ OK means maybe: It means the primary did it. Only the primary.
+Reason: A primary does not wait for its replicas before it answers, so a failover can lose the latest writes.
+Hay 1: "One of them knew." Hay 2: "WAIT makes the gap smaller, but does not close it fully."
+Success: *The goat WAITs now. Zip does not know for what.*
+
+**V32 · Somebody Else's Lock** (Detective, Choice)
+Scene: A worker held a lock for 5 seconds but needed 8. Then it ran DEL on the lock, which by then belonged to another worker.
+Task: How should a lock be released?
+Answer: Compare the token and delete in one atomic step, for example in a script
+✗ GET the token, then DEL if it matches: Between the two steps the owner can change. It did.
+✗ FLUSHALL, to be sure: All locks are open. So is everything else.
+Reason: Without an atomic check, the lock can expire and be taken between the check and the delete.
+Hay 1: "Only if it is still mine." Hay 2: "Checking and deleting must not be separated."
+Success: *The bell rings once. The other goat keeps its turn.*
+
+**V33 · Everything, All at Once** (Panic, Choice)
+Scene: Somebody ran FLUSHALL. The AOF is on and has not been rewritten since. No replica exists.
+Task: Pick the first move.
+Answer: Stop the server with SHUTDOWN NOSAVE, copy the AOF, and remove the FLUSHALL from its end before starting
+✗ BGREWRITEAOF: The diary is rewritten. It is very short now.
+✗ Restart and hope: It reads the diary to the end. The end says FLUSHALL.
+Reason: The log still holds all the writes before the FLUSHALL, as long as it is not rewritten.
+Hay 1: "The diary still knows everything." Hay 2: "Let nothing rewrite it."
+Success: *One line shorter, two million keys longer.*
+
+**V34 · I Refuse to Write** (Panic, Choice)
+Scene: All writes fail with MISCONF: the last background save failed. The log says: No space left on device.
+Task: Pick the first move.
+Answer: Free or add disk space, then let a background save succeed
+✗ Set stop-writes-on-bgsave-error to no and go home: It writes again, and nothing is saved. Sleep well.
+✗ Delete the last good snapshot to make room: There is room now. There is nothing to fall back on.
+Reason: By default writes stop when saving fails, and they resume after a successful save.
+Hay 1: "It cannot save and will not pretend." Hay 2: "What does the disk need?"
+Success: *BGSAVE says OK. Zip has forgotten the whole quarrel.*
+
+**V35 · Copying Emptiness** (Detective, Choice)
+Scene: A primary without persistence crashed and was restarted at once by its supervisor. A minute later all replicas were empty too.
+Task: What happened?
+Answer: The primary came back empty, and the replicas copied it
+✗ The replicas crashed as well: They are well. They are just very obedient.
+✗ The network lost the keys: The cables were shaken. Nothing fell out.
+Reason: Replicas synchronise with their primary, so an empty one that returns under the same role empties them.
+Hay 1: "They copy whatever it is." Hay 2: "It came back before anybody could take over."
+Success: *Persistence is on, or the restart is off. Either would have been nice.*
+
+**V36 · One Very Large Egg** (Detective, Choice)
+Scene: One hash holds two million fields. Every HGETALL on it stops all clients for a while. The app needs three fields.
+Task: What do you change first?
+Answer: Ask for the three fields with HMGET
+✗ Run HGETALL on a replica that also serves clients: Now other clients wait.
+✗ Give the hash a shorter name: The name was never the heavy part.
+Reason: HGETALL works through the whole hash in one go, while HMGET touches only the fields it is given.
+Hay 1: "Do not carry the whole egg." Hay 2: "There is a command for some fields of a hash."
+Success: *Three fields, no waiting. The egg stays where it is.*
+
+**V37 · From the Beginning, Again** (Detective, Choice)
+Scene: After every short network break a replica needs a full resync. The primary writes a lot and logs that its backlog is too short for a partial one.
+Task: What helps?
+Answer: A larger repl-backlog-size
+✗ A smaller dataset, deleted by hand: The sync is quick now. So is the search for another job.
+✗ A shorter timeout: It notices the break sooner and starts over sooner.
+Reason: The backlog holds the latest writes, and a replica within it needs only what it missed.
+Hay 1: "How many of the latest writes are remembered?" Hay 2: "The break was longer than the memory."
+Success: *It continues where it stopped. Zip cannot imagine that.*
+
+**V38 · Changing Birds in Flight** (Order, Order)
+Scene: One primary, one replica, and a new minor version. Clients follow the primary.
+Task: Arrange the upgrade.
+Answer: upgrade the replica → wait until it is in sync again → hand over with FAILOVER → upgrade the old primary, which is now a replica
+Wrong: The primary is upgraded while everybody is sitting on it.
+Reason: FAILOVER pauses writes until the replica has caught up, then swaps the roles.
+Hay 1: "Begin with the one nobody writes to." Hay 2: "Hand over only to somebody who knows everything."
+Success: *The roles changed in the air. Nobody dropped a key.*
+
+**V39 · Who Must Leave?** (Build, Pieces: match pairs)
+Scene: Four eviction policies.
+Task: Match them.
+Answer: allkeys-lru → any key, the longest unused first; allkeys-lfu → any key, the least often used first; volatile-ttl → only keys with an expiry, the soonest to expire first; noeviction → nobody, and new data is refused
+Wrong: The goat throws out the busiest key. It was holding the door.
+Reason: The policy says which keys may go and in which order, both approximately.
+Hay 1: "The R in LRU is recently, the F in LFU is frequently." Hay 2: "volatile means: with an expiry."
+Success: *Zip would choose random. Zip always does.*
+
+**V40 · The Goat Joins the Herd** (Build, Pieces)
+Scene: The stream bells has a consumer group called herd. The consumer pixel wants up to ten messages that nobody in the group was given yet.
+Task: Build the command.
+Answer: `XREADGROUP` `GROUP herd pixel` `COUNT 10` `STREAMS bells >`
+Decoys: `STREAMS bells 0`, `GROUP pixel herd`, `XREAD`
+Wrong: The goat receives its own old messages, or joins a group called pixel.
+Reason: The special ID > asks for entries never delivered to the group, while 0 shows the pending ones of the consumer.
+Hay 1: "First the group, then the consumer." Hay 2: "A little arrow means: the new ones."
+Success: *Ten bells, all of them fresh.*
+
+**V41 · The Life of a Message** (Order, Order)
+Scene: The stream bells does not exist yet. A consumer group should handle its messages.
+Task: Arrange the steps.
+Answer: XGROUP CREATE bells herd $ MKSTREAM → XADD a message → XREADGROUP it with > → do the work → XACK it
+Wrong: The message was confirmed first. Then the worker went home.
+Reason: A group created at $ sees only later messages, and an unconfirmed message stays pending after a crash.
+Hay 1: "The group starts at what comes next." Hay 2: "Confirm only what is done."
+Success: *Rung, heard, done and ticked off.*
+
+**V42 · The Script That Never Ends** (Panic, Choice)
+Scene: Every client gets BUSY: a script is running. It was sent with EVAL, only reads, and is caught in an endless loop.
+Task: Pick the first move.
+Answer: SCRIPT KILL
+✗ kill -9 on the server: The loop ends. So does everything since the last save.
+✗ Wait until it is done: It is endless. The goat has checked, for a while.
+Reason: SCRIPT KILL ends a script that has not written anything, and the server goes on.
+Hay 1: "It has changed nothing yet." Hay 2: "There is a command for exactly this, and it may still be used."
+Success: *The loop has ended. It had counted very far.*
+
 #### Cloud Pass
 
 **C7 · Whose Job Is It?** (Quick, Choice)
