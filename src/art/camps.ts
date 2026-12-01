@@ -1,6 +1,6 @@
 import type { CampId } from '../game/types';
 import { KEEPERS } from './keepers';
-import { cliffsScene, lakeScene, ledgeLand, mountain } from './scenes';
+import { cliffsScene, farMountain, lakeScene, ledgeLand, mountain } from './scenes';
 import type { LandColors } from './scenes';
 
 interface Look {
@@ -92,15 +92,18 @@ const LOOKS: Readonly<Partial<Record<CampId, Look>>> = {
 const keeper = (camp: CampId): string =>
   `<g transform="translate(${camp === 'linux' ? 520 : 500} ${camp === 'linux' ? 520 : 500}) scale(0.82)">${KEEPERS[camp]}</g>`;
 
-function landscape(camp: CampId, look: Look, ledge: 0 | 1): string {
+function landscape(camp: CampId, look: Look, ledge: 0 | 1, closeness: number): string {
   return (
     '<svg aria-hidden="true" viewBox="0 0 1200 750">' +
     `<rect width="1200" height="750" fill="${look.skies[ledge]}"/><circle cx="650" cy="${150 - ledge * 30}" r="46" fill="${look.sun}"/>` +
-    mountain('390,330 490,500 290,500', look.far) +
-    mountain('620,340 735,500 515,500', look.far) +
-    mountain('500,200 672,500 328,500', look.main) +
-    path('M500 200 L522 238 L508 234 L498 246 L488 230 L479 236Z', '#fff8ea') +
-    mountain('430,298 551,500 315,500', look.near) +
+    farMountain(
+      closeness, 500, 500,
+      mountain('390,330 490,500 290,500', look.far) +
+        mountain('620,340 735,500 515,500', look.far) +
+        mountain('500,200 672,500 328,500', look.main) +
+        path('M500 200 L522 238 L508 234 L498 246 L488 230 L479 236Z', '#fff8ea') +
+        mountain('430,298 551,500 315,500', look.near),
+    ) +
     look.middle +
     keeper(camp) +
     ledgeLand(ledge, look.land) +
@@ -108,10 +111,11 @@ function landscape(camp: CampId, look: Look, ledge: 0 | 1): string {
   );
 }
 
-export function campScene(camp: CampId, ledge: 0 | 1): string {
-  if (camp === 'mysql') return lakeScene(ledge);
-  if (camp === 'postgres') return cliffsScene(ledge, keeper(camp));
+/** Closeness goes from 0, far from the mountain, to 1. */
+export function campScene(camp: CampId, ledge: 0 | 1, closeness = 0): string {
+  if (camp === 'mysql') return lakeScene(ledge, closeness);
+  if (camp === 'postgres') return cliffsScene(ledge, keeper(camp), closeness);
   const look = LOOKS[camp];
   if (!look) throw new Error(`No picture for ${camp}`);
-  return landscape(camp, look, ledge);
+  return landscape(camp, look, ledge, closeness);
 }

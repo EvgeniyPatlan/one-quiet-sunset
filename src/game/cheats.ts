@@ -1,10 +1,10 @@
-export type Cheat = 'helps' | 'jump';
+export type Cheat = 'helps' | 'gear' | 'lift';
 
 /** Codes are kept as fingerprints, so reading this file does not give them away. */
 const CODES: ReadonlyMap<number, Cheat> = new Map([
   [2185665923, 'helps'],
-  [922751567, 'jump'],
-  [1150214142, 'jump'],
+  [922751567, 'gear'],
+  [1150214142, 'lift'],
 ]);
 
 /** 32-bit FNV-1a. */

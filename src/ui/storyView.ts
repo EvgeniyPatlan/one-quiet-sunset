@@ -97,7 +97,7 @@ export function lastAlertView(s: GameState, onSilence: () => void, onFly: () => 
     el('div', { class: 'choices' }, choices),
   );
   return el('main', { class: 'summit' }, [
-    el('div', { class: 'world' }, [drawingNode(sunsetScene(s.hayLeftTotal, s.passed)), pager]),
+    el('div', { class: 'world' }, [drawingNode(sunsetScene(s.hayLeftTotal, s.passed, '', s.geared)), pager]),
     card,
   ]);
 }
@@ -111,7 +111,7 @@ export const companyOf = (s: GameState, arriving: boolean): string =>
 /** Silence, and a picnic. The lights wait for the sunset. */
 export function picnicView(s: GameState, onWatch: () => void): HTMLElement {
   return el('main', { class: 'summit' }, [
-    el('div', { class: 'world' }, [drawingNode(sunsetScene(s.hayLeftTotal, 0, companyOf(s, true)))]),
+    el('div', { class: 'world' }, [drawingNode(sunsetScene(s.hayLeftTotal, 0, companyOf(s, true), s.geared))]),
     el('section', { class: 'card', tabindex: '-1', 'data-key': 'summit' }, [
       el('h1', {}, [STORY.picnic.title]),
       el('p', {}, [STORY.picnic.arrive]),

@@ -92,6 +92,17 @@ pre { margin: 0; padding: 14px; background: var(--wash); border-radius: 12px; fo
 .sound[aria-pressed='false'] .waves, .sound[aria-pressed='true'] .slash { display: none; }
 .arriving { animation: arrive 500ms ease-out backwards; }
 @keyframes arrive { 0% { opacity: 0; transform: translateX(60px); } 60% { transform: translateY(-14px); } }
+.route { position: absolute; inset: 0; }
+/* The map replaces the whole picture, so its signs have the place to themselves. */
+.stage.mapping .badges, .stage.mapping .bubble, .stage.mapping .goat { visibility: hidden; }
+.stage.mapping[data-ledge] .world { top: auto; bottom: 0; }
+.place-name { font: 700 19px 'Baloo 2', system-ui, sans-serif; fill: #14354a; paint-order: stroke; stroke: rgb(255 255 255 / 75%); stroke-width: 5px; stroke-linejoin: round; }
+.hiker-height { font: 800 20px 'Baloo 2', system-ui, sans-serif; fill: #fff; }
+.walked { stroke-dasharray: 1; animation: walked 1400ms ease-in-out backwards; }
+/* The rotor only shimmers: fast blinking is hard on the eyes. */
+.rotor { transform-box: fill-box; transform-origin: center; animation: rotor 500ms ease-in-out infinite alternate; }
+@keyframes rotor { from { transform: scaleX(1); } to { transform: scaleX(0.72); } }
+@keyframes walked { from { stroke-dashoffset: 1; } }
 .pager-line { font-weight: 700; border-top: 2px dashed #8aa796; padding-top: 10px; }
 .intro { background: #2e2850; }
 .rules { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
@@ -132,6 +143,9 @@ button:disabled, button[aria-disabled='true'] { cursor: not-allowed; background:
 }
 @media (pointer: coarse) {
   .sound { width: 44px; height: 44px; }
+}
+@media (max-width: 360px) {
+  .on-right { display: none; }
 }
 @media (max-width: 340px) {
   .badge { font-size: 16px; padding-inline: 10px; }

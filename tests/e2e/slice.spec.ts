@@ -102,7 +102,7 @@ test('every pose', async ({ page }) => {
     const path = '/src/art/goat.ts';
     const { goatSvg } = await import(/* @vite-ignore */ path);
     const poses = ['ready', 'happy', 'confused', 'paged', 'headbutt', 'tumble', 'peace'];
-    document.body.innerHTML = `<div style="display:grid;grid-template-columns:repeat(4,300px);background:#8fc4d8">${poses.map(goatSvg).join('')}</div>`;
+    document.body.innerHTML = `<div style="display:grid;grid-template-columns:repeat(4,300px);background:#8fc4d8">${poses.map((p) => goatSvg(p)).join('')}</div>`;
   });
   await page.screenshot({ path: `${SHOTS}/poses.png` });
 });
@@ -134,7 +134,7 @@ test('a double click on Try the fix counts once', async ({ page }) => {
   for (const name of [GE, 'AND', LT]) await button(page, name).click();
   await button(page, 'Try the fix').dblclick();
   await expect(button(page, 'Climb on')).toBeVisible();
-  await expect(page.getByText('800 m')).toBeVisible();
+  await expect(page.locator('[data-part="route"]')).toHaveAttribute('data-height', '1500');
 });
 
 test('letting go of a piece after its level is over does not break the next level', async ({ page }) => {

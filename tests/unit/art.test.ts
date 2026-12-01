@@ -30,7 +30,7 @@ test.each(POSES)('pose %s is one labelled drawing', (pose) => {
 });
 
 test('poses look different from each other', () => {
-  expect(new Set(POSES.map(goatSvg)).size).toBe(POSES.length);
+  expect(new Set(POSES.map((p) => goatSvg(p))).size).toBe(POSES.length);
 });
 
 test('the pager is gone only when Pixel is at peace', () => {
