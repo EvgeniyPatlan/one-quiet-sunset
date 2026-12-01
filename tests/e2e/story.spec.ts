@@ -62,10 +62,10 @@ test('the game opens with the story, and it can be played by keyboard', async ({
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
-  await expect(page.getByText('Correction. 42.')).toBeVisible();
-  await page.keyboard.press('Tab');
+  await expect(page.getByText('Correction. 28.')).toBeVisible();
+  await button(page, 'Start climbing').focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByText('Linux Valley')).toBeVisible();
+  await expect(page.locator('.badge', { hasText: 'Linux Valley' })).toBeVisible();
 });
 
 test('with reduced motion nothing moves and the Pager is simply gone', async ({ page }) => {

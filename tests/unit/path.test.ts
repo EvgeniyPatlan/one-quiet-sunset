@@ -84,8 +84,9 @@ test('the sunset holds a whole climb: every light, and a pile of hay that fits',
 
 test('Postgres waits until its camp is near', () => {
   let warmed = 0;
-  const runner: SqlRunner = { warm: () => { warmed++; }, rest: () => undefined, run: () => new Promise(() => undefined), destroy: () => undefined };
-  mount(['M2', 'P2', 'P4', 'P6', 'P1'].map(byId), { runner });
+  const runner: SqlRunner = { isReady: () => true, warm: () => { warmed++; }, rest: () => undefined, run: () => new Promise(() => undefined), destroy: () => undefined };
+  const choices = LEVELS.filter((l) => l.answer.kind === 'choice').slice(0, 13);
+  mount([...choices, byId('P1')], { runner });
   expect(warmed).toBe(0);
   app.dispatch(RIGHT);
   app.dispatch(NEXT);
@@ -97,7 +98,7 @@ test('Postgres waits until its camp is near', () => {
 
 test('Postgres is put away once no level ahead needs it', () => {
   let rested = 0;
-  const runner: SqlRunner = { warm: () => undefined, rest: () => { rested++; }, run: () => new Promise(() => undefined), destroy: () => undefined };
+  const runner: SqlRunner = { isReady: () => true, warm: () => undefined, rest: () => { rested++; }, run: () => new Promise(() => undefined), destroy: () => undefined };
   mount(['P2', 'P1'].map(byId), { runner });
   expect(rested).toBe(0);
   app.destroy();

@@ -118,6 +118,17 @@ test('rest stops the spare, and the next run starts a new one', async () => {
   expect(await result).toEqual(ROWS);
 });
 
+test('it can say whether a query would start at once', () => {
+  const r = runner();
+  expect(r.isReady()).toBe(false);
+  r.warm();
+  expect(r.isReady()).toBe(false);
+  made[0]!.say('ready');
+  expect(r.isReady()).toBe(true);
+  r.rest();
+  expect(r.isReady()).toBe(false);
+});
+
 test('destroy stops everything and settles a waiting run', async () => {
   const r = runner();
   const result = r.run('SELECT 1');

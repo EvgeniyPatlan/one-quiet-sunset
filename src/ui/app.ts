@@ -7,7 +7,8 @@ import { judgeSql } from '../game/sqlJudge';
 import type { SqlOutcome } from '../game/sqlJudge';
 import type { Level } from '../game/types';
 import { STORY } from '../content/story';
-import { shuffle } from '../game/draw';
+import { CHOICE, choiceOf, shuffle } from '../game/draw';
+import type { Choice } from '../game/draw';
 import { soundFor } from '../sound/sound';
 import type { Sound, SoundName } from '../sound/sound';
 import type { SqlRunner } from '../sql/runner';
@@ -21,7 +22,8 @@ import { breakView } from './breakView';
 import type { BreakView } from './breakView';
 import { flightView } from './flightView';
 import type { FlightView } from './flightView';
-import { companyOf, introView, lastAlertView, picnicView, resumeView } from './storyView';
+import { companyOf, introView, lastAlertView, picnicView, resumeView, routeView } from './storyView';
+import type { RouteSetting } from './storyView';
 import { soundButton } from './soundButton';
 import { summitView } from './summitView';
 
@@ -30,6 +32,8 @@ export interface AppOptions {
   readonly rng: Rng;
   /** Levels for the next climb. Without it, the same levels are climbed again. */
   readonly redraw?: () => readonly Level[];
+  /** Draws the levels of a route the player has chosen. */
+  readonly route?: (choice: Choice) => readonly Level[];
   /** Runs SQL. Without it, only reference answers pass. */
   readonly runner?: SqlRunner;
   /** Tells the story: the opening, the Pager between levels and its last alert. */
@@ -65,7 +69,7 @@ function hayLine(s: GameState): string | undefined {
 
 /** What a screen reader should hear after an action, if anything. */
 function announcement(action: Action, s: GameState): string | undefined {
-  if (s.phase === 'checking') return UI.checking;
+  if (s.phase === 'checking') return undefined;
   if (action.type === 'submit' || action.type === 'judged') return s.again;
   if (action.type === 'hay') return hayLine(s);
   if (action.type === 'help') return UI.helpGiven;
@@ -136,8 +140,8 @@ async function runSql(runner: SqlRunner | undefined, sql: string): Promise<SqlOu
   }
 }
 
-/** Postgres is a large download, so it starts only a few ledges ahead. */
-const SQL_AHEAD = 3;
+/** Postgres is a large download, so it starts well ahead, but not before it is needed at all. */
+const SQL_AHEAD = 12;
 const needsSql = ({ levels, index }: GameState): boolean =>
   levels.slice(index, index + SQL_AHEAD).some((l) => l.answer.kind === 'sql');
 
@@ -150,12 +154,14 @@ function focusFor(before: GameState, s: GameState): 'same' | 'top' | string {
   return RESULT_FOCUS[s.phase] ?? (before.phase === 'checking' ? 'text' : 'heading');
 }
 
-export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story = false, storage, pool = levels, sound, breaks = false }: AppOptions): AppHandle {
+export function mountApp(root: HTMLElement, { levels, rng, redraw, route, runner, story = false, storage, pool = levels, sound, breaks = false }: AppOptions): AppHandle {
   let state: GameState = { ...newGame(levels), breaks };
   let draft = newDraft(currentLevel(state), rng);
   let codeOpen = false;
   let destroyed = false;
   let reading = false;
+  let choice = CHOICE;
+  let waiting: string = UI.checking;
   let rest: BreakView | undefined;
   let flight: FlightView | undefined;
   // Set when the player starts over, so the first action replaces the kept climb.
@@ -181,7 +187,7 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
   };
 
   const renderPanel = (): void => {
-    const next = levelView({ state, draft, codeOpen, dispatch, setDraft, setText, submit, pagerLine: pagerLine() });
+    const next = levelView({ state, draft, codeOpen, dispatch, setDraft, setText, submit, waiting, pagerLine: pagerLine() });
     panel.replaceWith(next);
     panel = next;
     stage.update(state);
@@ -226,7 +232,7 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
   const climbAgain = (): void => {
     clearTimeout(beep);
     startingOver = true;
-    state = { ...newGame(redraw?.() ?? levels, state.timerOn, state.run), breaks };
+    state = { ...newGame(route?.(choice) ?? redraw?.() ?? levels, state.timerOn, state.run), breaks };
     pagerLines = shuffle(STORY.pagerLines, rng);
     warm();
     draft = newDraft(currentLevel(state), rng);
@@ -249,6 +255,7 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
 
   const submit = (): void => {
     const submission = submissionOf(currentLevel(state), draft);
+    waiting = !runner || runner.isReady() ? UI.checking : UI.loading;
     if (submission) dispatch({ type: 'submit', submission });
   };
 
@@ -261,7 +268,7 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
 
   const showSunset = (): void => {
     clearTimeout(beep);
-    view.replaceChildren(summitView(state, climbAgain, story ? companyOf(state, false) : ''));
+    view.replaceChildren(summitView(state, climbAgain, story ? companyOf(state, false) : '', route && changeRoute));
     sound?.play('sunset');
     if (!story) return;
     beep = setTimeout(() => {
@@ -342,7 +349,7 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
     if (action.type === 'help') draft = solvedDraft(draft, currentLevel(state));
     const known = action.type === 'cheat' && state.notice !== 'unknown';
     if (known) codeOpen = false;
-    const spoken = announcement(action, state);
+    const spoken = state.phase === 'checking' ? waiting : announcement(action, state);
     if (spoken !== undefined) announce(announcer, spoken);
     show(before);
     if (known && state.index === before.index) focusKey(root, state.helpsTaken ? 'help' : 'heading');
@@ -371,13 +378,39 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
     }
     openAtTop(root, 'heading');
   };
+  const routeSetting = (): RouteSetting | undefined =>
+    route && {
+      choice,
+      onChange: (next) => {
+        choice = next;
+      },
+    };
+
+  /** The route is drawn only now, when the choice is final. */
+  const climbChosen = (): void => {
+    reading = false;
+    climbAgain();
+  };
+
+  const changeRoute = (): void => {
+    const setting = routeSetting();
+    if (!setting) return;
+    clearTimeout(beep);
+    reading = true;
+    view.replaceChildren(routeView(setting, climbChosen));
+    openAtTop(root, 'heading');
+  };
+
   const begin = (): void => {
     warm();
-    view.replaceChildren(introView(levels.length, start, () => sound?.play('page')));
+    view.replaceChildren(
+      introView({ alerts: levels.length, route: routeSetting(), onStart: route ? climbChosen : start, onLook: () => sound?.play('page') }),
+    );
   };
 
   const resume = (saved: GameState): void => {
     state = { ...saved, breaks };
+    choice = choiceOf(saved.levels);
     const level = currentLevel(state);
     const fresh = newDraft(level, rng);
     draft = state.helped ? solvedDraft(fresh, level) : fresh;

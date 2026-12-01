@@ -1,9 +1,7 @@
-import type { Level } from './types';
+import type { CampId, Level } from './types';
 
 /** Returns a number from 0 up to, but not including, 1. */
 export type Rng = () => number;
-
-const GENTLE_COUNT = 3;
 
 export function shuffle<T>(xs: readonly T[], rng: Rng): readonly T[] {
   const keyed = xs.map((x) => ({ x, key: rng() }));
@@ -11,10 +9,33 @@ export function shuffle<T>(xs: readonly T[], rng: Rng): readonly T[] {
   return [...keyed].reverse().sort((a, b) => a.key - b.key).map(({ x }) => x);
 }
 
-/** One long path through every camp: its gentle levels first, then its steep ones, each group shuffled. */
-export function drawClimb(camps: readonly (readonly Level[])[], rng: Rng): readonly Level[] {
-  return camps.flatMap((camp) => [
-    ...shuffle(camp.slice(0, GENTLE_COUNT), rng),
-    ...shuffle(camp.slice(GENTLE_COUNT), rng),
-  ]);
+export const LENGTHS = [2, 4, 6] as const;
+
+/** What the player wants to climb. */
+export interface Choice {
+  readonly perCamp: (typeof LENGTHS)[number];
+  readonly camps: readonly CampId[];
+}
+
+const ALL_CAMPS: readonly CampId[] = ['linux', 'network', 'mysql', 'mongo', 'postgres', 'valkey', 'cloud'];
+
+export const CHOICE: Choice = { perCamp: 4, camps: ALL_CAMPS };
+
+/** The chosen camps in climbing order. In each, gentle levels first, then steep ones, drawn at random. */
+export function drawRoute(pool: Readonly<Record<CampId, readonly Level[]>>, { perCamp, camps }: Choice, rng: Rng): readonly Level[] {
+  const wanted = ALL_CAMPS.filter((camp) => camps.length === 0 || camps.includes(camp));
+  return wanted.flatMap((camp) => {
+    const levels = pool[camp];
+    const half = levels.length / 2;
+    const gentle = shuffle(levels.slice(0, half), rng).slice(0, Math.ceil(perCamp / 2));
+    return [...gentle, ...shuffle(levels.slice(half), rng).slice(0, Math.floor(perCamp / 2))];
+  });
+}
+
+/** The choice a climb was drawn from, as near as its levels tell. */
+export function choiceOf(levels: readonly Level[]): Choice {
+  const camps = ALL_CAMPS.filter((camp) => levels.some((l) => l.camp === camp));
+  const average = levels.length / Math.max(1, camps.length);
+  const perCamp = LENGTHS.find((n) => n >= average) ?? 6;
+  return { perCamp, camps };
 }

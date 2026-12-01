@@ -23,6 +23,8 @@ export interface LevelProps {
   /** Remembers typed text without a redraw, which would disturb the caret. */
   readonly setText: (text: string) => void;
   readonly submit: () => void;
+  /** Shown while an answer is being checked. */
+  readonly waiting: string;
   /** What the Pager has to say once this level is won. */
   readonly pagerLine?: string;
 }
@@ -168,7 +170,7 @@ function playingView(props: LevelProps, level: Level): HTMLElement[] {
   const { state, dispatch } = props;
   return [
     answerView(level, props),
-    ...(state.phase === 'checking' ? [el('p', { class: 'again-note' }, [UI.checking])] : []),
+    ...(state.phase === 'checking' ? [el('p', { class: 'again-note' }, [props.waiting])] : []),
     ...(state.again === undefined ? [] : [el('p', { class: 'again-note' }, [state.again])]),
     ...hintsView(state),
     el('p', { class: 'attempts' }, [UI.attempts(ATTEMPTS - state.tries)]),

@@ -20,6 +20,16 @@ export const STORY = {
     'Stuck? Eat hay. Every level has three bales, and the third one shows the answer but costs a life.',
   ],
   start: 'Start climbing',
+  route: {
+    title: 'Choose your route',
+    length: 'How long?',
+    lengths: { 2: 'Short', 4: 'Medium', 6: 'Long' },
+    count: (n: number): string => `${n} per camp`,
+    camps: 'Which camps?',
+    total: (n: number): string => `${n} ${n === 1 ? 'question' : 'questions'} to the summit.`,
+    none: 'Pick at least one camp.',
+    change: 'Choose another route',
+  },
   pager,
   pagerLines: [
     "Disk is 81% full. I thought you'd like to worry.",

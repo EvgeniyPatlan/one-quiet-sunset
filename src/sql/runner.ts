@@ -6,13 +6,15 @@ export interface SqlRunner {
   warm(): void;
   /** Stops a sandbox that is not needed for now. */
   rest(): void;
+  /** True when a query would start at once. */
+  isReady(): boolean;
   run(sql: string): Promise<SqlOutcome>;
   destroy(): void;
 }
 
 /** A query has this long, startup not included. */
 export const QUERY_MS = 3000;
-export const START_MS = 30000;
+export const START_MS = 60000;
 
 interface Lane {
   readonly worker: Worker;
@@ -102,7 +104,7 @@ export function createRunner(makeWorker: () => Worker): SqlRunner {
     stops.forEach((stop) => stop());
   };
 
-  return { warm, rest, run, destroy };
+  return { warm, rest, isReady: () => spare?.state === 'ready', run, destroy };
 }
 
 export const browserRunner = (): SqlRunner =>

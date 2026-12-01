@@ -89,6 +89,17 @@ button { font: inherit; color: inherit; cursor: pointer; min-height: 48px; borde
 @keyframes ripple { from { transform: translateX(-12px); } to { transform: translateX(16px); } }
 @keyframes twinkle { 50% { opacity: 0.35; } }
 @keyframes snow { from { transform: translate(-14px, var(--up)); } to { transform: translate(22px, var(--down)); } }
+.chooser { display: grid; gap: 10px; }
+.chooser fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.chooser legend { padding: 0; font-weight: 800; }
+.picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 4px; }
+.picks:has([type='radio']) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.picks .pick { padding: 4px 8px; font-size: 16px; line-height: 1.15; }
+.pick small { display: none; }
+.pick { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px; border: 2px solid #5c8ca3; border-radius: 12px; background: var(--wash); cursor: pointer; }
+.pick:has(input:checked) { border-color: var(--ink); background: #fff4d8; font-weight: 700; }
+.pick input { width: 20px; height: 20px; margin: 0; accent-color: #b23b1c; }
+.pick:focus-within { outline: 4px solid #e8663d; outline-offset: 2px; }
 @keyframes breathe { 50% { transform: scale(1.012, 1.03); } }
 @keyframes wag { 0%, 78%, 100% { transform: rotate(0); } 82%, 90% { transform: rotate(-16deg); } 86%, 94% { transform: rotate(12deg); } }
 @keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.08); } }
