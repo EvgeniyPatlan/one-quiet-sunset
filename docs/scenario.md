@@ -2129,7 +2129,7 @@ Task: Why?
 Answer: A plain SET removes the old expiry
 ✗ Moss never expires: The goat tested this theory. It does, and slowly.
 ✗ TTL shows minutes: It shows seconds, and -1 is no number of either.
-Reason: SET replaces the value and its expiry, unless KEEPTTL or a new expiry is given.
+Reason: A plain SET drops the old expiry. KEEPTTL keeps it, and EX or PX gives a new one.
 Hay 1: "A new value, a new life." Hay 2: "KEEPTTL would have kept it."
 Success: *KEEPTTL. The session leaves on time and takes its moss.*
 
@@ -2138,7 +2138,7 @@ Scene: goat:1 is a hash.
 Task: Give it the name Pixel and a red hat, in one command.
 Answer: `HSET` `goat:1` `name Pixel` `hat red`; or `HSET` `goat:1` `hat red` `name Pixel`
 Decoys: `HGET`, `SADD`, `hat=red`
-Wrong: The goat is now a set of four words. One of them is hat.
+Wrong: The goat is offered a set of four words. It is a hash and declines.
 Reason: HSET takes the key and then any number of field and value pairs.
 Hay 1: "Hash commands begin with H." Hay 2: "Field, value, field, value."
 Success: *Pixel, in a red hat, in one step.*
@@ -2149,9 +2149,9 @@ Task: What is wrong?
 Answer: nest:1 already holds something that is not a list
 ✗ twig is not a valid value: Every string is valid. Even twig.
 ✗ The list is full: It would be a list then. It is not.
-Reason: A key holds one type of value, and commands for another type are refused.
+Reason: A key holds one type of value, and list commands refuse any other type.
 Hay 1: "The key has a type already." Hay 2: "TYPE nest:1 will tell you."
-Success: *TYPE says: string. It says "TODO: list".*
+Success: *TYPE says: string. The string says "TODO: list".*
 
 **V19 · Four Ways to Remember** (Build, Pieces: match pairs)
 Scene: Four words about persistence.
@@ -2234,21 +2234,21 @@ Success: *It was caching the wrong thing. Very reliably.*
 **V27 · The Open Window** (Quick, Choice)
 Scene: A client on another machine gets: DENIED. The server is running in protected mode.
 Task: What is the right way to let it in?
-Answer: Listen only on the needed address, set up users and passwords, and limit who can reach the port
+Answer: Listen only on the needed address, set passwords, also for the default user, and limit who can reach the port
 ✗ protected-mode no, on every address: The whole internet says hello. Some of it stays.
 ✗ FLUSHALL: There is nothing left to protect. That is one way.
-Reason: Protected mode guards a server without a password, and authentication and network limits should replace it.
+Reason: Protected mode steps in while the default user has no password, and authentication and network limits should replace it.
 Hay 1: "It noticed that nobody needs a key." Hay 2: "Who may come, through which door, with which key?"
 Success: *One door, one key, one guest.*
 
 **V28 · Slow, but Not in the Log** (Detective, Choice)
-Scene: Clients wait 200 ms for some answers. SLOWLOG shows no command over 1 ms.
+Scene: Clients wait 200 ms for some answers. SLOWLOG records everything over 1 ms, and it is empty.
 Task: What does that tell you?
 Answer: The wait is outside the execution: in the network, in the queue or in a pause of the whole process
 ✗ The clients imagine it: The goat tells them so. They wait 200 ms before they answer.
 ✗ SLOWLOG is broken: It is honest. It was asked about something else.
 Reason: SLOWLOG counts only the time a command executes, not the time it waits before or the reply travels.
-Hay 1: "It measures the cooking, not the queue." Hay 2: "Swapping and forking pause everybody."
+Hay 1: "It measures the cooking, not the queue." Hay 2: "A fork can pause everybody, and it is not a slow command."
 Success: *Found: a fork on a host with a very large nest.*
 
 **V29 · Not in One Place** (Detective, Choice)
@@ -2266,7 +2266,7 @@ Scene: In a healthy, settled cluster a client keeps failing with MOVED 3999 10.0
 Task: What is wrong?
 Answer: The client does not speak the cluster protocol and does not follow the redirection
 ✗ The node 10.0.0.7 is down: It is up, and wondering why nobody comes.
-✗ The key was deleted: It lives at 10.0.0.7. The note says so.
+✗ The key was deleted: A deleted key gets the same note. The note is about the slot.
 Reason: MOVED tells the client which node serves the slot, and a cluster-aware client goes there and remembers.
 Hay 1: "The note says where to go." Hay 2: "Who should read it?"
 Success: *A cluster-aware client. It reads notes.*
@@ -2284,8 +2284,8 @@ Success: *The goat WAITs now. Zip does not know for what.*
 **V32 · Somebody Else's Lock** (Detective, Choice)
 Scene: A worker held a lock for 5 seconds but needed 8. Then it ran DEL on the lock, which by then belonged to another worker.
 Task: How should a lock be released?
-Answer: Compare the token and delete in one atomic step, for example in a script
-✗ GET the token, then DEL if it matches: Between the two steps the owner can change. It did.
+Answer: Compare the token and delete in one atomic step, for example in a script, or with DELIFEQ in Valkey 9
+✗ GET the token, then DEL if it matches: Between the two steps the owner can change. One day it does.
 ✗ FLUSHALL, to be sure: All locks are open. So is everything else.
 Reason: Without an atomic check, the lock can expire and be taken between the check and the delete.
 Hay 1: "Only if it is still mine." Hay 2: "Checking and deleting must not be separated."
@@ -2294,12 +2294,12 @@ Success: *The bell rings once. The other goat keeps its turn.*
 **V33 · Everything, All at Once** (Panic, Choice)
 Scene: Somebody ran FLUSHALL. The AOF is on and has not been rewritten since. No replica exists.
 Task: Pick the first move.
-Answer: Stop the server with SHUTDOWN NOSAVE, copy the AOF, and remove the FLUSHALL from its end before starting
+Answer: Stop the server with SHUTDOWN NOSAVE, copy the AOF directory, and remove the FLUSHALL from the newest file before starting
 ✗ BGREWRITEAOF: The diary is rewritten. It is very short now.
 ✗ Restart and hope: It reads the diary to the end. The end says FLUSHALL.
-Reason: The log still holds all the writes before the FLUSHALL, as long as it is not rewritten.
+Reason: The AOF still holds everything from before the FLUSHALL, as long as it is not rewritten.
 Hay 1: "The diary still knows everything." Hay 2: "Let nothing rewrite it."
-Success: *One line shorter, two million keys longer.*
+Success: *One command shorter, two million keys longer.*
 
 **V34 · I Refuse to Write** (Panic, Choice)
 Scene: All writes fail with MISCONF: the last background save failed. The log says: No space left on device.
@@ -2309,7 +2309,7 @@ Answer: Free or add disk space, then let a background save succeed
 ✗ Delete the last good snapshot to make room: There is room now. There is nothing to fall back on.
 Reason: By default writes stop when saving fails, and they resume after a successful save.
 Hay 1: "It cannot save and will not pretend." Hay 2: "What does the disk need?"
-Success: *BGSAVE says OK. Zip has forgotten the whole quarrel.*
+Success: *INFO says rdb_last_bgsave_status:ok. Zip has forgotten the whole quarrel.*
 
 **V35 · Copying Emptiness** (Detective, Choice)
 Scene: A primary without persistence crashed and was restarted at once by its supervisor. A minute later all replicas were empty too.
@@ -2355,14 +2355,14 @@ Scene: Four eviction policies.
 Task: Match them.
 Answer: allkeys-lru → any key, the longest unused first; allkeys-lfu → any key, the least often used first; volatile-ttl → only keys with an expiry, the soonest to expire first; noeviction → nobody, and new data is refused
 Wrong: The goat throws out the busiest key. It was holding the door.
-Reason: The policy says which keys may go and in which order, both approximately.
+Reason: The policy says which keys may go, and, approximately, in which order.
 Hay 1: "The R in LRU is recently, the F in LFU is frequently." Hay 2: "volatile means: with an expiry."
 Success: *Zip would choose random. Zip always does.*
 
 **V40 · The Goat Joins the Herd** (Build, Pieces)
 Scene: The stream bells has a consumer group called herd. The consumer pixel wants up to ten messages that nobody in the group was given yet.
 Task: Build the command.
-Answer: `XREADGROUP` `GROUP herd pixel` `COUNT 10` `STREAMS bells >`
+Answer: `XREADGROUP` `GROUP herd pixel` `COUNT 10` `STREAMS bells >`; or `XREADGROUP` `COUNT 10` `GROUP herd pixel` `STREAMS bells >`
 Decoys: `STREAMS bells 0`, `GROUP pixel herd`, `XREAD`
 Wrong: The goat receives its own old messages, or joins a group called pixel.
 Reason: The special ID > asks for entries never delivered to the group, while 0 shows the pending ones of the consumer.
@@ -2382,7 +2382,7 @@ Success: *Rung, heard, done and ticked off.*
 Scene: Every client gets BUSY: a script is running. It was sent with EVAL, only reads, and is caught in an endless loop.
 Task: Pick the first move.
 Answer: SCRIPT KILL
-✗ kill -9 on the server: The loop ends. So does everything since the last save.
+✗ kill -9 on the server: The loop ends. So may everything that was not saved yet.
 ✗ Wait until it is done: It is endless. The goat has checked, for a while.
 Reason: SCRIPT KILL ends a script that has not written anything, and the server goes on.
 Hay 1: "It has changed nothing yet." Hay 2: "There is a command for exactly this, and it may still be used."

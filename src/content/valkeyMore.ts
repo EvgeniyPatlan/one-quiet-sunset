@@ -88,7 +88,7 @@ export const VALKEY_MORE_GENTLE: readonly Level[] = [
         },
       ],
     },
-    reason: 'SET replaces the value and its expiry, unless KEEPTTL or a new expiry is given.',
+    reason: 'A plain SET drops the old expiry. KEEPTTL keeps it, and EX or PX gives a new one.',
     hay: ['A new value, a new life.', 'KEEPTTL would have kept it.'],
     success: 'KEEPTTL. The session leaves on time and takes its moss.',
   },
@@ -106,7 +106,7 @@ export const VALKEY_MORE_GENTLE: readonly Level[] = [
         ['HSET', 'goat:1', 'hat red', 'name Pixel'],
       ],
       decoys: ['HGET', 'SADD', 'hat=red'],
-      disaster: 'The goat is now a set of four words. One of them is hat.',
+      disaster: 'The goat is offered a set of four words. It is a hash and declines.',
     },
     reason: 'HSET takes the key and then any number of field and value pairs.',
     hay: ['Hash commands begin with H.', 'Field, value, field, value.'],
@@ -133,9 +133,9 @@ export const VALKEY_MORE_GENTLE: readonly Level[] = [
         },
       ],
     },
-    reason: 'A key holds one type of value, and commands for another type are refused.',
+    reason: 'A key holds one type of value, and list commands refuse any other type.',
     hay: ['The key has a type already.', 'TYPE nest:1 will tell you.'],
-    success: 'TYPE says: string. It says "TODO: list".',
+    success: 'TYPE says: string. The string says "TODO: list".',
   },
   {
     id: 'V19',
@@ -328,7 +328,7 @@ export const VALKEY_MORE_GENTLE: readonly Level[] = [
     answer: {
       kind: 'choice',
       options: [
-        { text: 'Listen only on the needed address, set up users and passwords, and limit who can reach the port' },
+        { text: 'Listen only on the needed address, set passwords, also for the default user, and limit who can reach the port' },
         {
           text: 'protected-mode no, on every address',
           disaster: 'The whole internet says hello. Some of it stays.',
@@ -339,7 +339,7 @@ export const VALKEY_MORE_GENTLE: readonly Level[] = [
         },
       ],
     },
-    reason: 'Protected mode guards a server without a password, and authentication and network limits should replace it.',
+    reason: 'Protected mode steps in while the default user has no password, and authentication and network limits should replace it.',
     hay: ['It noticed that nobody needs a key.', 'Who may come, through which door, with which key?'],
     success: 'One door, one key, one guest.',
   },
@@ -351,7 +351,7 @@ export const VALKEY_MORE_STEEP: readonly Level[] = [
     camp: 'valkey',
     name: 'Slow, but Not in the Log',
     type: 'Detective',
-    scene: 'Clients wait 200 ms for some answers. SLOWLOG shows no command over 1 ms.',
+    scene: 'Clients wait 200 ms for some answers. SLOWLOG records everything over 1 ms, and it is empty.',
     task: 'What does that tell you?',
     answer: {
       kind: 'choice',
@@ -368,7 +368,7 @@ export const VALKEY_MORE_STEEP: readonly Level[] = [
       ],
     },
     reason: 'SLOWLOG counts only the time a command executes, not the time it waits before or the reply travels.',
-    hay: ['It measures the cooking, not the queue.', 'Swapping and forking pause everybody.'],
+    hay: ['It measures the cooking, not the queue.', 'A fork can pause everybody, and it is not a slow command.'],
     success: 'Found: a fork on a host with a very large nest.',
   },
   {
@@ -413,7 +413,7 @@ export const VALKEY_MORE_STEEP: readonly Level[] = [
         },
         {
           text: 'The key was deleted',
-          disaster: 'It lives at 10.0.0.7. The note says so.',
+          disaster: 'A deleted key gets the same note. The note is about the slot.',
         },
       ],
     },
@@ -456,10 +456,10 @@ export const VALKEY_MORE_STEEP: readonly Level[] = [
     answer: {
       kind: 'choice',
       options: [
-        { text: 'Compare the token and delete in one atomic step, for example in a script' },
+        { text: 'Compare the token and delete in one atomic step, for example in a script, or with DELIFEQ in Valkey 9' },
         {
           text: 'GET the token, then DEL if it matches',
-          disaster: 'Between the two steps the owner can change. It did.',
+          disaster: 'Between the two steps the owner can change. One day it does.',
         },
         {
           text: 'FLUSHALL, to be sure',
@@ -481,7 +481,7 @@ export const VALKEY_MORE_STEEP: readonly Level[] = [
     answer: {
       kind: 'choice',
       options: [
-        { text: 'Stop the server with SHUTDOWN NOSAVE, copy the AOF, and remove the FLUSHALL from its end before starting' },
+        { text: 'Stop the server with SHUTDOWN NOSAVE, copy the AOF directory, and remove the FLUSHALL from the newest file before starting' },
         {
           text: 'BGREWRITEAOF',
           disaster: 'The diary is rewritten. It is very short now.',
@@ -492,9 +492,9 @@ export const VALKEY_MORE_STEEP: readonly Level[] = [
         },
       ],
     },
-    reason: 'The log still holds all the writes before the FLUSHALL, as long as it is not rewritten.',
+    reason: 'The AOF still holds everything from before the FLUSHALL, as long as it is not rewritten.',
     hay: ['The diary still knows everything.', 'Let nothing rewrite it.'],
-    success: 'One line shorter, two million keys longer.',
+    success: 'One command shorter, two million keys longer.',
   },
   {
     id: 'V34',
@@ -519,7 +519,7 @@ export const VALKEY_MORE_STEEP: readonly Level[] = [
     },
     reason: 'By default writes stop when saving fails, and they resume after a successful save.',
     hay: ['It cannot save and will not pretend.', 'What does the disk need?'],
-    success: 'BGSAVE says OK. Zip has forgotten the whole quarrel.',
+    success: 'INFO says rdb_last_bgsave_status:ok. Zip has forgotten the whole quarrel.',
   },
   {
     id: 'V35',
@@ -634,7 +634,7 @@ export const VALKEY_MORE_STEEP: readonly Level[] = [
       ],
       disaster: 'The goat throws out the busiest key. It was holding the door.',
     },
-    reason: 'The policy says which keys may go and in which order, both approximately.',
+    reason: 'The policy says which keys may go, and, approximately, in which order.',
     hay: ['The R in LRU is recently, the F in LFU is frequently.', 'volatile means: with an expiry.'],
     success: 'Zip would choose random. Zip always does.',
   },
@@ -649,6 +649,7 @@ export const VALKEY_MORE_STEEP: readonly Level[] = [
       kind: 'pieces',
       accepted: [
         ['XREADGROUP', 'GROUP herd pixel', 'COUNT 10', 'STREAMS bells >'],
+        ['XREADGROUP', 'COUNT 10', 'GROUP herd pixel', 'STREAMS bells >'],
       ],
       decoys: ['STREAMS bells 0', 'GROUP pixel herd', 'XREAD'],
       disaster: 'The goat receives its own old messages, or joins a group called pixel.',
@@ -692,7 +693,7 @@ export const VALKEY_MORE_STEEP: readonly Level[] = [
         { text: 'SCRIPT KILL' },
         {
           text: 'kill -9 on the server',
-          disaster: 'The loop ends. So does everything since the last save.',
+          disaster: 'The loop ends. So may everything that was not saved yet.',
         },
         {
           text: 'Wait until it is done',
