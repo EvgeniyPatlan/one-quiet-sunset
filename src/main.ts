@@ -15,4 +15,17 @@ const draw = () => drawClimb(Object.values(CAMPS), Math.random);
 const forced = import.meta.env.DEV ? forcedLevels(location.search, LEVELS) : undefined;
 // Chosen levels start at once, unless the story is asked for too.
 const story = !forced || new URLSearchParams(location.search).has('story');
-mountApp(root, { levels: forced ?? draw(), rng: Math.random, redraw: draw, runner: browserRunner(), story });
+
+/** Browsers can refuse even to look at storage. */
+function browserStorage(): Storage | undefined {
+  try {
+    return window.localStorage;
+  } catch {
+    return undefined;
+  }
+}
+
+mountApp(root, {
+  pool: LEVELS,
+  storage: story ? browserStorage() : undefined,
+  levels: forced ?? draw(), rng: Math.random, redraw: draw, runner: browserRunner(), story });

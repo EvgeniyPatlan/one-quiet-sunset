@@ -9,6 +9,7 @@ import { submissionOf } from './draft';
 import type { Draft } from './draft';
 import { matchView } from './match';
 import { piecesView } from './pieces';
+import { trailView } from './trail';
 import { typingView } from './typing';
 
 export interface LevelProps {
@@ -168,6 +169,7 @@ export function levelView(props: LevelProps): HTMLElement {
   const level = currentLevel(state);
   const playing = state.phase === 'playing' || state.phase === 'checking';
   const panel = el('section', { class: 'panel' }, [
+    trailView(state),
     el('h1', { tabindex: '-1', 'data-key': 'heading' }, [level.name]),
     el('p', {}, [level.scene]),
     ...(level.code ? [el('pre', {}, [level.code])] : []),

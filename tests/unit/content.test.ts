@@ -8,7 +8,7 @@ test('camp has M1 to M6', () => {
 });
 
 test('each choice has exactly one right option', () => {
-  for (const l of MYSQL_LEVELS) {
+  for (const l of LEVELS) {
     if (l.answer.kind === 'choice') expect(l.answer.options.filter((o) => !o.disaster)).toHaveLength(1);
   }
 });
@@ -22,19 +22,19 @@ test('M1 accepts both condition orders', () => {
 });
 
 test('no decoy is part of an accepted answer', () => {
-  for (const l of MYSQL_LEVELS) {
+  for (const l of LEVELS) {
     if (l.answer.kind !== 'pieces') continue;
     for (const d of l.answer.decoys) expect(l.answer.accepted.flat()).not.toContain(d);
   }
 });
 
 test('complete camps have their six levels in order, and every id is unique', () => {
-  expect(Object.keys(CAMPS)).toEqual(['mysql', 'postgres']);
-  expect(CAMPS.postgres!.map((l) => l.id)).toEqual(['P1', 'P2', 'P3', 'P4', 'P5', 'P6']);
+  expect(Object.keys(CAMPS)).toEqual(['linux', 'network', 'mysql', 'mongo', 'postgres', 'valkey', 'cloud']);
+  for (const [i, camp] of Object.values(CAMPS).entries()) {
+    expect(camp.map((l) => l.id)).toEqual([1, 2, 3, 4, 5, 6].map((n) => `${'LNMGPVC'[i]}${n}`));
+  }
+  expect(LEVELS).toHaveLength(42);
   expect(new Set(LEVELS.map((l) => l.id)).size).toBe(LEVELS.length);
-  expect(LEVELS.map((l) => l.id)).toEqual(
-    expect.arrayContaining(['L2', 'L5', 'N1', 'N4', 'G2', 'V2', 'V5', 'C3', 'C5']),
-  );
 });
 
 test('each level knows its camp', () => {
@@ -64,6 +64,7 @@ function copyOf(l: Level): readonly string[] {
   const parts =
     answer.kind === 'order' ? answer.steps
     : answer.kind === 'match' ? answer.pairs.flat()
+    : answer.kind === 'pieces' ? [...answer.accepted.flat(), ...answer.decoys]
     : answer.kind === 'choice' ? answer.options.map((o) => o.text)
     : answer.kind === 'command' || answer.kind === 'sql' ? [answer.reference]
     : [];

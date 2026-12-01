@@ -1,6 +1,6 @@
 import { GOAT_AT_PEACE } from './goat';
 
-const mountain = (points: string, fill: string): string => `<polygon data-part="mountain" points="${points}" fill="${fill}"/>`;
+export const mountain = (points: string, fill: string): string => `<polygon data-part="mountain" points="${points}" fill="${fill}"/>`;
 
 const LEDGE_RISE = 130;
 
@@ -16,12 +16,12 @@ const SKIES = [
   { sky: '#d4e3d6', sun: '#ffd27a', sunY: 110 },
 ] as const;
 
-interface LandColors {
+export interface LandColors {
   readonly rock: string;
   readonly top: string;
 }
 
-function ledgeLand(ledge: 0 | 1, { rock, top }: LandColors): string {
+export function ledgeLand(ledge: 0 | 1, { rock, top }: LandColors): string {
   const up = ledge * LEDGE_RISE;
   const y = (n: number): number => n - up;
   return (
@@ -77,7 +77,7 @@ const CLIFF_SKIES = [
 ] as const;
 
 /** Postgres Cliffs: a staircase of rock, in afternoon light. */
-export function cliffsScene(ledge: 0 | 1): string {
+export function cliffsScene(ledge: 0 | 1, keeper = ''): string {
   const { sky, sun, sunY } = CLIFF_SKIES[ledge];
   return (
     '<svg aria-hidden="true" viewBox="0 0 1200 750">' +
@@ -91,22 +91,40 @@ export function cliffsScene(ledge: 0 | 1): string {
     '<path d="M1200 240 H900 V350 H760 V460 H640 V570 H540 V660 H470 V750 H1200Z" fill="#a06a43"/>' +
     '<path d="M900 240 H1200 V262 H900Z M760 350 H900 V372 H760Z M640 460 H760 V482 H640Z M540 570 H640 V592 H540Z M470 660 H540 V682 H470Z" fill="#7f9d55"/>' +
     '<path d="M0 690 Q200 664 470 700 V750 H0Z" fill="#8a5636"/>' +
+    keeper +
     ledgeLand(ledge, { rock: '#7a4a30', top: '#7f9d55' }) +
     '</svg>'
   );
 }
 
-const PATH_LIGHTS: readonly (readonly [number, number])[] = [
-  [60, 728], [95, 716], [130, 706], [160, 692], [185, 674], [208, 656], [560, 656],
-  [592, 672], [626, 690], [660, 706], [700, 716], [745, 726], [795, 734], [850, 738],
-];
+type Point = readonly [number, number];
 
+/** The path below the summit: up the left side, then down the right. */
+const PATH_SIDES: readonly (readonly Point[])[] = [
+  [[60, 728], [95, 716], [130, 706], [160, 692], [185, 674], [208, 656]],
+  [[560, 656], [592, 672], [626, 690], [660, 706], [700, 716], [745, 726], [795, 734], [850, 738]],
+];
+const SEGMENTS = PATH_SIDES.flatMap((side) => side.slice(1).map((to, i) => ({ from: side[i] ?? to, to })));
+const FEW_LIGHTS = 14;
+
+/** Spreads the lights evenly along the path. */
 function lightsMarkup(count: number): string {
-  return Array.from({ length: Math.min(count, PATH_LIGHTS.length) }, (_, i) => {
-    const [x, y] = PATH_LIGHTS[Math.floor(((i + 0.9) * PATH_LIGHTS.length) / Math.min(count, PATH_LIGHTS.length))] ?? [0, 0];
-    return `<circle data-part="light" cx="${x}" cy="${y}" r="6" fill="#ffd98a"/>`;
+  const radius = count > FEW_LIGHTS ? 4 : 6;
+  return Array.from({ length: count }, (_, i) => {
+    const along = ((i + 0.9) * SEGMENTS.length) / (count + 0.9);
+    const segment = SEGMENTS[Math.floor(along)];
+    if (!segment) return '';
+    const part = along % 1;
+    const [x, y] = [0, 1].map((k) => Math.round((segment.from[k] ?? 0) + ((segment.to[k] ?? 0) - (segment.from[k] ?? 0)) * part));
+    return `<circle data-part="light" cx="${x}" cy="${y}" r="${radius}" fill="#ffd98a"/>`;
   }).join('');
 }
+
+/** Every bale up to a dozen, then fewer, so a long climb's hay still fits on the summit. */
+const ALL_SHOWN = 12;
+const HAY_PER_EXTRA_BALE = 10;
+const balesShown = (hay: number): number =>
+  hay <= ALL_SHOWN ? hay : ALL_SHOWN + Math.ceil((hay - ALL_SHOWN) / HAY_PER_EXTRA_BALE);
 
 const BALES_PER_ROW = 3;
 
@@ -159,7 +177,7 @@ export function sunsetScene(hayLeft: number, lights: number): string {
     '<path d="M0 750 L40 716 L130 690 L200 640 L280 628 L520 630 L590 652 L680 700 L800 728 L1200 744 V750Z" fill="#2e2850"/>' +
     '<path d="M200 640 L280 628 L520 630 L590 652 L500 644 L300 642Z" fill="#7d6a4e"/>' +
     lightsMarkup(lights) +
-    balesMarkup(hayLeft) +
+    balesMarkup(balesShown(hayLeft)) +
     `<g data-part="pixel" transform="translate(300 402)">${GOAT_AT_PEACE}</g></svg>`
   );
 }

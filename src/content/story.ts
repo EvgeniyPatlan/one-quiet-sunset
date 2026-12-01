@@ -7,6 +7,10 @@ export const STORY = {
   alert: 'Good morning! 1 alert.',
   look: 'Look at the summit',
   skip: 'Skip the story',
+  waiting: (camp: string, height: string, fixed: number, all: number): string =>
+    `Pixel is waiting at ${camp}, ${height}. ${fixed} of ${all} fixed.`,
+  resume: 'Continue the climb',
+  anew: 'Start a new climb',
   looked: 'Pixel looks at the summit. The summit is far.',
   correction: (alerts: number): string => `Correction. ${alerts}.`,
   rulesTitle: 'How to climb',

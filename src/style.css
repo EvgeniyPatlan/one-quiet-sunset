@@ -78,6 +78,12 @@ pre { margin: 0; padding: 14px; background: var(--wash); border-radius: 12px; fo
 .result { display: flex; flex-direction: column; gap: 16px; border-radius: 16px; padding: 18px; background: #e4f2dc; }
 .result.lost { background: #fde6dc; }
 .result p + p { margin-top: 10px; }
+.trail { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 700; }
+.steps-row { display: flex; gap: 6px; }
+.steps-row > span { display: flex; flex: 1 1 0; gap: 2px; min-width: 0; }
+[data-step] { flex: 1 1 0; min-width: 0; height: 8px; border-radius: 3px; background: #dde5ea; }
+[data-step='done'] { background: var(--ink); }
+[data-step='here'] { height: 14px; margin-top: -3px; background: #e8663d; }
 .pager-line { font-weight: 700; border-top: 2px dashed #8aa796; padding-top: 10px; }
 .intro { background: #2e2850; }
 .rules { margin: 0; padding-left: 22px; display: grid; gap: 6px; }

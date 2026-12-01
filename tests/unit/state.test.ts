@@ -172,3 +172,12 @@ test('each camp has its own height', () => {
   expect([0, 1, 2, 3].map((index) => heightOf({ ...climb, index }))).toEqual([800, 1000, 1600, 1800]);
   expect(heightOf({ ...climb, phase: 'summit' })).toBe(2800);
 });
+
+test('heights never go down on the long path, and each camp starts at its own', () => {
+  const climb = newGame(LEVELS);
+  const heights = LEVELS.map((_, index) => heightOf({ ...climb, index }));
+  expect(heights.slice(0, 8)).toEqual([0, 67, 133, 200, 267, 333, 400, 467]);
+  expect([0, 6, 12, 18, 24, 30, 36].map((i) => heights[i])).toEqual([0, 400, 800, 1200, 1600, 2000, 2400]);
+  heights.forEach((h, i) => i > 0 && expect(h).toBeGreaterThan(heights[i - 1]!));
+  expect(heights.at(-1)).toBeLessThan(2800);
+});

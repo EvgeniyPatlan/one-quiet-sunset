@@ -3,6 +3,8 @@ import type { Pose } from '../art/goat';
 import { dawnScene, sunsetScene } from '../art/scenes';
 import { STORY } from '../content/story';
 import type { GameState } from '../game/state';
+import { heightOf, currentLevel } from '../game/state';
+import { UI } from '../content/ui';
 import { button, drawingNode, el } from './dom';
 
 const PAGER =
@@ -49,6 +51,23 @@ export function introView(alerts: number, onStart: () => void): HTMLElement {
   ]);
   node.append(picture('ready'), first);
   return node;
+}
+
+/** Someone came back in the middle of a climb. */
+export function resumeView(saved: GameState, onResume: () => void, onAnew: () => void): HTMLElement {
+  const camp = UI.camps[currentLevel(saved).camp].name;
+  const line = STORY.waiting(camp, UI.height(heightOf(saved)), saved.passed, saved.levels.length);
+  return el('main', { class: 'game intro' }, [
+    picture('ready'),
+    el('section', { class: 'panel' }, [
+      el('h1', { tabindex: '-1', 'data-key': 'heading' }, [STORY.title]),
+      el('p', {}, [line]),
+      el('div', { class: 'controls' }, [
+        button({ label: STORY.anew, key: 'anew', className: 'quiet', onPress: onAnew }),
+        button({ label: STORY.resume, key: 'resume', className: 'primary', onPress: onResume }),
+      ]),
+    ]),
+  ]);
 }
 
 /** The last alert. Every answer is the right one. */
