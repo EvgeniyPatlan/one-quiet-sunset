@@ -1,11 +1,11 @@
-import { shuffle } from '../game/draw';
 import type { Rng } from '../game/draw';
 import { currentLevel, hints, newGame, reduce } from '../game/state';
 import type { Action, GameState, Phase } from '../game/state';
 import type { Level } from '../game/types';
 import { el } from './dom';
-import { levelView, updateTimer } from './levelView';
-import type { Draft } from './levelView';
+import { newDraft, solvedDraft, submissionOf } from './draft';
+import type { Draft } from './draft';
+import { levelView, updateSubmit, updateTimer } from './levelView';
 import { UI } from '../content/ui';
 import { createStage } from './stage';
 import { summitView } from './summitView';
@@ -25,28 +25,11 @@ export interface AppHandle {
 
 const TICK_MS = 1000;
 
-function newDraft({ answer }: Level, rng: Rng): Draft {
-  if (answer.kind === 'choice') {
-    const texts = answer.options.map((o) => o.text);
-    return { order: [], texts, shown: shuffle(texts.map((_, i) => i), rng) };
-  }
-  if (answer.kind !== 'pieces') return { order: [], texts: [], shown: [] };
-  const texts = shuffle([...(answer.accepted[0] ?? []), ...answer.decoys], rng);
-  return { order: [], texts, shown: [] };
-}
-
-/** The draft with the right answer put in. */
-function solvedDraft(draft: Draft, { answer }: Level): Draft {
-  if (answer.kind === 'choice') return { ...draft, choice: answer.options.findIndex((o) => !o.disaster) };
-  if (answer.kind !== 'pieces') return draft;
-  const order = (answer.accepted[0] ?? []).map((piece) => draft.texts.indexOf(piece));
-  return { ...draft, order };
-}
-
 const RESULT_FOCUS: Partial<Record<Phase, string>> = { disaster: 'status', success: 'status', summit: 'summit' };
 
 /** What a screen reader should hear after an action, if anything. */
 function announcement(action: Action, s: GameState): string | undefined {
+  if (action.type === 'submit') return s.again;
   if (action.type === 'hay') return hints(s).at(-1);
   if (action.type === 'help') return UI.helpGiven;
   return action.type === 'cheat' && s.notice ? UI.notices[s.notice] : undefined;
@@ -58,9 +41,29 @@ function focusKey(root: HTMLElement, key: string | undefined, options?: FocusOpt
   target?.focus(options);
 }
 
-function focusedKey(root: HTMLElement): string | undefined {
+interface Focus {
+  readonly key?: string;
+  readonly caret?: readonly [number, number];
+}
+
+const isField = (node: unknown): node is HTMLInputElement | HTMLTextAreaElement =>
+  node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement;
+
+function focusIn(root: HTMLElement): Focus {
   const active = document.activeElement;
-  return active instanceof HTMLElement && root.contains(active) ? active.dataset['key'] : undefined;
+  if (!(active instanceof HTMLElement) || !root.contains(active)) return {};
+  const caret = isField(active) ? ([active.selectionStart ?? 0, active.selectionEnd ?? 0] as const) : undefined;
+  return { key: active.dataset['key'], caret };
+}
+
+function restoreFocus(root: HTMLElement, { key, caret }: Focus): void {
+  focusKey(root, key);
+  if (caret && isField(document.activeElement)) document.activeElement.setSelectionRange(...caret);
+}
+
+/** A line that repeats the last one gets an invisible change, so it is heard again. */
+function announce(node: HTMLElement, line: string): void {
+  node.textContent = node.textContent === line ? `${line}\u00a0` : line;
 }
 
 /** Moves focus to a new screen and shows it from the top, picture first. */
@@ -87,7 +90,7 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw }: AppOptions)
   root.replaceChildren(view, announcer);
 
   const renderPanel = (): void => {
-    const next = levelView({ state, draft, codeOpen, dispatch, setDraft });
+    const next = levelView({ state, draft, codeOpen, dispatch, setDraft, setText, submit });
     panel.replaceWith(next);
     panel = next;
     stage.update(state);
@@ -108,17 +111,27 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw }: AppOptions)
   };
 
   const setDraft = (next: Draft): void => {
-    const key = focusedKey(root);
+    const focus = focusIn(root);
     draft = next;
     renderPanel();
-    focusKey(root, key);
+    restoreFocus(root, focus);
+  };
+
+  const setText = (text: string): void => {
+    draft = { ...draft, text };
+    updateSubmit(panel, currentLevel(state), draft);
+  };
+
+  const submit = (): void => {
+    const submission = submissionOf(currentLevel(state), draft);
+    if (submission) dispatch({ type: 'submit', submission });
   };
 
   const show = (before: GameState): void => {
-    const key = focusedKey(root);
+    const focus = focusIn(root);
     if (state.phase === 'summit') view.replaceChildren(summitView(state, climbAgain));
     else renderPanel();
-    if (state.phase === before.phase) focusKey(root, key);
+    if (state.phase === before.phase) restoreFocus(root, focus);
     else if (state.phase === 'summit' || state.index !== before.index) openAtTop(root, RESULT_FOCUS[state.phase] ?? 'heading');
     else focusKey(root, RESULT_FOCUS[state.phase] ?? 'heading');
   };
@@ -135,7 +148,7 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw }: AppOptions)
     if (state.index !== before.index) draft = newDraft(currentLevel(state), rng);
     if (action.type === 'help') draft = solvedDraft(draft, currentLevel(state));
     const spoken = announcement(action, state);
-    if (spoken !== undefined) announcer.textContent = spoken;
+    if (spoken !== undefined) announce(announcer, spoken);
     show(before);
   };
 
