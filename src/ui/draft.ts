@@ -25,7 +25,7 @@ function mixedUp(steps: readonly string[], rng: Rng): readonly string[] {
   return first !== undefined && mixed.every((step, i) => step === steps[i]) ? [...rest, first] : mixed;
 }
 
-export function newDraft({ answer }: Level, rng: Rng): Draft {
+export function newDraft({ answer, code }: Level, rng: Rng): Draft {
   switch (answer.kind) {
     case 'choice': {
       const texts = answer.options.map((o) => o.text);
@@ -42,8 +42,10 @@ export function newDraft({ answer }: Level, rng: Rng): Draft {
         picks: answer.pairs.map(() => undefined),
       };
     case 'command':
-    case 'sql':
       return EMPTY;
+    case 'sql':
+      // A query to fix is there to be edited. A query to write has no code.
+      return { ...EMPTY, text: code ?? '' };
   }
 }
 
