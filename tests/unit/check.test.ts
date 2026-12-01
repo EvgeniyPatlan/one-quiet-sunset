@@ -1,3 +1,5 @@
+import { LEVELS } from '../../src/content';
+import { UI } from '../../src/content/ui';
 import { MYSQL_LEVELS } from '../../src/content/mysql';
 import { answerText, checkAnswer } from '../../src/game/check';
 
@@ -68,4 +70,55 @@ test('M1 explains a wrong answer without assuming which mistake was made', () =>
     disaster:
       'The goat reads every order ever placed, aloud. The index helps when the column stands bare and the range covers exactly one day.',
   });
+});
+
+const byId = (id: string) => LEVELS.find((l) => l.id === id)!;
+
+test('order: only the right order passes', () => {
+  const l5 = byId('L5');
+  const steps = l5.answer.kind === 'order' ? l5.answer.steps : [];
+  expect(checkAnswer(l5, { kind: 'order', steps })).toEqual({ ok: true });
+  const [a, b, ...rest] = steps;
+  expect(checkAnswer(l5, { kind: 'order', steps: [b!, a!, ...rest] })).toEqual({
+    ok: false,
+    disaster: expect.stringContaining('outside only'),
+    reason: expect.stringContaining('Each step needs'),
+  });
+  expect(checkAnswer(l5, { kind: 'order', steps: steps.slice(0, 3) }).ok).toBe(false);
+});
+
+test('match: every pair must be right', () => {
+  const v5 = byId('V5');
+  const rights = v5.answer.kind === 'match' ? v5.answer.pairs.map(([, right]) => right) : [];
+  expect(checkAnswer(v5, { kind: 'match', rights })).toEqual({ ok: true });
+  const [a, b, ...rest] = rights;
+  expect(checkAnswer(v5, { kind: 'match', rights: [b!, a!, ...rest] })).toMatchObject({
+    ok: false,
+    disaster: expect.stringContaining('leaderboard hatches'),
+  });
+});
+
+test('command: right, wrong, and not understood', () => {
+  const l2 = byId('L2');
+  expect(checkAnswer(l2, { kind: 'command', text: 'lsof +L1' })).toEqual({ ok: true });
+  expect(checkAnswer(l2, { kind: 'command', text: 'df -h' })).toMatchObject({
+    ok: false,
+    disaster: expect.stringContaining('ghost log sits'),
+  });
+  expect(checkAnswer(l2, { kind: 'command', text: 'hello' })).toEqual({ again: UI.unknownCommand });
+});
+
+test('SQL is not judged here', () => {
+  expect(() => checkAnswer(byId('P1'), { kind: 'sql', text: 'SELECT 1' })).toThrow();
+});
+
+test('answerText covers every kind of answer', () => {
+  expect(answerText(byId('N1'))).toBe(
+    'does the name resolve → is there a route to the address → is the port open → does the login work',
+  );
+  expect(answerText(byId('V5'))).toBe(
+    'leaderboard → sorted set; event log with consumer groups → stream; rough count of unique visitors → HyperLogLog; goat profile fields → hash',
+  );
+  expect(answerText(byId('L2'))).toBe('lsof +L1');
+  expect(answerText(byId('P1'))).toBe('SELECT name FROM goats WHERE lunch IS NULL');
 });

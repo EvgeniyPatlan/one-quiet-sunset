@@ -17,20 +17,23 @@ interface PiecesProps {
   readonly texts: readonly string[];
   readonly order: Order;
   readonly onChange: (order: Order) => void;
+  /** A numbered list, top to bottom. */
+  readonly steps?: boolean;
 }
 
-function dropTarget(e: PointerEvent): { zone?: string; gap?: number } {
+function dropTarget(e: PointerEvent, vertical: boolean): { zone?: string; gap?: number } {
   const under = document.elementFromPoint(e.clientX, e.clientY);
   const zone = under?.closest<HTMLElement>('[data-zone]')?.dataset['zone'];
   const piece = under?.closest<HTMLElement>('[data-slot]');
   if (!piece) return { zone };
-  const { left, width } = piece.getBoundingClientRect();
-  const after = e.clientX > left + width / 2 ? 1 : 0;
+  const { left, width, top, height } = piece.getBoundingClientRect();
+  const past = vertical ? e.clientY > top + height / 2 : e.clientX > left + width / 2;
+  const after = past ? 1 : 0;
   return { zone, gap: Number(piece.dataset['slot']) + after };
 }
 
 /** Mouse and pen dragging. Touch players tap, so that swiping still scrolls the page. */
-function makeDraggable(node: HTMLElement, onDrop: (e: PointerEvent) => void): void {
+export function makeDraggable(node: HTMLElement, onDrop: (e: PointerEvent) => void): void {
   node.addEventListener('pointerdown', (down) => {
     if (down.pointerType === 'touch' || down.button !== 0) return;
     let dragging = false;
@@ -60,27 +63,27 @@ function makeDraggable(node: HTMLElement, onDrop: (e: PointerEvent) => void): vo
   });
 }
 
-export function piecesView({ texts, order, onChange }: PiecesProps): HTMLElement {
+export function piecesView({ texts, order, onChange, steps = false }: PiecesProps): HTMLElement {
   const piece = (id: number, slot?: number): HTMLElement => {
     const placed = slot !== undefined;
     const node = button({
-      label: texts[id] ?? '',
+      label: steps && placed ? UI.step(slot + 1, texts[id] ?? '') : (texts[id] ?? ''),
       key: `piece-${id}`,
       className: 'piece',
       onPress: () => onChange(placed ? removePiece(order, id) : [...order, id]),
     });
     if (placed) node.dataset['slot'] = String(slot);
     makeDraggable(node, (e) => {
-      const target = dropTarget(e);
+      const target = dropTarget(e, steps);
       if (target.zone === 'answer') onChange(dropPiece(order, id, target.gap));
       else if (placed) onChange(removePiece(order, id));
     });
     return node;
   };
   const bank = texts.map((_, id) => id).filter((id) => !order.includes(id));
-  const answer = order.length > 0 ? order.map((id, slot) => piece(id, slot)) : [UI.answerEmpty];
+  const answer = order.length > 0 ? order.map((id, slot) => piece(id, slot)) : [steps ? UI.stepsEmpty : UI.answerEmpty];
   return el('div', { class: 'pieces' }, [
-    el('div', { class: 'answer', 'data-zone': 'answer', role: 'group', 'aria-label': UI.answerLabel }, answer),
+    el('div', { class: steps ? 'answer steps' : 'answer', 'data-zone': 'answer', role: 'group', 'aria-label': UI.answerLabel }, answer),
     el('div', { class: 'bank', 'data-zone': 'bank', role: 'group', 'aria-label': UI.bankLabel }, bank.map((id) => piece(id))),
   ]);
 }

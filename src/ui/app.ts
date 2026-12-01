@@ -1,11 +1,14 @@
-import { shuffle } from '../game/draw';
 import type { Rng } from '../game/draw';
 import { currentLevel, hints, newGame, reduce } from '../game/state';
 import type { Action, GameState, Phase } from '../game/state';
+import { judgeSql } from '../game/sqlJudge';
+import type { SqlOutcome } from '../game/sqlJudge';
 import type { Level } from '../game/types';
+import type { SqlRunner } from '../sql/runner';
 import { el } from './dom';
-import { levelView, updateTimer } from './levelView';
-import type { Draft } from './levelView';
+import { newDraft, solvedDraft, submissionOf } from './draft';
+import type { Draft } from './draft';
+import { levelView, updateSubmit, updateTimer } from './levelView';
 import { UI } from '../content/ui';
 import { createStage } from './stage';
 import { summitView } from './summitView';
@@ -15,6 +18,8 @@ export interface AppOptions {
   readonly rng: Rng;
   /** Levels for the next climb. Without it, the same levels are climbed again. */
   readonly redraw?: () => readonly Level[];
+  /** Runs SQL. Without it, only reference answers pass. */
+  readonly runner?: SqlRunner;
 }
 
 export interface AppHandle {
@@ -25,26 +30,12 @@ export interface AppHandle {
 
 const TICK_MS = 1000;
 
-function newDraft({ answer }: Level, rng: Rng): Draft {
-  if (answer.kind === 'choice') {
-    const texts = answer.options.map((o) => o.text);
-    return { order: [], texts, shown: shuffle(texts.map((_, i) => i), rng) };
-  }
-  const texts = shuffle([...(answer.accepted[0] ?? []), ...answer.decoys], rng);
-  return { order: [], texts, shown: [] };
-}
-
-/** The draft with the right answer put in. */
-function solvedDraft(draft: Draft, { answer }: Level): Draft {
-  if (answer.kind === 'choice') return { ...draft, choice: answer.options.findIndex((o) => !o.disaster) };
-  const order = (answer.accepted[0] ?? []).map((piece) => draft.texts.indexOf(piece));
-  return { ...draft, order };
-}
-
 const RESULT_FOCUS: Partial<Record<Phase, string>> = { disaster: 'status', success: 'status', summit: 'summit' };
 
 /** What a screen reader should hear after an action, if anything. */
 function announcement(action: Action, s: GameState): string | undefined {
+  if (s.phase === 'checking') return UI.checking;
+  if (action.type === 'submit' || action.type === 'judged') return s.again;
   if (action.type === 'hay') return hints(s).at(-1);
   if (action.type === 'help') return UI.helpGiven;
   return action.type === 'cheat' && s.notice ? UI.notices[s.notice] : undefined;
@@ -56,9 +47,47 @@ function focusKey(root: HTMLElement, key: string | undefined, options?: FocusOpt
   target?.focus(options);
 }
 
-function focusedKey(root: HTMLElement): string | undefined {
+interface Field {
+  readonly key?: string;
+  readonly caret: readonly [number, number];
+  readonly height: string;
+}
+
+/** Where the player is: the focused control, and the caret and size of each text field. */
+interface Place {
+  readonly key?: string;
+  readonly fields: readonly Field[];
+}
+
+const fieldsIn = (root: HTMLElement): readonly (HTMLInputElement | HTMLTextAreaElement)[] => [
+  ...root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea'),
+];
+
+function placeIn(root: HTMLElement): Place {
   const active = document.activeElement;
-  return active instanceof HTMLElement && root.contains(active) ? active.dataset['key'] : undefined;
+  const key = active instanceof HTMLElement && root.contains(active) ? active.dataset['key'] : undefined;
+  const fields = fieldsIn(root).map((f): Field => ({
+    key: f.dataset['key'],
+    caret: [f.selectionStart ?? 0, f.selectionEnd ?? 0],
+    height: f.style.height,
+  }));
+  return { key, fields };
+}
+
+/** Fields first: in some browsers, setting a caret takes the focus. */
+function restorePlace(root: HTMLElement, { key, fields }: Place): void {
+  for (const field of fieldsIn(root)) {
+    const old = fields.find((f) => f.key === field.dataset['key']);
+    if (!old) continue;
+    field.setSelectionRange(...old.caret);
+    field.style.height = old.height;
+  }
+  focusKey(root, key);
+}
+
+/** A line that repeats the last one gets an invisible change, so it is heard again. */
+function announce(node: HTMLElement, line: string): void {
+  node.textContent = node.textContent === line ? `${line}\u00a0` : line;
 }
 
 /** Moves focus to a new screen and shows it from the top, picture first. */
@@ -67,10 +96,29 @@ function openAtTop(root: HTMLElement, key: string): void {
   window.scrollTo(0, 0);
 }
 
-export function mountApp(root: HTMLElement, { levels, rng, redraw }: AppOptions): AppHandle {
+/** Never fails: a runner that breaks counts as unavailable. */
+async function runSql(runner: SqlRunner | undefined, sql: string): Promise<SqlOutcome> {
+  try {
+    return (await runner?.run(sql)) ?? { kind: 'unavailable' };
+  } catch {
+    return { kind: 'unavailable' };
+  }
+}
+
+const needsSql = (levels: readonly Level[]): boolean => levels.some((l) => l.answer.kind === 'sql');
+
+/** Waiting for Postgres keeps focus where it is. Coming back goes to the text. */
+function focusFor(before: GameState, s: GameState): 'same' | 'top' | string {
+  if (s.phase === 'checking' || s.phase === before.phase) return 'same';
+  if (s.phase === 'summit' || s.index !== before.index) return 'top';
+  return RESULT_FOCUS[s.phase] ?? (before.phase === 'checking' ? 'text' : 'heading');
+}
+
+export function mountApp(root: HTMLElement, { levels, rng, redraw, runner }: AppOptions): AppHandle {
   let state = newGame(levels);
   let draft = newDraft(currentLevel(state), rng);
   let codeOpen = false;
+  let destroyed = false;
   const openCode = (): void => {
     if (state.phase !== 'playing') return;
     codeOpen = true;
@@ -85,13 +133,14 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw }: AppOptions)
   root.replaceChildren(view, announcer);
 
   const renderPanel = (): void => {
-    const next = levelView({ state, draft, codeOpen, dispatch, setDraft });
+    const next = levelView({ state, draft, codeOpen, dispatch, setDraft, setText, submit });
     panel.replaceWith(next);
     panel = next;
     stage.update(state);
   };
 
   const showGame = (): void => {
+    if (needsSql(state.levels)) runner?.warm();
     codeOpen = false;
     stage = createStage(openCode);
     view.replaceChildren(el('main', { class: 'game' }, [stage.node, panel]));
@@ -99,26 +148,44 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw }: AppOptions)
   };
 
   const climbAgain = (): void => {
-    state = newGame(redraw?.() ?? levels, state.timerOn);
+    state = newGame(redraw?.() ?? levels, state.timerOn, state.run);
     draft = newDraft(currentLevel(state), rng);
     showGame();
     openAtTop(root, 'heading');
   };
 
   const setDraft = (next: Draft): void => {
-    const key = focusedKey(root);
+    const place = placeIn(root);
     draft = next;
     renderPanel();
-    focusKey(root, key);
+    restorePlace(root, place);
+  };
+
+  const setText = (text: string): void => {
+    draft = { ...draft, text };
+    updateSubmit(panel, currentLevel(state), draft);
+  };
+
+  const submit = (): void => {
+    const submission = submissionOf(currentLevel(state), draft);
+    if (submission) dispatch({ type: 'submit', submission });
+  };
+
+  const askPostgres = async (sql: string): Promise<void> => {
+    const { run } = state;
+    const level = currentLevel(state);
+    const outcome = await runSql(runner, sql);
+    if (!destroyed) dispatch({ type: 'judged', run, result: judgeSql(level, sql, outcome) });
   };
 
   const show = (before: GameState): void => {
-    const key = focusedKey(root);
+    const place = placeIn(root);
     if (state.phase === 'summit') view.replaceChildren(summitView(state, climbAgain));
     else renderPanel();
-    if (state.phase === before.phase) focusKey(root, key);
-    else if (state.phase === 'summit' || state.index !== before.index) openAtTop(root, RESULT_FOCUS[state.phase] ?? 'heading');
-    else focusKey(root, RESULT_FOCUS[state.phase] ?? 'heading');
+    const target = focusFor(before, state);
+    if (target === 'same') restorePlace(root, place);
+    else if (target === 'top') openAtTop(root, RESULT_FOCUS[state.phase] ?? 'heading');
+    else focusKey(root, target);
   };
 
   const dispatch = (action: Action): void => {
@@ -133,11 +200,17 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw }: AppOptions)
     if (state.index !== before.index) draft = newDraft(currentLevel(state), rng);
     if (action.type === 'help') draft = solvedDraft(draft, currentLevel(state));
     const spoken = announcement(action, state);
-    if (spoken !== undefined) announcer.textContent = spoken;
+    if (spoken !== undefined) announce(announcer, spoken);
     show(before);
+    if (action.type === 'submit' && action.submission.kind === 'sql') void askPostgres(action.submission.text);
   };
 
   const timer = setInterval(() => dispatch({ type: 'tick' }), TICK_MS);
+  const destroy = (): void => {
+    destroyed = true;
+    clearInterval(timer);
+    runner?.destroy();
+  };
   showGame();
-  return { getState: () => state, dispatch, destroy: () => clearInterval(timer) };
+  return { getState: () => state, dispatch, destroy };
 }

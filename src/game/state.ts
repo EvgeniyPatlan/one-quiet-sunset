@@ -1,9 +1,9 @@
 import { cheatFor } from './cheats';
 import { answerText, checkAnswer } from './check';
-import type { Submission, Verdict } from './check';
-import type { Level } from './types';
+import type { Again, Submission, Verdict } from './check';
+import type { CampId, Level } from './types';
 
-export type Phase = 'playing' | 'disaster' | 'success' | 'summit';
+export type Phase = 'playing' | 'checking' | 'disaster' | 'success' | 'summit';
 
 export type Notice = 'helps' | 'spent' | 'jump' | 'there' | 'unknown';
 
@@ -27,10 +27,15 @@ export interface GameState {
   /** True once a help has been spent on this level. */
   readonly helped: boolean;
   readonly notice?: Notice;
+  /** Why the last answer was neither right nor wrong. */
+  readonly again?: string;
+  /** Counts the queries sent off, so a late result can be told apart. */
+  readonly run: number;
 }
 
 export type Action =
   | { readonly type: 'submit'; readonly submission: Submission }
+  | { readonly type: 'judged'; readonly run: number; readonly result: Verdict | Again }
   | { readonly type: 'continue' }
   | { readonly type: 'hay' }
   | { readonly type: 'cheat'; readonly code: string }
@@ -41,11 +46,19 @@ export type Action =
 export const PANIC_SECONDS = 30;
 export const HAY_PER_LEVEL = 3;
 export const HELP_COUNT = 10;
-const CAMP_HEIGHT = 800;
+export const BASE_HEIGHT: Readonly<Record<CampId, number>> = {
+  linux: 0,
+  network: 400,
+  mysql: 800,
+  mongo: 1200,
+  postgres: 1600,
+  valkey: 2000,
+  cloud: 2400,
+};
 const LEDGE_HEIGHT = 200;
 const SUMMIT_HEIGHT = 2800;
 
-export function newGame(levels: readonly Level[], timerOn = true): GameState {
+export function newGame(levels: readonly Level[], timerOn = true, run = 0): GameState {
   if (levels.length === 0) throw new Error('A game needs at least one level');
   return {
     levels,
@@ -62,6 +75,7 @@ export function newGame(levels: readonly Level[], timerOn = true): GameState {
     helpsLeft: 0,
     helpsTaken: false,
     helped: false,
+    run,
   };
 }
 
@@ -71,12 +85,21 @@ export function currentLevel(s: GameState): Level {
   return level;
 }
 
+function settle(s: GameState, result: Verdict | Again): GameState {
+  if ('again' in result) return { ...s, phase: 'playing', again: result.again };
+  if (result.ok) return { ...s, verdict: result, phase: 'success' };
+  return { ...s, verdict: result, phase: 'disaster', stumbled: true, disasters: [...s.disasters, result.disaster] };
+}
+
 function submit(before: GameState, submission: Submission): GameState {
   if (before.phase !== 'playing') return before;
   const s = { ...before, notice: undefined };
-  const verdict = checkAnswer(currentLevel(s), submission);
-  if (verdict.ok) return { ...s, verdict, phase: 'success' };
-  return { ...s, verdict, phase: 'disaster', stumbled: true, disasters: [...s.disasters, verdict.disaster] };
+  if (submission.kind === 'sql') return { ...s, phase: 'checking', run: s.run + 1 };
+  return settle(s, checkAnswer(currentLevel(s), submission));
+}
+
+function judged(s: GameState, run: number, result: Verdict | Again): GameState {
+  return s.phase === 'checking' && s.run === run ? settle(s, result) : s;
 }
 
 function retry(s: GameState): GameState {
@@ -134,10 +157,18 @@ function tick(s: GameState): GameState {
   return { ...s, secondsLeft: PANIC_SECONDS, faints: s.faints + 1 };
 }
 
-export function reduce(s: GameState, a: Action): GameState {
+export function reduce(before: GameState, a: Action): GameState {
+  const keeps = a.type === 'tick' || a.type === 'judged';
+  const s = before.again !== undefined && !keeps ? { ...before, again: undefined } : before;
+  return act(s, a);
+}
+
+function act(s: GameState, a: Action): GameState {
   switch (a.type) {
     case 'submit':
       return submit(s, a.submission);
+    case 'judged':
+      return judged(s, a.run, a.result);
     case 'continue':
       return next(s);
     case 'hay':
@@ -158,6 +189,13 @@ export function hints(s: GameState): readonly string[] {
   return [...level.hay, `Answer: ${answerText(level)}`].slice(0, s.hayUsed);
 }
 
+/** How many ledges of the current camp are below Pixel. */
+export function ledgeInCamp(s: GameState): number {
+  const { camp } = currentLevel(s);
+  return s.levels.slice(0, s.index).filter((l) => l.camp === camp).length;
+}
+
 export function heightOf(s: GameState): number {
-  return s.phase === 'summit' ? SUMMIT_HEIGHT : CAMP_HEIGHT + LEDGE_HEIGHT * s.index;
+  if (s.phase === 'summit') return SUMMIT_HEIGHT;
+  return BASE_HEIGHT[currentLevel(s).camp] + LEDGE_HEIGHT * ledgeInCamp(s);
 }

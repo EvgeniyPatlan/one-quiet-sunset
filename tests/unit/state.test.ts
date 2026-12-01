@@ -1,3 +1,5 @@
+import { LEVELS } from '../../src/content';
+import { UI } from '../../src/content/ui';
 import { MYSQL_LEVELS } from '../../src/content/mysql';
 import { HAY_PER_LEVEL, PANIC_SECONDS, heightOf, hints, newGame, reduce } from '../../src/game/state';
 import type { Action, GameState } from '../../src/game/state';
@@ -117,4 +119,56 @@ test('a stumble is remembered until the next ledge', () => {
 test('faints do not carry over to the next level', () => {
   const s = play(newGame([m6, m1]), ...ticks(PANIC_SECONDS), RIGHT_M6, { type: 'continue' });
   expect(s.faints).toBe(0);
+});
+
+test('a command that is not understood changes nothing but the message', () => {
+  const l2 = LEVELS.find((l) => l.id === 'L2')!;
+  const asked = play(newGame([l2]), { type: 'submit', submission: { kind: 'command', text: 'hello' } });
+  expect(asked).toMatchObject({ phase: 'playing', stumbled: false, disasters: [], again: UI.unknownCommand });
+  expect(play(asked, { type: 'hay' }).again).toBeUndefined();
+  expect(play(asked, { type: 'submit', submission: { kind: 'command', text: 'lsof +L1' } })).toMatchObject({
+    phase: 'success',
+    again: undefined,
+  });
+});
+
+describe('checking SQL', () => {
+  const p1 = LEVELS.find((l) => l.id === 'P1')!;
+  const ASK: Action = { type: 'submit', submission: { kind: 'sql', text: 'SELECT 1' } };
+  const asked = () => play(newGame([p1]), ASK);
+
+  test('SQL waits for a result', () => {
+    expect(asked()).toMatchObject({ phase: 'checking', run: 1 });
+  });
+
+  test('nothing else happens while waiting', () => {
+    const s = asked();
+    const blocked: Action[] = [ASK, { type: 'hay' }, { type: 'continue' }, { type: 'tick' }, { type: 'help' }];
+    for (const a of blocked) expect(reduce(s, a)).toBe(s);
+  });
+
+  test('the result decides', () => {
+    expect(play(asked(), { type: 'judged', run: 1, result: { ok: true } }).phase).toBe('success');
+    expect(play(asked(), { type: 'judged', run: 1, result: { ok: false, disaster: 'Oh no' } })).toMatchObject({
+      phase: 'disaster', stumbled: true, disasters: ['Oh no'],
+    });
+    expect(play(asked(), { type: 'judged', run: 1, result: { again: 'Hm' } })).toMatchObject({
+      phase: 'playing', stumbled: false, disasters: [], again: 'Hm',
+    });
+  });
+
+  test('a result from an older run, or with nothing waiting, is ignored', () => {
+    const twice = play(asked(), { type: 'judged', run: 1, result: { again: 'Hm' } }, ASK);
+    expect(twice.run).toBe(2);
+    expect(reduce(twice, { type: 'judged', run: 1, result: { ok: true } })).toBe(twice);
+    const idle = newGame([p1]);
+    expect(reduce(idle, { type: 'judged', run: 0, result: { ok: true } })).toBe(idle);
+  });
+});
+
+test('each camp has its own height', () => {
+  const [p2, p4] = ['P2', 'P4'].map((id) => LEVELS.find((l) => l.id === id)!);
+  const climb = { ...newGame([m1, m6, p2!, p4!]) };
+  expect([0, 1, 2, 3].map((index) => heightOf({ ...climb, index }))).toEqual([800, 1000, 1600, 1800]);
+  expect(heightOf({ ...climb, phase: 'summit' })).toBe(2800);
 });

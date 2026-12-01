@@ -1,21 +1,15 @@
 import { UI } from '../content/ui';
 import { HAY_PER_LEVEL, PANIC_SECONDS, currentLevel, hints } from '../game/state';
 import type { Action, GameState } from '../game/state';
-import type { Submission } from '../game/check';
 import type { Level } from '../game/types';
 import { codeView } from './codeView';
 import { choiceView } from './choice';
 import { button, el } from './dom';
+import { submissionOf } from './draft';
+import type { Draft } from './draft';
+import { matchView } from './match';
 import { piecesView } from './pieces';
-import type { Order } from './pieces';
-
-/** What the player has put together but not submitted, and the order things are shown in. */
-export interface Draft {
-  readonly order: Order;
-  readonly choice?: number;
-  readonly texts: readonly string[];
-  readonly shown: readonly number[];
-}
+import { typingView } from './typing';
 
 export interface LevelProps {
   readonly state: GameState;
@@ -23,26 +17,48 @@ export interface LevelProps {
   readonly codeOpen: boolean;
   readonly dispatch: (a: Action) => void;
   readonly setDraft: (d: Draft) => void;
+  /** Remembers typed text without a redraw, which would disturb the caret. */
+  readonly setText: (text: string) => void;
+  readonly submit: () => void;
 }
 
-function submissionOf(level: Level, draft: Draft): Submission | undefined {
-  if (level.answer.kind === 'choice') {
-    return draft.choice === undefined ? undefined : { kind: 'choice', index: draft.choice };
+function answerView(level: Level, props: LevelProps): HTMLElement {
+  const { draft, setDraft } = props;
+  const { answer } = level;
+  switch (answer.kind) {
+    case 'choice':
+      return choiceView({
+        texts: draft.texts,
+        order: draft.shown,
+        chosen: draft.choice,
+        onChoose: (choice) => setDraft({ ...draft, choice }),
+      });
+    case 'pieces':
+    case 'order':
+      return piecesView({
+        texts: draft.texts,
+        order: draft.order,
+        steps: answer.kind === 'order',
+        onChange: (order) => setDraft({ ...draft, order }),
+      });
+    case 'match':
+      return matchView({ lefts: answer.pairs.map(([left]) => left), draft, onChange: setDraft });
+    case 'command':
+    case 'sql':
+      return typingView({
+        text: draft.text,
+        several: answer.kind === 'sql',
+        readOnly: props.state.phase === 'checking',
+        onText: props.setText,
+        onSubmit: props.submit,
+      });
   }
-  if (draft.order.length === 0) return undefined;
-  return { kind: 'pieces', pieces: draft.order.map((id) => draft.texts[id] ?? '') };
 }
 
-function answerView(level: Level, { draft, setDraft }: LevelProps): HTMLElement {
-  if (level.answer.kind === 'pieces') {
-    return piecesView({ texts: draft.texts, order: draft.order, onChange: (order) => setDraft({ ...draft, order }) });
-  }
-  return choiceView({
-    texts: draft.texts,
-    order: draft.shown,
-    chosen: draft.choice,
-    onChoose: (choice) => setDraft({ ...draft, choice }),
-  });
+/** Allows submitting once the answer is complete, without a redraw. */
+export function updateSubmit(panel: HTMLElement, level: Level, draft: Draft): void {
+  const node = panel.querySelector<HTMLButtonElement>('[data-key="submit"]');
+  if (node) node.disabled = !submissionOf(level, draft);
 }
 
 /** Redraws only the timer, so a tick never disturbs focus. */
@@ -89,13 +105,14 @@ function resultView({ state, dispatch }: LevelProps, level: Level): HTMLElement 
 
 function controlsView(props: LevelProps, level: Level): HTMLElement {
   const { state, draft, dispatch } = props;
-  const submission = submissionOf(level, draft);
   const left = HAY_PER_LEVEL - state.hayUsed;
+  // Marked as used rather than disabled, so focus stays put while Postgres thinks.
+  const checking = state.phase === 'checking';
   const help = button({
     label: UI.help(state.helpsLeft),
     key: 'help',
     className: 'hay',
-    spent: state.helped || state.helpsLeft === 0,
+    spent: checking || state.helped || state.helpsLeft === 0,
     onPress: () => dispatch({ type: 'help' }),
   });
   return el('div', { class: 'controls' }, [
@@ -103,7 +120,7 @@ function controlsView(props: LevelProps, level: Level): HTMLElement {
       label: UI.hay(left),
       key: 'hay',
       className: 'hay',
-      spent: left === 0,
+      spent: checking || left === 0,
       onPress: () => dispatch({ type: 'hay' }),
     }),
     ...(state.helpsTaken ? [help] : []),
@@ -111,8 +128,9 @@ function controlsView(props: LevelProps, level: Level): HTMLElement {
       label: UI.submit,
       key: 'submit',
       className: 'primary',
-      disabled: !submission,
-      onPress: () => submission && dispatch({ type: 'submit', submission }),
+      disabled: !submissionOf(level, draft),
+      spent: checking,
+      onPress: props.submit,
     }),
   ]);
 }
@@ -128,17 +146,29 @@ function hintsView(s: GameState): HTMLElement[] {
   ];
 }
 
+function playingView(props: LevelProps, level: Level): HTMLElement[] {
+  const { state, dispatch } = props;
+  return [
+    answerView(level, props),
+    ...(state.phase === 'checking' ? [el('p', { class: 'again-note' }, [UI.checking])] : []),
+    ...(state.again === undefined ? [] : [el('p', { class: 'again-note' }, [state.again])]),
+    ...hintsView(state),
+    controlsView(props, level),
+    ...(props.codeOpen ? [codeView(state, (code) => dispatch({ type: 'cheat', code }))] : []),
+  ];
+}
+
 export function levelView(props: LevelProps): HTMLElement {
   const { state, dispatch } = props;
   const level = currentLevel(state);
-  const playing = state.phase === 'playing';
+  const playing = state.phase === 'playing' || state.phase === 'checking';
   const panel = el('section', { class: 'panel' }, [
     el('h1', { tabindex: '-1', 'data-key': 'heading' }, [level.name]),
     el('p', {}, [level.scene]),
     ...(level.code ? [el('pre', {}, [level.code])] : []),
     el('p', { class: 'task' }, [level.task]),
     ...(playing && level.type === 'Panic' ? [timerView(state, dispatch)] : []),
-    ...(playing ? [answerView(level, props), ...hintsView(state), controlsView(props, level), ...(props.codeOpen ? [codeView(state, (code) => dispatch({ type: 'cheat', code }))] : [])] : [resultView(props, level)]),
+    ...(playing ? playingView(props, level) : [resultView(props, level)]),
   ]);
   updateTimer(panel, state);
   return panel;
