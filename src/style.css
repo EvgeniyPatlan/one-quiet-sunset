@@ -66,6 +66,29 @@ button { font: inherit; color: inherit; cursor: pointer; min-height: 48px; borde
 @keyframes away { 0% { opacity: 1; } 60% { opacity: 1; transform: translate(260px, -330px) rotate(420deg); } 100% { opacity: 0; transform: translate(560px, -200px) rotate(700deg); } }
 @keyframes back { 0% { opacity: 1; transform: translate(460px, -260px) rotate(500deg); } 90% { opacity: 1; } 100% { opacity: 0; transform: none; } }
 @keyframes float { 0%, 100% { transform: translateY(-9%); } 50% { transform: translateY(-14%); } }
+/* The world around. Only moves and fades, which are cheap to draw. */
+.stage.mapping .scene { display: none; }
+.drift-slow { animation: drift-slow 46s ease-in-out infinite alternate; }
+.drift-fast { animation: drift-fast 31s ease-in-out infinite alternate; }
+.glow { animation: glow 5.5s ease-in-out infinite; }
+.lamp { animation: glow 2.8s ease-in-out infinite; }
+.swing { animation: swing 5s ease-in-out infinite; }
+.tree { animation: lean 5.4s ease-in-out infinite alternate; }
+.tree.slow { animation-duration: 7.3s; }
+.bird { animation: bird 6.4s ease-in-out infinite; }
+.ripple { animation: ripple 6s ease-in-out infinite alternate; }
+.ripple.back { animation-direction: alternate-reverse; animation-duration: 7.5s; }
+.star { animation: twinkle 4.2s ease-in-out infinite; }
+.snow { animation: snow linear infinite; }
+@keyframes drift-slow { from { transform: translateX(-30px); } to { transform: translateX(55px); } }
+@keyframes drift-fast { from { transform: translateX(40px); } to { transform: translateX(-70px); } }
+@keyframes glow { 50% { opacity: 0.82; } }
+@keyframes swing { 50% { transform: translateY(6px); } }
+@keyframes lean { from { transform: rotate(-1.1deg); } to { transform: rotate(1.3deg); } }
+@keyframes bird { 50% { transform: translate(10px, -12px) scaleY(0.55); } }
+@keyframes ripple { from { transform: translateX(-12px); } to { transform: translateX(16px); } }
+@keyframes twinkle { 50% { opacity: 0.35; } }
+@keyframes snow { from { transform: translate(-14px, var(--up)); } to { transform: translate(22px, var(--down)); } }
 @keyframes breathe { 50% { transform: scale(1.012, 1.03); } }
 @keyframes wag { 0%, 78%, 100% { transform: rotate(0); } 82%, 90% { transform: rotate(-16deg); } 86%, 94% { transform: rotate(12deg); } }
 @keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.08); } }

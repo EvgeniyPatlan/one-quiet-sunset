@@ -1,4 +1,5 @@
 import { goatInner } from './goat';
+import { birds, clouds, ripples } from './nature';
 
 export const mountain = (points: string, fill: string): string => `<polygon data-part="mountain" points="${points}" fill="${fill}"/>`;
 
@@ -44,7 +45,8 @@ export function lakeScene(ledge: 0 | 1, closeness = 0): string {
   const { sky, sun, sunY } = SKIES[ledge];
   return (
     '<svg aria-hidden="true" viewBox="0 0 1200 750">' +
-    `<rect width="1200" height="750" fill="${sky}"/><circle cx="650" cy="${sunY}" r="46" fill="${sun}"/>` +
+    `<rect width="1200" height="750" fill="${sky}"/><circle class="glow" cx="650" cy="${sunY}" r="46" fill="${sun}"/>` +
+    clouds('#ffffff') +
     farMountain(
       closeness, 500, 462,
       mountain('390,330 480,462 300,462', '#a9cfdd') +
@@ -55,7 +57,7 @@ export function lakeScene(ledge: 0 | 1, closeness = 0): string {
     ) +
     '<path d="M0 450 L110 390 L260 420 L420 400 L560 424 L760 396 L980 430 L1200 390 V750 H0Z" fill="#5c9fb8"/>' +
     '<path d="M0 560 Q380 520 760 556 Q980 576 1200 548 V750 H0Z" fill="#2f7fa6"/>' +
-    '<path d="M430 620 H520 M600 660 H670 M450 702 H540 M760 640 H850 M900 700 H1000" stroke="#8cc9e0" stroke-width="5" stroke-linecap="round"/>' +
+    ripples() +
     OTTER +
     ledgeLand(ledge, { rock: '#1d4f73', top: '#6fa95c' }) +
     '</svg>'
@@ -70,7 +72,7 @@ export function dawnScene(): string {
     '<path d="M0 250 Q300 226 600 248 Q900 270 1200 240 V750 H0Z" fill="#4a3f74"/>' +
     '<path d="M0 360 Q320 338 640 358 Q940 376 1200 350 V750 H0Z" fill="#7d5f92"/>' +
     '<path d="M0 440 Q300 424 600 438 Q900 452 1200 430 V750 H0Z" fill="#c98fa0"/>' +
-    '<g fill="#fff4e2"><circle cx="90" cy="170" r="3"/><circle cx="250" cy="220" r="2"/><circle cx="330" cy="90" r="3"/><circle cx="600" cy="110" r="3"/><circle cx="720" cy="190" r="2"/><circle cx="860" cy="60" r="3"/><circle cx="1110" cy="96" r="3"/></g>' +
+    '<g fill="#fff4e2"><circle class="star" style="animation-delay: -900ms" cx="90" cy="170" r="3"/><circle class="star" style="animation-delay: -1800ms" cx="250" cy="220" r="2"/><circle class="star" style="animation-delay: -2700ms" cx="330" cy="90" r="3"/><circle class="star" style="animation-delay: -3600ms" cx="600" cy="110" r="3"/><circle class="star" style="animation-delay: -4500ms" cx="720" cy="190" r="2"/><circle class="star" style="animation-delay: -5400ms" cx="860" cy="60" r="3"/><circle class="star" style="animation-delay: -6300ms" cx="1110" cy="96" r="3"/></g>' +
     mountain('320,380 420,520 220,520', '#54467f') +
     mountain('600,370 700,520 500,520', '#54467f') +
     mountain('470,150 650,520 290,520', '#3c3368') +
@@ -93,7 +95,8 @@ export function cliffsScene(ledge: 0 | 1, keeper = '', closeness = 0): string {
   const { sky, sun, sunY } = CLIFF_SKIES[ledge];
   return (
     '<svg aria-hidden="true" viewBox="0 0 1200 750">' +
-    `<rect width="1200" height="750" fill="${sky}"/><circle cx="640" cy="${sunY}" r="46" fill="${sun}"/>` +
+    `<rect width="1200" height="750" fill="${sky}"/><circle class="glow" cx="640" cy="${sunY}" r="46" fill="${sun}"/>` +
+    clouds('#fff3d6') +
     farMountain(
       closeness, 420, 500,
       mountain('300,330 400,500 200,500', '#e2c79a') +
@@ -106,6 +109,7 @@ export function cliffsScene(ledge: 0 | 1, keeper = '', closeness = 0): string {
     '<path d="M1200 240 H900 V350 H760 V460 H640 V570 H540 V660 H470 V750 H1200Z" fill="#a06a43"/>' +
     '<path d="M900 240 H1200 V262 H900Z M760 350 H900 V372 H760Z M640 460 H760 V482 H640Z M540 570 H640 V592 H540Z M470 660 H540 V682 H470Z" fill="#7f9d55"/>' +
     '<path d="M0 690 Q200 664 470 700 V750 H0Z" fill="#8a5636"/>' +
+    birds([[560, 300], [596, 288], [640, 306]]) +
     keeper +
     ledgeLand(ledge, { rock: '#7a4a30', top: '#7f9d55' }) +
     '</svg>'
@@ -155,8 +159,8 @@ function balesMarkup(count: number): string {
 }
 
 const STARS =
-  '<g fill="#fff4e2"><circle cx="90" cy="70" r="3"/><circle cx="220" cy="130" r="2"/><circle cx="330" cy="50" r="3"/>' +
-  '<circle cx="860" cy="60" r="3"/><circle cx="990" cy="134" r="2"/><circle cx="1110" cy="56" r="3"/></g>';
+  '<g fill="#fff4e2"><circle class="star" style="animation-delay: -900ms" cx="90" cy="70" r="3"/><circle class="star" style="animation-delay: -1800ms" cx="220" cy="130" r="2"/><circle class="star" style="animation-delay: -2700ms" cx="330" cy="50" r="3"/>' +
+  '<circle class="star" style="animation-delay: -3600ms" cx="860" cy="60" r="3"/><circle class="star" style="animation-delay: -4500ms" cx="990" cy="134" r="2"/><circle class="star" style="animation-delay: -5400ms" cx="1110" cy="56" r="3"/></g>';
 
 const FAR_RANGE =
   mountain('508,490 588,578 428,578', '#8f5f9c') +
@@ -185,7 +189,7 @@ export function sunsetScene(hayLeft: number, lights: number, company = '', geare
     '<path d="M0 390 Q320 358 640 386 Q940 410 1200 376 V750 H0Z" fill="#e98061"/>' +
     '<path d="M0 490 Q300 466 600 486 Q900 506 1200 478 V750 H0Z" fill="#ffb765"/>' +
     STARS +
-    '<circle cx="900" cy="334" r="124" fill="#f7a868"/><circle data-part="sun" cx="900" cy="334" r="88" fill="#ffe9ae"/>' +
+    '<circle cx="900" cy="334" r="124" fill="#f7a868"/><circle class="glow" data-part="sun" cx="900" cy="334" r="88" fill="#ffe9ae"/>' +
     FAR_RANGE +
     '<path d="M0 560 L120 520 L260 576 L400 540 L500 578 H960 L1060 530 L1200 570 V750 H0Z" fill="#9a4f73"/>' +
     '<path d="M0 640 L160 604 L340 636 L560 612 L760 644 L960 606 L1200 640 V750 H0Z" fill="#673b68"/>' +
