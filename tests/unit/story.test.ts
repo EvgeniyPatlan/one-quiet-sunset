@@ -128,7 +128,7 @@ describe('summit', () => {
     expect(root.textContent).toContain(reply);
     expect(root.querySelector('h1')!.textContent).toBe(STORY.summit.title);
     expect(document.activeElement?.textContent).toContain(reply);
-    press(STORY.summit.watch);
+    press(STORY.summit.silence, STORY.summit.watch);
     expect(root.textContent).toContain('4 incidents fixed. 0 pages.');
     expect(document.activeElement).toBe(root.querySelector('.card'));
   });
@@ -146,7 +146,7 @@ describe('summit', () => {
     mount();
     press(STORY.skip);
     toSummit();
-    press('Escalate', STORY.summit.watch);
+    press('Escalate', STORY.summit.silence, STORY.summit.watch);
     vi.advanceTimersByTime(29000);
     expect(root.textContent).not.toContain(STORY.summit.beep);
     vi.advanceTimersByTime(1000);
@@ -159,11 +159,11 @@ describe('summit', () => {
     mount();
     press(STORY.skip);
     toSummit();
-    press('Acknowledge', STORY.summit.watch, 'Climb again');
+    press('Acknowledge', STORY.summit.silence, STORY.summit.watch, 'Climb again');
     expect(root.querySelector('h1')!.textContent).toBe(climb[0]!.name);
     vi.advanceTimersByTime(10000);
     toSummit();
-    press('Acknowledge', STORY.summit.watch);
+    press('Acknowledge', STORY.summit.silence, STORY.summit.watch);
     vi.advanceTimersByTime(25000);
     expect(root.textContent).not.toContain(STORY.summit.beep);
     vi.advanceTimersByTime(5000);
@@ -183,7 +183,7 @@ describe('summit', () => {
     mount();
     press(STORY.skip);
     toSummit();
-    press('Acknowledge', STORY.summit.watch);
+    press('Acknowledge', STORY.summit.silence, STORY.summit.watch);
     app.dispatch({ type: 'toggleTimer' });
     expect(root.textContent).toContain('4 incidents fixed.');
   });
@@ -192,7 +192,7 @@ describe('summit', () => {
     mount();
     press(STORY.skip);
     toSummit();
-    press('Acknowledge', STORY.summit.watch);
+    press('Acknowledge', STORY.summit.silence, STORY.summit.watch);
     app.destroy();
     expect(vi.getTimerCount()).toBe(0);
   });

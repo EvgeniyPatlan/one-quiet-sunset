@@ -1,9 +1,10 @@
 import { goatSvg } from '../art/goat';
 import type { Pose } from '../art/goat';
+import { picnicScene, spreadOf } from '../art/picnic';
 import { dawnScene, sunsetScene } from '../art/scenes';
 import { STORY } from '../content/story';
 import type { GameState } from '../game/state';
-import { heightOf, currentLevel } from '../game/state';
+import { HAY_PER_LEVEL, currentLevel, heightOf } from '../game/state';
 import { UI } from '../content/ui';
 import { button, drawingNode, el } from './dom';
 
@@ -26,7 +27,7 @@ const spoken = (...lines: readonly string[]): HTMLElement =>
 const focusStory = (node: HTMLElement): void => node.querySelector<HTMLElement>('[data-key="story"]')?.focus();
 
 /** The opening: one alert, then rather more. */
-export function introView(alerts: number, onStart: () => void): HTMLElement {
+export function introView(alerts: number, onStart: () => void, onLook: () => void): HTMLElement {
   const node = el('main', { class: 'game intro' });
   const second = (): void => {
     const panel = el('section', { class: 'panel' }, [
@@ -36,6 +37,7 @@ export function introView(alerts: number, onStart: () => void): HTMLElement {
       el('ul', { class: 'rules' }, STORY.rules.map((rule) => el('li', {}, [rule]))),
       button({ label: STORY.start, key: 'start', className: 'primary', onPress: onStart }),
     ]);
+    onLook();
     node.replaceChildren(picture('paged'), panel);
     focusStory(node);
     window.scrollTo(0, 0);
@@ -71,16 +73,17 @@ export function resumeView(saved: GameState, onResume: () => void, onAnew: () =>
 }
 
 /** The last alert. Every answer is the right one. */
-export function lastAlertView(s: GameState, onWatch: () => void): HTMLElement {
+export function lastAlertView(s: GameState, onSilence: () => void, onFly: () => void): HTMLElement {
   const { summit } = STORY;
   const pager = el('div', { class: 'last-pager', 'data-part': 'pager' }, [drawingNode(PAGER)]);
   const card = el('section', { class: 'card', tabindex: '-1', 'data-key': 'summit' });
   const answer = (reply: string, flies: boolean): void => {
     pager.classList.toggle('flies', flies);
+    if (flies) onFly();
     card.replaceChildren(
       el('h1', {}, [summit.title]),
       spoken(reply),
-      button({ label: summit.watch, key: 'watch', className: 'again', onPress: onWatch }),
+      button({ label: summit.silence, key: 'silence', className: 'again', onPress: onSilence }),
     );
     focusStory(card);
   };
@@ -96,5 +99,24 @@ export function lastAlertView(s: GameState, onWatch: () => void): HTMLElement {
   return el('main', { class: 'summit' }, [
     el('div', { class: 'world' }, [drawingNode(sunsetScene(s.hayLeftTotal, s.passed)), pager]),
     card,
+  ]);
+}
+
+const spreadFor = (s: GameState) => spreadOf(s.hayLeftTotal, s.levels.length * HAY_PER_LEVEL);
+
+/** The keepers on the summit, arriving or already there. */
+export const companyOf = (s: GameState, arriving: boolean): string =>
+  picnicScene([...new Set(s.levels.map((l) => l.camp))], spreadFor(s), arriving);
+
+/** Silence, and a picnic. The lights wait for the sunset. */
+export function picnicView(s: GameState, onWatch: () => void): HTMLElement {
+  return el('main', { class: 'summit' }, [
+    el('div', { class: 'world' }, [drawingNode(sunsetScene(s.hayLeftTotal, 0, companyOf(s, true)))]),
+    el('section', { class: 'card', tabindex: '-1', 'data-key': 'summit' }, [
+      el('h1', {}, [STORY.picnic.title]),
+      el('p', {}, [STORY.picnic.arrive]),
+      el('p', {}, [STORY.picnic.spreads[spreadFor(s)]]),
+      button({ label: STORY.summit.watch, key: 'watch', className: 'again', onPress: onWatch }),
+    ]),
   ]);
 }

@@ -29,6 +29,17 @@ export const STORY = {
     'It is Friday. A deployment has begun.',
     'The dashboard is green. The dashboard is also down.',
   ],
+  picnic: {
+    title: 'Silence',
+    arrive: 'The keepers arrive one by one, with a picnic. Old Marmot brings the hay stories.',
+    /** From no hay left to nearly all of it. */
+    spreads: [
+      'No hay left at all. The keepers share theirs.',
+      'A small spread. Nobody is counting. Cumulus is counting.',
+      'A proper picnic. There is pie.',
+      'A feast. Even the badger says thanks.',
+    ],
+  },
   summit: {
     title: 'The sky is gold',
     intro: 'The Pager buzzes one last time.',
@@ -43,6 +54,7 @@ export const STORY = {
         flies: true,
       },
     ],
+    silence: 'Enjoy the silence',
     watch: 'Watch the sunset',
     beep: "A very distant beep. Pixel's ear twitches. Pixel does not turn around.",
   },

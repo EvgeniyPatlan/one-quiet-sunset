@@ -1,7 +1,7 @@
 // The camp keepers, from docs/art/Keepers.dc.html.
 import type { CampId } from '../game/types';
 
-export const KEEPERS: Readonly<Partial<Record<CampId, string>>> = {
+export const KEEPERS: Readonly<Record<CampId, string>> = {
   linux:
     '<path d="M20 190 Q14 90 90 88 Q166 90 160 190Z" fill="#4c5866"/>' +
     '<path d="M56 190 Q52 120 90 118 Q128 120 124 190Z" fill="#cfd7dd"/>' +
@@ -25,6 +25,21 @@ export const KEEPERS: Readonly<Partial<Record<CampId, string>>> = {
     '<path d="M64 100 L72 84 L80 100Z M100 100 L108 84 L116 100Z" fill="#fff"/>' +
     '<rect x="44" y="150" width="92" height="40" rx="6" fill="#ffd27a"/>' +
     '<text x="90" y="178" text-anchor="middle" font-family="Baloo 2, sans-serif" font-weight="800" font-size="24" fill="#14354a">200 OK</text>',
+  mysql:
+    '<path d="M34 200 Q24 110 90 106 Q156 110 146 200Z" fill="#8d5f47"/>' +
+    '<path d="M60 200 Q56 134 90 132 Q124 134 120 200Z" fill="#e9cfae"/>' +
+    '<path d="M146 188 Q196 190 190 150 Q176 164 142 166Z" fill="#7b4f3a"/>' +
+    '<circle cx="48" cy="30" r="13" fill="#7b4f3a"/>' +
+    '<circle cx="132" cy="30" r="13" fill="#7b4f3a"/>' +
+    '<path d="M36 64 Q38 16 90 16 Q142 16 144 64 Q140 118 90 120 Q40 118 36 64Z" fill="#8d5f47"/>' +
+    '<ellipse cx="90" cy="90" rx="32" ry="22" fill="#e9cfae"/>' +
+    '<circle cx="66" cy="56" r="12" fill="#fff"/>' +
+    '<circle cx="114" cy="56" r="12" fill="#fff"/>' +
+    '<circle cx="66" cy="58" r="4" fill="#14354a"/>' +
+    '<circle cx="114" cy="58" r="4" fill="#14354a"/>' +
+    '<ellipse cx="90" cy="80" rx="9" ry="6" fill="#14354a"/>' +
+    '<path d="M74 100 q8 -8 16 0 q8 8 16 0" fill="none" stroke="#14354a" stroke-width="4" stroke-linecap="round"/>' +
+    '<path d="M152 34 q10 16 0 22 q-10 -6 0 -22Z" fill="#5fb3d6"/>',
   mongo:
     '<path d="M6 210 Q-6 150 22 120 Q10 70 56 52 Q70 10 108 36 Q160 30 156 84 Q190 120 168 156 Q182 196 166 210Z" fill="#5d8f4e"/>' +
     '<circle cx="40" cy="96" r="14" fill="#77ab63"/>' +
@@ -69,3 +84,18 @@ export const KEEPERS: Readonly<Partial<Record<CampId, string>>> = {
     '<path d="M78 56 H148 V48 H136 V6 H90 V48 H78Z" fill="#14354a"/>' +
     '<rect x="90" y="36" width="46" height="10" fill="#e8663d"/>',
 };
+
+export const MARMOT =
+  '<path d="M22 212 Q12 110 90 106 Q168 110 158 212Z" fill="#a67c52"/>' +
+  '<path d="M54 212 Q50 140 90 138 Q130 140 126 212Z" fill="#e3c79c"/>' +
+  '<circle cx="46" cy="34" r="12" fill="#8a6340"/>' +
+  '<circle cx="134" cy="34" r="12" fill="#8a6340"/>' +
+  '<path d="M34 70 Q36 20 90 20 Q144 20 146 70 Q142 122 90 124 Q38 122 34 70Z" fill="#a67c52"/>' +
+  '<path d="M54 56 H80 M100 56 H126" stroke="#f4f8fa" stroke-width="9" stroke-linecap="round"/>' +
+  '<circle cx="68" cy="74" r="6" fill="#14354a"/>' +
+  '<circle cx="112" cy="74" r="6" fill="#14354a"/>' +
+  '<ellipse cx="90" cy="88" rx="10" ry="7" fill="#14354a"/>' +
+  '<rect x="83" y="98" width="6" height="12" fill="#fff"/>' +
+  '<rect x="91" y="98" width="6" height="12" fill="#fff"/>' +
+  '<rect x="118" y="160" width="62" height="46" rx="6" fill="#f0c65a"/>' +
+  '<path d="M118 174 H180 M118 192 H180" stroke="#b98a2c" stroke-width="5"/>';

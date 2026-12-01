@@ -67,6 +67,14 @@ for (const [screen, use] of SCREENS) {
         await button(page, 'Climb on').click();
       }
       await button(page, 'Acknowledge').click();
+      await button(page, 'Enjoy the silence').click();
+      await page.waitForTimeout(4200);
+      await page.screenshot({ path: `${SHOTS}/path-${screen}-picnic.png` });
+      await expect(page.locator('[data-guest]')).toHaveCount(8);
+      for (const guest of await page.locator('[data-guest]').all()) {
+        const box = (await guest.boundingBox())!;
+        expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+      }
       await button(page, 'Watch the sunset').click();
       await expect(page.getByText('42 incidents fixed. 0 pages. Uptime: one whole sunset.')).toBeVisible();
       await page.screenshot({ path: `${SHOTS}/path-${screen}-sunset.png` });

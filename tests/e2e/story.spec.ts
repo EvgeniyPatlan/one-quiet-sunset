@@ -46,6 +46,10 @@ for (const [width, height] of SIZES) {
     await page.waitForTimeout(700);
     await page.screenshot({ path: `${SHOTS}/headbutt-${width}x${height}.png` });
     expect(await noSideScroll(page)).toBe(true);
+    await press(page, 'Enjoy the silence');
+    await page.waitForTimeout(3800);
+    await page.screenshot({ path: `${SHOTS}/picnic-${width}x${height}.png` });
+    expect(await noSideScroll(page)).toBe(true);
     await press(page, 'Watch the sunset');
     await expect(page.getByText('2 incidents fixed. 0 pages.')).toBeVisible();
     expect(errors).toEqual([]);

@@ -6,6 +6,7 @@ import './style.css';
 import { CAMPS, LEVELS } from './content';
 import { forcedLevels } from './dev';
 import { drawClimb } from './game/draw';
+import { browserSound } from './sound/sound';
 import { browserRunner } from './sql/runner';
 import { mountApp } from './ui/app';
 
@@ -25,7 +26,14 @@ function browserStorage(): Storage | undefined {
   }
 }
 
+const storage = story ? browserStorage() : undefined;
 mountApp(root, {
+  levels: forced ?? draw(),
   pool: LEVELS,
-  storage: story ? browserStorage() : undefined,
-  levels: forced ?? draw(), rng: Math.random, redraw: draw, runner: browserRunner(), story });
+  rng: Math.random,
+  redraw: draw,
+  runner: browserRunner(),
+  sound: browserSound(storage),
+  storage,
+  story,
+});

@@ -1,0 +1,105 @@
+import type { Action, GameState } from '../game/state';
+import type { Store } from '../game/save';
+
+export type SoundName = 'win' | 'fall' | 'munch' | 'faint' | 'page' | 'fly' | 'sunset' | 'distant';
+
+interface Note {
+  readonly pitch: number;
+  /** A note that slides ends here. */
+  readonly to?: number;
+  readonly at: number;
+  readonly length: number;
+  readonly volume: number;
+  readonly wave: OscillatorType;
+}
+
+const note = (pitch: number, at: number, length: number, volume = 0.1, wave: OscillatorType = 'triangle', to?: number): Note => ({
+  pitch, at, length, volume, wave, to,
+});
+
+/** All sounds are made from these notes, so there is nothing to download. Pitch in Hz, time in seconds. */
+export const TUNES: Readonly<Record<SoundName, readonly Note[]>> = {
+  win: [note(523, 0, 0.14), note(659, 0.1, 0.14), note(784, 0.2, 0.28)],
+  fall: [note(420, 0, 0.5, 0.1, 'triangle', 90), note(80, 0.5, 0.16, 0.12, 'sine')],
+  munch: [note(190, 0, 0.05, 0.06, 'square', 120), note(170, 0.11, 0.05, 0.06, 'square', 110), note(190, 0.22, 0.05, 0.06, 'square', 120)],
+  faint: [note(500, 0, 0.35, 0.08, 'sine', 180), note(180, 0.35, 0.3, 0.06, 'sine', 120)],
+  page: [note(988, 0, 0.09, 0.05, 'square'), note(988, 0.16, 0.09, 0.05, 'square'), note(1319, 0.32, 0.16, 0.05, 'square')],
+  fly: [note(300, 0, 0.5, 0.08, 'sine', 1200), note(1200, 0.5, 0.9, 0.05, 'sine', 150)],
+  sunset: [note(262, 0, 3, 0.07, 'sine'), note(330, 0.35, 2.8, 0.06, 'sine'), note(392, 0.7, 2.6, 0.06, 'sine'), note(523, 1.1, 2.4, 0.05, 'sine')],
+  distant: [note(988, 0, 0.1, 0.012, 'sine')],
+};
+
+export interface Sound {
+  isOn(): boolean;
+  toggle(): void;
+  play(name: SoundName): void;
+}
+
+const KEY = 'one-quiet-sunset-sound';
+const ATTACK = 0.015;
+const SILENCE = 0.0001;
+
+function playNote(context: AudioContext, n: Note): void {
+  const start = context.currentTime + n.at;
+  const end = start + n.length;
+  const source = context.createOscillator();
+  const volume = context.createGain();
+  source.type = n.wave;
+  source.frequency.setValueAtTime(n.pitch, start);
+  if (n.to !== undefined) source.frequency.exponentialRampToValueAtTime(n.to, end);
+  volume.gain.setValueAtTime(SILENCE, start);
+  volume.gain.linearRampToValueAtTime(n.volume, start + ATTACK);
+  volume.gain.exponentialRampToValueAtTime(SILENCE, end);
+  source.connect(volume);
+  volume.connect(context.destination);
+  source.start(start);
+  source.stop(end);
+}
+
+function wasOn(store: Store | undefined): boolean {
+  try {
+    return store?.getItem(KEY) === 'on';
+  } catch {
+    // Blocked storage: the player can still switch sound on for this visit.
+    return false;
+  }
+}
+
+/** Off until the player asks, because on-call people play at work. */
+export function createSound(makeContext: () => AudioContext, store?: Store): Sound {
+  let on = wasOn(store);
+  let context: AudioContext | undefined;
+  return {
+    isOn: () => on,
+    toggle() {
+      on = !on;
+      try {
+        store?.setItem(KEY, on ? 'on' : 'off');
+      } catch {
+        // The choice lasts for this visit only.
+      }
+    },
+    play(name) {
+      if (!on) return;
+      try {
+        context ??= makeContext();
+        const playing = context;
+        if (playing.state === 'suspended') void playing.resume().catch(() => undefined);
+        TUNES[name].forEach((n) => playNote(playing, n));
+      } catch {
+        // No audio in this browser: the game is complete without it.
+      }
+    },
+  };
+}
+
+export const browserSound = (store?: Store): Sound => createSound(() => new AudioContext(), store);
+
+/** What the player should hear after an action. */
+export function soundFor(before: GameState, s: GameState, a: Action): SoundName | undefined {
+  if (s.faints > before.faints) return 'faint';
+  if (a.type === 'hay') return 'munch';
+  if (s.phase === before.phase) return undefined;
+  if (s.phase === 'success') return 'win';
+  return s.phase === 'disaster' ? 'fall' : undefined;
+}

@@ -90,7 +90,7 @@ const LOOKS: Readonly<Partial<Record<CampId, Look>>> = {
 };
 
 const keeper = (camp: CampId): string =>
-  `<g transform="translate(${camp === 'linux' ? 520 : 500} ${camp === 'linux' ? 520 : 500}) scale(0.82)">${KEEPERS[camp] ?? ''}</g>`;
+  `<g transform="translate(${camp === 'linux' ? 520 : 500} ${camp === 'linux' ? 520 : 500}) scale(0.82)">${KEEPERS[camp]}</g>`;
 
 function landscape(camp: CampId, look: Look, ledge: 0 | 1): string {
   return (
