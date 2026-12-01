@@ -98,7 +98,7 @@ export const MONGO_MORE_GENTLE: readonly Level[] = [
         ['db.sessions.createIndex(', '{seen: 1},', '{expireAfterSeconds: 3600}', ')'],
       ],
       decoys: ['{expireAfterSeconds: 60}', '{seen: "1 hour"},', 'db.sessions.deleteMany('],
-      disaster: 'The sessions stay for ever. They have ordered furniture.',
+      disaster: 'The sessions leave in the middle of a sentence, or stay for ever and order furniture.',
     },
     reason: 'A TTL index on a date field lets a background task delete expired documents.',
     hay: ['An index that also cleans up.', 'An hour has 3600 seconds.'],
@@ -254,7 +254,7 @@ export const MONGO_MORE_GENTLE: readonly Level[] = [
     answer: {
       kind: 'choice',
       options: [
-        { text: 'Ask for _id greater than the last one seen, and limit 25' },
+        { text: 'Keep the sort, ask for _id greater than the last one seen, and limit 25' },
         {
           text: 'A larger limit',
           disaster: 'Fewer pages, each with more patience needed.',
@@ -392,7 +392,7 @@ export const MONGO_MORE_STEEP: readonly Level[] = [
     camp: 'mongo',
     name: 'The Favourite Snacks',
     type: 'Order',
-    scene: 'Each goat has a herd and an array of snacks. Find the three most common snacks of the north herd, with as little work as possible.',
+    scene: 'Each goat has a herd and an array of snacks. Find the three most common snacks of the north herd, with as little work as possible. Write the filter first.',
     task: 'Arrange the pipeline.',
     answer: {
       kind: 'order',
@@ -405,7 +405,7 @@ export const MONGO_MORE_STEEP: readonly Level[] = [
       ],
       disaster: 'The goat takes three goats at random and calls it statistics.',
     },
-    reason: 'Filtering first saves work, and the top three are known only after counting and sorting.',
+    reason: 'Filtering early saves work, and the top three are known only after counting and sorting.',
     hay: ['Make the pile small before you take it apart.', 'Count, then sort, then cut.'],
     success: 'Hay, moss, and one label from a tin.',
   },
@@ -494,7 +494,7 @@ export const MONGO_MORE_STEEP: readonly Level[] = [
     answer: {
       kind: 'order',
       steps: [
-        'look at $indexStats on every member that serves reads',
+        'look at $indexStats on every member that answers reads or takes writes',
         'hide the index',
         'watch the queries for a while',
         'drop the index',
@@ -540,7 +540,7 @@ export const MONGO_MORE_STEEP: readonly Level[] = [
     answer: {
       kind: 'choice',
       options: [
-        { text: 'Stop the balancer, let the running migration end, and give it a window at night' },
+        { text: 'Stop the balancer, let the running migrations end, and start it again later with a window at night' },
         {
           text: 'Remove a shard',
           disaster: 'Now everything it holds must move too. At noon.',
@@ -551,7 +551,7 @@ export const MONGO_MORE_STEEP: readonly Level[] = [
         },
       ],
     },
-    reason: 'Stopping the balancer stops new migrations, and a window keeps them out of busy hours.',
+    reason: 'Stopping the balancer stops new migrations. Started again with a window, it keeps out of the busy hours.',
     hay: ['Nobody has to move house today.', 'sh.stopBalancer()'],
     success: 'The boxes wait. At night they move on tiptoe.',
   },
@@ -560,7 +560,7 @@ export const MONGO_MORE_STEEP: readonly Level[] = [
     camp: 'mongo',
     name: 'One of Everyone, Except Nobody',
     type: 'Build',
-    scene: 'Emails must be unique, but many goats have none. A unique index on email refuses the second goat without one.',
+    scene: 'Emails must be unique, but many goats have none. There is no index on email yet, and a plain unique one would refuse the second goat without one.',
     task: 'Build the index.',
     answer: {
       kind: 'pieces',
@@ -568,7 +568,7 @@ export const MONGO_MORE_STEEP: readonly Level[] = [
         ['db.goats.createIndex(', '{email: 1},', '{unique: true, partialFilterExpression: {email: {$exists: true}}}', ')'],
       ],
       decoys: ['{unique: true}', '{unique: false}', '{email: {$exists: true}},'],
-      disaster: 'The second goat without an email is told it already exists.',
+      disaster: 'Two goats share one address, or the second goat without one is told it already exists.',
     },
     reason: 'A unique index treats a missing field as null. A partial index leaves those documents out.',
     hay: ['Leave out those without an email.', 'Index only a part of the documents.'],
@@ -637,7 +637,7 @@ export const MONGO_MORE_STEEP: readonly Level[] = [
         ['local', 'what this member has, even if it may be rolled back'],
         ['majority', 'only what a majority has acknowledged'],
         ['linearizable', 'one document, after all earlier majority writes'],
-        ['snapshot', 'one majority-committed moment, also inside transactions'],
+        ['snapshot', 'one consistent moment, also for a whole transaction'],
       ],
       disaster: 'The goat reads something that was later un-happened.',
     },
@@ -650,7 +650,7 @@ export const MONGO_MORE_STEEP: readonly Level[] = [
     camp: 'mongo',
     name: 'Five Kilos of Hay',
     type: 'Order',
-    scene: 'Five kilos of hay move from Pixel to Fern, in two documents. Both must change, or neither.',
+    scene: 'In a replica set, five kilos of hay move from Pixel to Fern, in two documents. Both must change, or neither.',
     task: 'Arrange the steps.',
     answer: {
       kind: 'order',
@@ -672,21 +672,20 @@ export const MONGO_MORE_STEEP: readonly Level[] = [
     camp: 'mongo',
     name: 'A New Major Forest',
     type: 'Order',
-    scene: 'A replica set moves to the next major version. Going back should stay easy for as long as possible.',
+    scene: 'A replica set moves to the next major version. The step that is hardest to take back should come last.',
     task: 'Arrange the steps.',
     answer: {
       kind: 'order',
       steps: [
-        'replace the binaries on the secondaries, one by one',
-        'step down the primary',
-        'replace the binaries on the old primary',
+        'check that featureCompatibilityVersion matches the current version',
+        'replace the binaries in a rolling way, primary last',
         'run like this for a while',
         'raise featureCompatibilityVersion',
       ],
       disaster: 'The new data formats are on before everybody can read them. Fern uses an old dictionary.',
     },
     reason: 'Features that older versions cannot read stay off until featureCompatibilityVersion is raised.',
-    hay: ['First the programs, last the formats.', 'The last switch makes going back hard.'],
+    hay: ['Check first, then the programs, and last the formats.', 'The last switch is the hardest to take back.'],
     success: 'New forest, same trees, better signs.',
   },
 ];

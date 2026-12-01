@@ -1147,7 +1147,7 @@ Scene: Documents in sessions should disappear about an hour after the date in se
 Task: Build the index.
 Answer: `db.sessions.createIndex(` `{seen: 1},` `{expireAfterSeconds: 3600}` `)`
 Decoys: `{expireAfterSeconds: 60}`, `{seen: "1 hour"},`, `db.sessions.deleteMany(`
-Wrong: The sessions stay for ever. They have ordered furniture.
+Wrong: The sessions leave in the middle of a sentence, or stay for ever and order furniture.
 Reason: A TTL index on a date field lets a background task delete expired documents.
 Hay 1: "An index that also cleans up." Hay 2: "An hour has 3600 seconds."
 Success: *The sessions leave quietly, a minute or so late.*
@@ -1214,7 +1214,7 @@ Success: *Two goats, one _id. One of them is asked to be somebody else.*
 **G24 · Page Forty Thousand** (Quick, Choice)
 Scene: Pages are read with sort({_id: 1}).skip(n).limit(25). The later the page, the slower it is.
 Task: What helps most?
-Answer: Ask for _id greater than the last one seen, and limit 25
+Answer: Keep the sort, ask for _id greater than the last one seen, and limit 25
 ✗ A larger limit: Fewer pages, each with more patience needed.
 ✗ Remove the sort: Pages come faster and in no promised order. Some goats come twice.
 Reason: skip has to step over all earlier entries, while a range on an indexed field starts at the right place.
@@ -1271,11 +1271,11 @@ Hay 1: "For each order, somebody must be found." Hay 2: "Which side is searched 
 Success: *Minutes become moments. Fern had been asked 50,000 times.*
 
 **G30 · The Favourite Snacks** (Order, Order)
-Scene: Each goat has a herd and an array of snacks. Find the three most common snacks of the north herd, with as little work as possible.
+Scene: Each goat has a herd and an array of snacks. Find the three most common snacks of the north herd, with as little work as possible. Write the filter first.
 Task: Arrange the pipeline.
 Answer: $match the north herd → $unwind the snacks → $group by snack and count → $sort by count, largest first → $limit to three
 Wrong: The goat takes three goats at random and calls it statistics.
-Reason: Filtering first saves work, and the top three are known only after counting and sorting.
+Reason: Filtering early saves work, and the top three are known only after counting and sorting.
 Hay 1: "Make the pile small before you take it apart." Hay 2: "Count, then sort, then cut."
 Success: *Hay, moss, and one label from a tin.*
 
@@ -1312,7 +1312,7 @@ Success: *It learns the forest from its friends.*
 **G34 · Does Anybody Need This?** (Order, Order)
 Scene: An index seems to be unused. It should go, but a mistake must be quick to undo.
 Task: Arrange the careful way.
-Answer: look at $indexStats on every member that serves reads → hide the index → watch the queries for a while → drop the index
+Answer: look at $indexStats on every member that answers reads or takes writes → hide the index → watch the queries for a while → drop the index
 Wrong: The index is gone. The weekly report comes by and asks where it lives now.
 Reason: The planner ignores a hidden index, and unhiding it is much quicker than building it again.
 Hay 1: "Look, then pretend, then watch." Hay 2: "A hidden index is still kept up to date."
@@ -1331,19 +1331,19 @@ Success: *The space is free for the next herd. compact may hand it back.*
 **G36 · Moving Day at Noon** (Panic, Choice)
 Scene: At the busiest hour the balancer is moving chunks, and the shards can hardly keep up.
 Task: Pick the first move.
-Answer: Stop the balancer, let the running migration end, and give it a window at night
+Answer: Stop the balancer, let the running migrations end, and start it again later with a window at night
 ✗ Remove a shard: Now everything it holds must move too. At noon.
 ✗ Restart the config servers: The map is gone for a moment. The boxes are still on the stairs.
-Reason: Stopping the balancer stops new migrations, and a window keeps them out of busy hours.
+Reason: Stopping the balancer stops new migrations. Started again with a window, it keeps out of the busy hours.
 Hay 1: "Nobody has to move house today." Hay 2: "sh.stopBalancer()"
 Success: *The boxes wait. At night they move on tiptoe.*
 
 **G37 · One of Everyone, Except Nobody** (Build, Pieces)
-Scene: Emails must be unique, but many goats have none. A unique index on email refuses the second goat without one.
+Scene: Emails must be unique, but many goats have none. There is no index on email yet, and a plain unique one would refuse the second goat without one.
 Task: Build the index.
 Answer: `db.goats.createIndex(` `{email: 1},` `{unique: true, partialFilterExpression: {email: {$exists: true}}}` `)`
 Decoys: `{unique: true}`, `{unique: false}`, `{email: {$exists: true}},`
-Wrong: The second goat without an email is told it already exists.
+Wrong: Two goats share one address, or the second goat without one is told it already exists.
 Reason: A unique index treats a missing field as null. A partial index leaves those documents out.
 Hay 1: "Leave out those without an email." Hay 2: "Index only a part of the documents."
 Success: *All emails are unique. Most goats still prefer shouting.*
@@ -1371,14 +1371,14 @@ Success: *All the days live together again.*
 **G40 · How Sure Are You?** (Build, Pieces: match pairs)
 Scene: Four read concerns.
 Task: Match them.
-Answer: local → what this member has, even if it may be rolled back; majority → only what a majority has acknowledged; linearizable → one document, after all earlier majority writes; snapshot → one majority-committed moment, also inside transactions
+Answer: local → what this member has, even if it may be rolled back; majority → only what a majority has acknowledged; linearizable → one document, after all earlier majority writes; snapshot → one consistent moment, also for a whole transaction
 Wrong: The goat reads something that was later un-happened.
 Reason: A read concern says how certain and how consistent the answer must be.
 Hay 1: "From "I heard" to "I am certain"." Hay 2: "A snapshot is a picture of one moment."
 Success: *Fern is linearizable. It takes a while to get an answer.*
 
 **G41 · Five Kilos of Hay** (Order, Order)
-Scene: Five kilos of hay move from Pixel to Fern, in two documents. Both must change, or neither.
+Scene: In a replica set, five kilos of hay move from Pixel to Fern, in two documents. Both must change, or neither.
 Task: Arrange the steps.
 Answer: start a session → start a transaction in the session → take from one and give to the other, in the session → commit the transaction → end the session
 Wrong: Pixel has paid. Fern has nothing. The hay is between documents.
@@ -1387,12 +1387,12 @@ Hay 1: "The session is the outer one." Hay 2: "What was opened last is closed fi
 Success: *Five kilos arrived, weighed twice.*
 
 **G42 · A New Major Forest** (Order, Order)
-Scene: A replica set moves to the next major version. Going back should stay easy for as long as possible.
+Scene: A replica set moves to the next major version. The step that is hardest to take back should come last.
 Task: Arrange the steps.
-Answer: replace the binaries on the secondaries, one by one → step down the primary → replace the binaries on the old primary → run like this for a while → raise featureCompatibilityVersion
+Answer: check that featureCompatibilityVersion matches the current version → replace the binaries in a rolling way, primary last → run like this for a while → raise featureCompatibilityVersion
 Wrong: The new data formats are on before everybody can read them. Fern uses an old dictionary.
 Reason: Features that older versions cannot read stay off until featureCompatibilityVersion is raised.
-Hay 1: "First the programs, last the formats." Hay 2: "The last switch makes going back hard."
+Hay 1: "Check first, then the programs, and last the formats." Hay 2: "The last switch is the hardest to take back."
 Success: *New forest, same trees, better signs.*
 
 #### Postgres Cliffs
