@@ -99,7 +99,7 @@ test('a closed tab can be continued, and a new climb chosen instead', async ({ p
   const name = await page.locator('h1').textContent();
   await button(page, 'Eat hay (3 left)').click();
   await page.reload();
-  await expect(page.getByText('Pixel is waiting at Linux Valley, 133 m. 2 of 42 fixed.')).toBeVisible();
+  await expect(page.getByText('Pixel is waiting at Linux Valley, 200 m. 2 of 42 fixed.')).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/resume.png` });
   await button(page, 'Continue the climb').click();
   await expect(page.locator('h1')).toHaveText(name!);

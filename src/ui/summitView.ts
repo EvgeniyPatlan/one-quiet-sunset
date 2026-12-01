@@ -1,11 +1,12 @@
 import { sunsetScene } from '../art/scenes';
 import { UI } from '../content/ui';
+import { SUMMIT_HEIGHT } from '../game/state';
 import type { GameState } from '../game/state';
 import { button, drawingNode, el } from './dom';
 
 export function summitView(s: GameState, onAgain: () => void, company = ''): HTMLElement {
   const worst = s.disasters.at(-1);
-  const lines = [UI.hayLeft(s.hayLeftTotal), ...(worst ? [UI.funniest(worst)] : [])];
+  const lines = [UI.summitHeight(UI.height(SUMMIT_HEIGHT)), UI.hayLeft(s.hayLeftTotal), ...(worst ? [UI.funniest(worst)] : [])];
   return el('main', { class: 'summit' }, [
     el('div', { class: 'world' }, [drawingNode(sunsetScene(s.hayLeftTotal, s.passed, company))]),
     el('section', { class: 'card', tabindex: '-1', 'data-key': 'summit' }, [

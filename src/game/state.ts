@@ -59,15 +59,15 @@ export const ATTEMPTS = 3;
 export const HELP_COUNT = 10;
 export const BASE_HEIGHT: Readonly<Record<CampId, number>> = {
   linux: 0,
-  network: 400,
-  mysql: 800,
-  mongo: 1200,
-  postgres: 1600,
-  valkey: 2000,
-  cloud: 2400,
+  network: 600,
+  mysql: 1200,
+  mongo: 1800,
+  postgres: 2400,
+  valkey: 3000,
+  cloud: 3600,
 };
-const CAMP_RISE = 400;
-const SUMMIT_HEIGHT = 2800;
+const CAMP_RISE = 600;
+export const SUMMIT_HEIGHT = 4200;
 
 export function newGame(levels: readonly Level[], timerOn = true, run = 0): GameState {
   if (levels.length === 0) throw new Error('A game needs at least one level');
@@ -243,9 +243,23 @@ export function ledgeInCamp(s: GameState): number {
   return s.levels.slice(0, s.index).filter((l) => l.camp === camp).length;
 }
 
-export function heightOf(s: GameState): number {
-  if (s.phase === 'summit') return SUMMIT_HEIGHT;
-  const { camp } = currentLevel(s);
-  const ledges = s.levels.filter((l) => l.camp === camp).length;
-  return BASE_HEIGHT[camp] + Math.round((CAMP_RISE * ledgeInCamp(s)) / ledges);
+const CAMP_ORDER = Object.keys(BASE_HEIGHT) as readonly CampId[];
+
+/** How far along the road a level is: whole numbers are camps, and the last one is the summit. */
+export function routePlace(s: GameState, index: number): number {
+  const level = s.levels[index];
+  if (!level) return CAMP_ORDER.length;
+  const inCamp = s.levels.filter((l) => l.camp === level.camp).length;
+  const before = s.levels.slice(0, index).filter((l) => l.camp === level.camp).length;
+  return CAMP_ORDER.indexOf(level.camp) + before / inCamp;
 }
+
+/** The height of a level, or of the summit after the last one. */
+export const heightAt = (s: GameState, index: number): number => Math.round(routePlace(s, index) * CAMP_RISE);
+
+export function heightOf(s: GameState): number {
+  return s.phase === 'summit' ? SUMMIT_HEIGHT : heightAt(s, s.index);
+}
+
+/** 0 at the first level, 1 at the last. */
+export const closenessOf = (s: GameState): number => s.index / Math.max(1, s.levels.length - 1);

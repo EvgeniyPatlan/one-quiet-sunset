@@ -100,8 +100,11 @@ function drawing(look: Look): string {
   return `<g transform="${look.turn ?? 'rotate(0)'}">${all}</g>`;
 }
 
+/** The drawing without its frame, with feet at y = 234. */
+export const goatInner = (pose: Pose): string => (pose === 'peace' ? GOAT_AT_PEACE : drawing(LOOKS[pose]));
+
 export function goatSvg(pose: Pose): string {
-  const inner = pose === 'peace' ? GOAT_AT_PEACE : drawing(LOOKS[pose]);
+  const inner = goatInner(pose);
   return `<svg role="img" aria-label="${LABELS[pose]}" viewBox="-20 -10 330 260">${inner}</svg>`;
 }
 

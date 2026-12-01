@@ -2,10 +2,11 @@ import { goatSvg, poseFor } from '../art/goat';
 import type { Pose } from '../art/goat';
 import { campScene } from '../art/camps';
 import { UI } from '../content/ui';
-import { currentLevel, heightOf, ledgeInCamp } from '../game/state';
+import { closenessOf, currentLevel, heightOf, ledgeInCamp } from '../game/state';
 import type { GameState } from '../game/state';
 import type { CampId } from '../game/types';
 import { drawingNode, el } from './dom';
+import { routeView } from './routeView';
 
 export interface Stage {
   readonly node: HTMLElement;
@@ -36,8 +37,9 @@ export function createStage(onTapped: () => void): Stage {
   const goat = el('div', { class: 'goat', 'data-part': 'goat' });
   const bubble = el('p', { class: 'bubble' });
   const campName = el('span', { class: 'badge dark' });
+  const world = el('div', { class: 'world' }, [scene, goat]);
   const node = el('div', { class: 'stage' }, [
-    el('div', { class: 'world' }, [scene, goat]),
+    world,
     el('div', { class: 'badges' }, [campName, height]),
     bubble,
   ]);
@@ -45,6 +47,16 @@ export function createStage(onTapped: () => void): Stage {
   let pose: Pose | undefined;
   let ledge: 0 | 1 | undefined;
   let camp: CampId | undefined;
+  let map: HTMLElement | undefined;
+
+  const showRoad = (s: GameState): void => {
+    const won = s.phase === 'success';
+    if (won === (map !== undefined)) return;
+    map?.remove();
+    map = won ? routeView(s) : undefined;
+    if (map) world.append(map);
+    node.classList.toggle('mapping', won);
+  };
 
   const update = (s: GameState): void => {
     height.textContent = UI.height(heightOf(s));
@@ -56,10 +68,11 @@ export function createStage(onTapped: () => void): Stage {
       camp = here;
       campName.textContent = UI.camps[here].name;
       bubble.textContent = UI.camps[here].arrival;
-      scene.replaceChildren(drawingNode(campScene(here, ledge)));
+      scene.replaceChildren(drawingNode(campScene(here, ledge, closenessOf(s))));
       node.dataset['ledge'] = String(ledge);
       goat.classList.toggle('arrive', climbed);
     }
+    showRoad(s);
     if (pose !== poseFor(s)) {
       pose = poseFor(s);
       goat.dataset['pose'] = pose;

@@ -46,6 +46,9 @@ group is shuffled, so replays differ.
   shown, and the player retries. [call] The reason is the level's "Reason" line if it has one,
   otherwise the explanation in the disaster line.
 
+**The road.** [user, 2026-12-01] Each level is 100 m; the summit is at 4,200 m. A right answer shows the road up
+the mountain, and Pixel walks to the next place on it. The far mountain grows as Pixel climbs.
+
 **Lives and attempts.** [user, 2026-12-01; the numbers are calls] Pixel has 5 lives and each question 3 attempts.
 A wrong answer uses an attempt. The third costs a life and gives three new attempts; eaten hay stays eaten. With no lives left, Pixel goes
 back to the start of the current camp with 5 new lives; hay and levels earned in that camp are earned again. Finishing
@@ -93,14 +96,14 @@ All original. No official database mascots or logos.
 | Camp | Height | Light | Arrival line |
 |---|---|---|---|
 | Opening | 0 m | Before dawn | Pager: *"Good morning! 1 alert."* Pixel looks at the summit. Pager: *"Correction. 42."* |
-| 1 Linux Valley | 0–400 m | Dawn | Ms. Daemon: *"I've been running since boot. Nobody has said thanks."* |
-| 2 Network Bridge | 400–800 m | Morning | Troll: *"SYN."* Pixel: *"...meh?"* Troll: *"SYN-ACK. Nice to meet you."* |
-| 3 MySQL Lake | 800–1,200 m | Late morning | Gill: *"The replica lake is behind. It still thinks it's Tuesday."* |
-| 4 Mongo Forest | 1,200–1,600 m | Noon | Fern: *"Every tree here is a different shape. We call it flexibility."* |
-| 5 Postgres Cliffs | 1,600–2,000 m | Afternoon | Crag: *"Welcome. Please read the 3,000-page sign."* |
-| 6 Valkey Ridge | 2,000–2,400 m | Golden hour | Zip: *"Hello! Have we met? Hello! Have we met?"* |
-| 7 Cloud Pass | 2,400–2,800 m | Pink sky | Cumulus: *"That greeting was four cents."* |
-| Summit | 2,800 m | Sunset | See section 7 |
+| 1 Linux Valley | 0–600 m | Dawn | Ms. Daemon: *"I've been running since boot. Nobody has said thanks."* |
+| 2 Network Bridge | 600–1,200 m | Morning | Troll: *"SYN."* Pixel: *"...meh?"* Troll: *"SYN-ACK. Nice to meet you."* |
+| 3 MySQL Lake | 1,200–1,800 m | Late morning | Gill: *"The replica lake is behind. It still thinks it's Tuesday."* |
+| 4 Mongo Forest | 1,800–2,400 m | Noon | Fern: *"Every tree here is a different shape. We call it flexibility."* |
+| 5 Postgres Cliffs | 2,400–3,000 m | Afternoon | Crag: *"Welcome. Please read the 3,000-page sign."* |
+| 6 Valkey Ridge | 3,000–3,600 m | Golden hour | Zip: *"Hello! Have we met? Hello! Have we met?"* |
+| 7 Cloud Pass | 3,600–4,200 m | Pink sky | Cumulus: *"That greeting was four cents."* |
+| Summit | 4,200 m | Sunset | See section 7 |
 
 **Between levels,** the Pager delivers one random line. Starting set:
 - *"Disk is 81% full. I thought you'd like to worry."*

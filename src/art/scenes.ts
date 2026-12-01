@@ -2,6 +2,15 @@ import { GOAT_AT_PEACE } from './goat';
 
 export const mountain = (points: string, fill: string): string => `<polygon data-part="mountain" points="${points}" fill="${fill}"/>`;
 
+const FAR = 0.65;
+const NEAR = 1.4;
+
+/** The far mountain, larger the closer Pixel is. It grows from the middle of its foot. */
+export function farMountain(closeness: number, x: number, foot: number, drawing: string): string {
+  const scale = Math.round((FAR + (NEAR - FAR) * closeness) * 1000) / 1000;
+  return `<g transform="translate(${x} ${foot}) scale(${scale}) translate(${-x} ${-foot})">${drawing}</g>`;
+}
+
 const LEDGE_RISE = 130;
 
 const OTTER =
@@ -31,16 +40,19 @@ export function ledgeLand(ledge: 0 | 1, { rock, top }: LandColors): string {
 }
 
 /** MySQL Lake. The second ledge is higher and the light a step warmer. */
-export function lakeScene(ledge: 0 | 1): string {
+export function lakeScene(ledge: 0 | 1, closeness = 0): string {
   const { sky, sun, sunY } = SKIES[ledge];
   return (
     '<svg aria-hidden="true" viewBox="0 0 1200 750">' +
     `<rect width="1200" height="750" fill="${sky}"/><circle cx="650" cy="${sunY}" r="46" fill="${sun}"/>` +
-    mountain('390,330 480,462 300,462', '#a9cfdd') +
-    mountain('620,340 735,462 515,462', '#a9cfdd') +
-    mountain('500,200 652,462 348,462', '#7fb3ca') +
-    '<path d="M500 200 L522 238 L508 234 L498 246 L488 230 L479 236Z" fill="#fff"/>' +
-    mountain('430,298 541,462 325,462', '#6ba3bd') +
+    farMountain(
+      closeness, 500, 462,
+      mountain('390,330 480,462 300,462', '#a9cfdd') +
+        mountain('620,340 735,462 515,462', '#a9cfdd') +
+        mountain('500,200 652,462 348,462', '#7fb3ca') +
+        '<path d="M500 200 L522 238 L508 234 L498 246 L488 230 L479 236Z" fill="#fff"/>' +
+        mountain('430,298 541,462 325,462', '#6ba3bd'),
+    ) +
     '<path d="M0 450 L110 390 L260 420 L420 400 L560 424 L760 396 L980 430 L1200 390 V750 H0Z" fill="#5c9fb8"/>' +
     '<path d="M0 560 Q380 520 760 556 Q980 576 1200 548 V750 H0Z" fill="#2f7fa6"/>' +
     '<path d="M430 620 H520 M600 660 H670 M450 702 H540 M760 640 H850 M900 700 H1000" stroke="#8cc9e0" stroke-width="5" stroke-linecap="round"/>' +
@@ -77,16 +89,19 @@ const CLIFF_SKIES = [
 ] as const;
 
 /** Postgres Cliffs: a staircase of rock, in afternoon light. */
-export function cliffsScene(ledge: 0 | 1, keeper = ''): string {
+export function cliffsScene(ledge: 0 | 1, keeper = '', closeness = 0): string {
   const { sky, sun, sunY } = CLIFF_SKIES[ledge];
   return (
     '<svg aria-hidden="true" viewBox="0 0 1200 750">' +
     `<rect width="1200" height="750" fill="${sky}"/><circle cx="640" cy="${sunY}" r="46" fill="${sun}"/>` +
-    mountain('300,330 400,500 200,500', '#e2c79a') +
-    mountain('560,340 670,500 450,500', '#e2c79a') +
-    mountain('420,190 590,500 250,500', '#d1b183') +
-    '<path d="M420 190 L445 236 L430 231 L419 246 L408 229 L395 235Z" fill="#fff8ea"/>' +
-    mountain('350,320 460,500 250,500', '#c4a173') +
+    farMountain(
+      closeness, 420, 500,
+      mountain('300,330 400,500 200,500', '#e2c79a') +
+        mountain('560,340 670,500 450,500', '#e2c79a') +
+        mountain('420,190 590,500 250,500', '#d1b183') +
+        '<path d="M420 190 L445 236 L430 231 L419 246 L408 229 L395 235Z" fill="#fff8ea"/>' +
+        mountain('350,320 460,500 250,500', '#c4a173'),
+    ) +
     '<path d="M0 500 L160 470 L360 492 L520 476 L760 500 L1200 480 V750 H0Z" fill="#c08a58"/>' +
     '<path d="M1200 240 H900 V350 H760 V460 H640 V570 H540 V660 H470 V750 H1200Z" fill="#a06a43"/>' +
     '<path d="M900 240 H1200 V262 H900Z M760 350 H900 V372 H760Z M640 460 H760 V482 H640Z M540 570 H640 V592 H540Z M470 660 H540 V682 H470Z" fill="#7f9d55"/>' +

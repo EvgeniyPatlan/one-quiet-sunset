@@ -122,7 +122,7 @@ describe('coming back', () => {
     app.dispatch(NEXT);
     app.destroy();
     mount([...CLIMB].reverse(), { storage, story: true });
-    expect(root.textContent).toContain(STORY.waiting('Postgres Cliffs', '1,600 m', 1, 3));
+    expect(root.textContent).toContain(STORY.waiting('Postgres Cliffs', '2,400 m', 1, 3));
     press(STORY.resume);
     expect(heading()).toBe(CLIMB[1]!.name);
     expect(document.activeElement).toBe(root.querySelector('h1'));
