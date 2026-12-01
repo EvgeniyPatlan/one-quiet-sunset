@@ -59,13 +59,14 @@ export function lastAlertView(s: GameState, onWatch: () => void): HTMLElement {
   const answer = (reply: string, flies: boolean): void => {
     pager.classList.toggle('flies', flies);
     card.replaceChildren(
+      el('h1', {}, [summit.title]),
       spoken(reply),
       button({ label: summit.watch, key: 'watch', className: 'again', onPress: onWatch }),
     );
     focusStory(card);
   };
-  const choices = summit.choices.map(({ label, reply }) =>
-    button({ label, key: label, className: 'again', onPress: () => answer(reply, label === 'Headbutt') }),
+  const choices = summit.choices.map(({ label, reply, flies }) =>
+    button({ label, key: label, className: 'again', onPress: () => answer(reply, flies) }),
   );
   card.append(
     el('h1', {}, [summit.title]),

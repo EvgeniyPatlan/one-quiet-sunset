@@ -30,12 +30,13 @@ export const STORY = {
     intro: 'The Pager buzzes one last time.',
     alert: 'CRITICAL: disk will be full in 4,000 days.',
     choices: [
-      { label: 'Acknowledge', said: 'See you in eleven years.', reply: pager('See you in eleven years.') },
-      { label: 'Escalate', said: 'Nope.', reply: 'Old Marmot, far below: "Nope."' },
+      { label: 'Acknowledge', said: 'See you in eleven years.', reply: pager('See you in eleven years.'), flies: false },
+      { label: 'Escalate', said: 'Nope.', reply: 'Old Marmot, far below: "Nope."', flies: false },
       {
         label: 'Headbutt',
         said: 'the Pager sails off the mountain in a lovely arc',
         reply: 'The Pager sails off the mountain in a lovely arc.',
+        flies: true,
       },
     ],
     watch: 'Watch the sunset',

@@ -199,6 +199,7 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
   };
 
   const showSunset = (): void => {
+    clearTimeout(beep);
     view.replaceChildren(summitView(state, climbAgain));
     if (!story) return;
     beep = setTimeout(() => {
@@ -219,8 +220,8 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
 
   const show = (before: GameState): void => {
     const place = placeIn(root);
-    if (state.phase === 'summit') showSummit();
-    else renderPanel();
+    if (state.phase !== 'summit') renderPanel();
+    else if (before.phase !== 'summit') showSummit();
     const target = focusFor(before, state);
     if (target === 'same') restorePlace(root, place);
     else if (target === 'top') openAtTop(root, RESULT_FOCUS[state.phase] ?? 'heading');
@@ -228,7 +229,7 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
   };
 
   const dispatch = (action: Action): void => {
-    if (reading && action.type === 'tick') return;
+    if (reading) return;
     const before = state;
     state = reduce(before, action);
     if (state === before) return;

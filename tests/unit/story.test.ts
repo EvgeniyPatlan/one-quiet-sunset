@@ -90,8 +90,8 @@ describe('the Pager between levels', () => {
     for (let i = 0; i < 4; i++) {
       app.dispatch(RIGHT);
       said.push(line());
-      app.dispatch({ type: 'hay' });
-      expect(line()).toBe(said.at(-1));
+      app.dispatch({ type: 'toggleTimer' });
+      expect(line() ?? undefined).toBe(said.at(-1) ?? undefined);
       app.dispatch(NEXT);
     }
     expect(new Set(said.slice(0, 3)).size).toBe(3);
@@ -126,6 +126,7 @@ describe('summit', () => {
     expect(root.textContent).not.toContain('incidents fixed');
     press(label);
     expect(root.textContent).toContain(reply);
+    expect(root.querySelector('h1')!.textContent).toBe(STORY.summit.title);
     expect(document.activeElement?.textContent).toContain(reply);
     press(STORY.summit.watch);
     expect(root.textContent).toContain('4 incidents fixed. 0 pages.');
@@ -150,6 +151,8 @@ describe('summit', () => {
     expect(root.textContent).not.toContain(STORY.summit.beep);
     vi.advanceTimersByTime(1000);
     expect(root.textContent).toContain(STORY.summit.beep);
+    vi.advanceTimersByTime(60000);
+    expect(root.textContent!.split(STORY.summit.beep)).toHaveLength(2);
   });
 
   test('climbing again skips the intro and takes the beep away', () => {
@@ -158,8 +161,31 @@ describe('summit', () => {
     toSummit();
     press('Acknowledge', STORY.summit.watch, 'Climb again');
     expect(root.querySelector('h1')!.textContent).toBe(climb[0]!.name);
-    vi.advanceTimersByTime(31000);
+    vi.advanceTimersByTime(10000);
+    toSummit();
+    press('Acknowledge', STORY.summit.watch);
+    vi.advanceTimersByTime(25000);
     expect(root.textContent).not.toContain(STORY.summit.beep);
+    vi.advanceTimersByTime(5000);
+    expect(root.textContent).toContain(STORY.summit.beep);
+  });
+
+  test('nothing sent to the game during the intro counts', () => {
+    mount();
+    const before = app.getState();
+    app.dispatch({ type: 'hay' });
+    app.dispatch(RIGHT);
+    expect(app.getState()).toBe(before);
+    expect(root.querySelector('[data-part="announcer"]')!.textContent).toBe('');
+  });
+
+  test('a stray action at the sunset does not bring the alert back', () => {
+    mount();
+    press(STORY.skip);
+    toSummit();
+    press('Acknowledge', STORY.summit.watch);
+    app.dispatch({ type: 'toggleTimer' });
+    expect(root.textContent).toContain('4 incidents fixed.');
   });
 
   test('destroying the game leaves no beep waiting', () => {
