@@ -17,7 +17,7 @@ export const STORY = {
   rules: [
     'Fix the incident, and Pixel hops up one ledge.',
     'Each question has three attempts. Use them all and Pixel loses one of five lives. Out of lives, it starts the camp again.',
-    'Stuck? Eat hay. Every level has three bales, and the third one shows the answer.',
+    'Stuck? Eat hay. Every level has three bales, and the third one shows the answer but costs a life.',
   ],
   start: 'Start climbing',
   pager,

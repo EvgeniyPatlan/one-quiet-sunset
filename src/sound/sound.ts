@@ -117,9 +117,9 @@ export const browserSound = (store?: Store): Sound => createSound(() => new Audi
 /** What the player should hear after an action. */
 export function soundFor(before: GameState, s: GameState, a: Action): SoundName | undefined {
   if (s.faints > before.faints) return 'faint';
+  if (s.lives < before.lives) return 'life';
   if (a.type === 'hay') return 'munch';
   if (s.phase === before.phase) return undefined;
-  if (s.phase === 'disaster' && s.lives < before.lives) return 'life';
   if (s.phase === 'success') return 'win';
   return s.phase === 'disaster' ? 'fall' : undefined;
 }

@@ -1,5 +1,5 @@
 import type { Rng } from '../game/draw';
-import { currentLevel, hints, newGame, reduce } from '../game/state';
+import { HAY_PER_LEVEL, currentLevel, hints, newGame, reduce } from '../game/state';
 import type { Action, GameState, Phase } from '../game/state';
 import { clearSave, loadGame, saveGame } from '../game/save';
 import type { Store } from '../game/save';
@@ -47,11 +47,15 @@ const BEEP_MS = 30000;
 
 const RESULT_FOCUS: Partial<Record<Phase, string>> = { disaster: 'status', success: 'status', summit: 'summit' };
 
+/** A hint, and what the last one cost. */
+const hayLine = (s: GameState): string | undefined =>
+  s.hayUsed === HAY_PER_LEVEL && s.phase === 'playing' ? `${hints(s).at(-1)} ${UI.hayCost(s.lives)}` : hints(s).at(-1);
+
 /** What a screen reader should hear after an action, if anything. */
 function announcement(action: Action, s: GameState): string | undefined {
   if (s.phase === 'checking') return UI.checking;
   if (action.type === 'submit' || action.type === 'judged') return s.again;
-  if (action.type === 'hay') return hints(s).at(-1);
+  if (action.type === 'hay') return hayLine(s);
   if (action.type === 'help') return UI.helpGiven;
   return action.type === 'cheat' && s.notice ? UI.notices[s.notice] : undefined;
 }

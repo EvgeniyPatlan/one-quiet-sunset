@@ -49,9 +49,10 @@ group is shuffled, so replays differ.
 **Lives and attempts.** [user, 2026-12-01; the numbers are calls] Pixel has 5 lives and each question 3 attempts.
 A wrong answer uses an attempt. The third costs a life and gives three new attempts; eaten hay stays eaten. With no lives left, Pixel goes
 back to the start of the current camp with 5 new lives; hay and levels earned in that camp are earned again. Finishing
-a camp gives one life back. "Try again" answers, hay and fainting cost nothing.
+a camp gives one life back. "Try again" answers and fainting cost nothing, and neither do the first two bales of hay.
+The third bale shows the answer and costs a life; the game warns first. [user, 2026-12-01]
 
-**Hints.** Three hay bales per level: hay 1 nudges, hay 2 nudges harder, hay 3 shows the answer, which the
+**Hints.** Three hay bales per level: hay 1 nudges, hay 2 nudges harder, hay 3 shows the answer (and costs a life), which the
 player then enters. Uneaten bales go to the summit picnic (maximum 126). [call]
 
 **Panic levels.** A 30-second timer. At zero the goat faints comically and the timer restarts. Nothing is

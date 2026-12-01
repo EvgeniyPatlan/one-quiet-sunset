@@ -1,4 +1,5 @@
 import { cheatFor } from './cheats';
+import { UI } from '../content/ui';
 import { answerText, checkAnswer } from './check';
 import type { Again, Submission, Verdict } from './check';
 import type { CampId, Level } from './types';
@@ -159,9 +160,17 @@ function next(s: GameState): GameState {
   return s.lives === 0 ? backToCamp(s) : retry(s);
 }
 
+/** The last bale shows the answer, so it costs a life. The last life still buys a look at the answer. */
+function payForAnswer(s: GameState): GameState {
+  const paid = { ...s, lives: s.lives - 1 };
+  if (paid.lives > 0) return paid;
+  return { ...paid, phase: 'disaster', verdict: { ok: false, disaster: UI.hayLastLife, reason: hints(s).at(-1) } };
+}
+
 function eatHay(s: GameState): GameState {
   if (s.phase !== 'playing' || s.hayUsed >= HAY_PER_LEVEL) return s;
-  return { ...s, hayUsed: s.hayUsed + 1, notice: undefined };
+  const fed = { ...s, hayUsed: s.hayUsed + 1, notice: undefined };
+  return fed.hayUsed === HAY_PER_LEVEL ? payForAnswer(fed) : fed;
 }
 
 function giveHelps(s: GameState): GameState {
