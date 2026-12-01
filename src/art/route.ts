@@ -78,10 +78,17 @@ function sign([x, y]: Point, height: string): string {
 }
 
 /** Pixel and the height, drawn around the point where Pixel stands. */
-function hiker(at: Point, height: string): string {
+/** Hovers above Pixel, who hangs from its rope. */
+const HELICOPTER =
+  '<g data-part="helicopter" transform="translate(0 -50) scale(0.55) translate(0 56)"><path d="M4 -108 V-56" stroke="#14354a" stroke-width="3"/><path d="M40 -138 L104 -152 L110 -170 L118 -168 L116 -140 L40 -118Z" fill="#c0392b"/>' +
+  '<path d="M-46 -132 Q-40 -166 4 -166 Q52 -164 54 -130 Q44 -108 2 -108 Q-38 -108 -46 -132Z" fill="#e8663d"/><path d="M-44 -134 Q-38 -158 -8 -160 V-132Z" fill="#cfeaf5"/>' +
+  '<path d="M-34 -98 H44 M-18 -108 V-98 M26 -108 V-98" stroke="#14354a" stroke-width="4" stroke-linecap="round"/><path d="M4 -166 V-180" stroke="#14354a" stroke-width="5"/>' +
+  '<ellipse class="rotor" cx="4" cy="-181" rx="86" ry="5" fill="#14354a" opacity="0.55"/><circle class="rotor" cx="114" cy="-160" r="13" fill="#14354a" opacity="0.45"/></g>';
+
+function hiker(at: Point, { height, geared, lifted }: Walk): string {
   return (
-    `<g data-part="hiker" transform="translate(${at[0]} ${at[1]})">${sign(at, height)}` +
-    `<ellipse cx="0" cy="2" rx="24" ry="5" fill="#14354a" opacity="0.25"/><g transform="translate(-33 -58) scale(0.25)">${goatInner('happy')}</g></g>`
+    `<g data-part="hiker" transform="translate(${at[0]} ${at[1]})">${lifted ? HELICOPTER : sign(at, height)}` +
+    `${lifted ? '' : '<ellipse cx="0" cy="2" rx="24" ry="5" fill="#14354a" opacity="0.25"/>'}<g transform="translate(-33 -58) scale(0.25)">${goatInner('happy', geared)}</g></g>`
   );
 }
 
@@ -90,10 +97,14 @@ export interface Walk {
   readonly from: number;
   readonly to: number;
   readonly height: string;
+  readonly geared?: boolean;
+  /** Carried by air: no road is walked. */
+  readonly lifted?: boolean;
 }
 
 /** The whole road, with the part just climbed. */
-export function routeScene({ camp, from, to, height }: Walk): string {
+export function routeScene(walk: Walk): string {
+  const { camp, from, to, height, lifted } = walk;
   const reached = (i: number): boolean => i <= to;
   return (
     `<svg role="img" aria-label="${UI.route(height, UI.height(SUMMIT_HEIGHT))}" viewBox="0 0 1200 750" xmlns="http://www.w3.org/2000/svg">` +
@@ -101,10 +112,10 @@ export function routeScene({ camp, from, to, height }: Walk): string {
     MOUNTAIN +
     `<path d="${line(0, LAST)}" fill="none" stroke="#fff6e8" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 13"/>` +
     (from > 0 ? `<path d="${line(0, from)}" fill="none" stroke="#e8663d" stroke-width="7" stroke-linecap="round"/>` : '') +
-    `<path class="walked" pathLength="1" d="${line(from, to)}" fill="none" stroke="#e8663d" stroke-width="7" stroke-linecap="round"/>` +
+    (lifted ? '' : `<path class="walked" pathLength="1" d="${line(from, to)}" fill="none" stroke="#e8663d" stroke-width="7" stroke-linecap="round"/>`) +
     CAMPS.map((c, i) => tent(c, i, reached(i))).join('') +
     FLAG +
-    hiker(pointAt(to), height) +
+    hiker(pointAt(to), walk) +
     '</svg>'
   );
 }

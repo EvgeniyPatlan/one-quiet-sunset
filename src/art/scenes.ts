@@ -1,4 +1,4 @@
-import { GOAT_AT_PEACE } from './goat';
+import { goatInner } from './goat';
 
 export const mountain = (points: string, fill: string): string => `<polygon data-part="mountain" points="${points}" fill="${fill}"/>`;
 
@@ -176,7 +176,7 @@ const FAR_RANGE =
   '<path d="M832 496 L900 578 H848 L826 530Z" fill="#5d4196"/>';
 
 /** The ending: one light per level passed, one bale per unused hay. */
-export function sunsetScene(hayLeft: number, lights: number, company = ''): string {
+export function sunsetScene(hayLeft: number, lights: number, company = '', geared = false): string {
   return (
     '<svg role="img" aria-label="Pixel sits on the summit, seen from behind, watching a full sun come out from a snow-tipped mountain" viewBox="0 0 1200 750">' +
     '<rect width="1200" height="750" fill="#3c3766"/>' +
@@ -194,6 +194,6 @@ export function sunsetScene(hayLeft: number, lights: number, company = ''): stri
     lightsMarkup(lights) +
     company +
     balesMarkup(balesShown(hayLeft)) +
-    `<g data-part="pixel" transform="translate(300 402)">${GOAT_AT_PEACE}</g></svg>`
+    `<g data-part="pixel" transform="translate(300 402)">${goatInner('peace', geared)}</g></svg>`
   );
 }

@@ -99,6 +99,9 @@ pre { margin: 0; padding: 14px; background: var(--wash); border-radius: 12px; fo
 .place-name { font: 700 19px 'Baloo 2', system-ui, sans-serif; fill: #14354a; paint-order: stroke; stroke: rgb(255 255 255 / 75%); stroke-width: 5px; stroke-linejoin: round; }
 .hiker-height { font: 800 20px 'Baloo 2', system-ui, sans-serif; fill: #fff; }
 .walked { stroke-dasharray: 1; animation: walked 1400ms ease-in-out backwards; }
+/* The rotor only shimmers: fast blinking is hard on the eyes. */
+.rotor { transform-box: fill-box; transform-origin: center; animation: rotor 500ms ease-in-out infinite alternate; }
+@keyframes rotor { from { transform: scaleX(1); } to { transform: scaleX(0.72); } }
 @keyframes walked { from { stroke-dashoffset: 1; } }
 .pager-line { font-weight: 700; border-top: 2px dashed #8aa796; padding-top: 10px; }
 .intro { background: #2e2850; }

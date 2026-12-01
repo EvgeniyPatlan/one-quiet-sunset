@@ -41,9 +41,9 @@ export function saveGame(store: Store, state: GameState): void {
   const s = settled(state);
   if (isBehind(store, s)) return;
   const { index, hayUsed, hayLeftTotal, disasters, timerOn, stumbled, passed, helpsLeft, helpsTaken, helped } = s;
-  const { lives, tries, steps, campPassed, campHay } = s;
+  const { lives, tries, steps, campPassed, campHay, geared } = s;
   const ids = s.levels.map((l) => l.id);
-  const data = { v: VERSION, ids, index, hayUsed, hayLeftTotal, disasters, timerOn, stumbled, passed, helpsLeft, helpsTaken, helped, lives, tries, steps, campPassed, campHay };
+  const data = { v: VERSION, ids, index, hayUsed, hayLeftTotal, disasters, timerOn, stumbled, passed, helpsLeft, helpsTaken, helped, lives, tries, steps, campPassed, campHay, geared };
   try {
     store.setItem(KEY, JSON.stringify(data));
   } catch {
@@ -70,11 +70,11 @@ function upgraded(s: GameState): GameState {
 }
 
 function withLives(s: GameState, data: Data): GameState | undefined {
-  const { lives, tries, steps, campPassed, campHay } = data;
+  const { lives, tries, steps, campPassed, campHay, geared = false } = data;
   if (!isCount(lives, MAX_LIVES) || lives === 0 || !isCount(tries, ATTEMPTS - 1)) return undefined;
   if (!isCount(steps, Number.MAX_SAFE_INTEGER) || !isCount(campPassed, s.passed)) return undefined;
   if (!isCount(campHay, Math.min(s.hayLeftTotal, campPassed * HAY_PER_LEVEL))) return undefined;
-  return { ...s, lives, tries, steps, campPassed, campHay };
+  return isFlag(geared) ? { ...s, lives, tries, steps, campPassed, campHay, geared } : undefined;
 }
 
 /** Anyone can edit browser storage, so every value is checked. */

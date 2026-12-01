@@ -102,7 +102,7 @@ test('every pose', async ({ page }) => {
     const path = '/src/art/goat.ts';
     const { goatSvg } = await import(/* @vite-ignore */ path);
     const poses = ['ready', 'happy', 'confused', 'paged', 'headbutt', 'tumble', 'peace'];
-    document.body.innerHTML = `<div style="display:grid;grid-template-columns:repeat(4,300px);background:#8fc4d8">${poses.map(goatSvg).join('')}</div>`;
+    document.body.innerHTML = `<div style="display:grid;grid-template-columns:repeat(4,300px);background:#8fc4d8">${poses.map((p) => goatSvg(p)).join('')}</div>`;
   });
   await page.screenshot({ path: `${SHOTS}/poses.png` });
 });

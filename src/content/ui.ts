@@ -64,7 +64,8 @@ export const UI = {
   notices: {
     helps: 'Percona to the rescue! 10 helps packed in hay.',
     spent: 'Percona already came by on this climb.',
-    jump: 'Someone knows a shortcut. Pixel is on the last ledge and slightly dizzy.',
+    gear: 'Yellow cap on, rope packed, ice axe sharp. Pixel is fully equipped and on the last ledge.',
+    lift: 'Thup thup thup. Someone up there knows Pixel.',
     there: 'This is the last ledge. The only way is up.',
     unknown: "Old Marmot squints. That's not a code.",
   },

@@ -6,7 +6,7 @@ import type { CampId, Level } from './types';
 
 export type Phase = 'playing' | 'checking' | 'disaster' | 'success' | 'summit';
 
-export type Notice = 'helps' | 'spent' | 'jump' | 'there' | 'unknown';
+export type Notice = 'helps' | 'spent' | 'gear' | 'lift' | 'there' | 'unknown';
 
 export interface GameState {
   readonly levels: readonly Level[];
@@ -40,6 +40,8 @@ export interface GameState {
   /** What was earned before the current camp, for when Pixel has to start it again. */
   readonly campPassed: number;
   readonly campHay: number;
+  /** Pixel wears climbing gear. */
+  readonly geared: boolean;
 }
 
 export type Action =
@@ -92,6 +94,7 @@ export function newGame(levels: readonly Level[], timerOn = true, run = 0): Game
     steps: 0,
     campPassed: 0,
     campHay: 0,
+    geared: false,
   };
 }
 
@@ -178,19 +181,30 @@ function giveHelps(s: GameState): GameState {
   return { ...s, helpsTaken: true, helpsLeft: HELP_COUNT, notice: 'helps' };
 }
 
-function jumpToLast(s: GameState): GameState {
+function toLast(s: GameState): GameState {
   const last = s.levels.length - 1;
-  if (s.index === last) return { ...s, notice: 'there' };
+  if (s.index === last) return s;
   const there = freshLevel(s, last);
-  const moved = currentLevel(there).camp === currentLevel(s).camp ? there : enterCamp(there);
-  return { ...moved, notice: 'jump' };
+  return currentLevel(there).camp === currentLevel(s).camp ? there : enterCamp(there);
+}
+
+function lift(s: GameState): GameState {
+  const there = toLast(s);
+  return { ...there, notice: there === s ? 'there' : 'lift' };
 }
 
 function enterCode(s: GameState, code: string): GameState {
   if (s.phase !== 'playing') return s;
   const cheat = cheatFor(code);
   if (!cheat) return { ...s, notice: 'unknown' };
-  return cheat === 'helps' ? giveHelps(s) : jumpToLast(s);
+  switch (cheat) {
+    case 'helps':
+      return giveHelps(s);
+    case 'gear':
+      return { ...toLast(s), geared: true, notice: 'gear' };
+    case 'lift':
+      return lift(s);
+  }
 }
 
 function useHelp(s: GameState): GameState {

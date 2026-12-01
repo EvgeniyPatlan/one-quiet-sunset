@@ -94,17 +94,34 @@ export const GOAT_AT_PEACE =
   '<path d="M76 68 Q78 18 125 18 Q172 18 174 68 Q174 116 125 120 Q76 116 76 68Z" fill="#fff1e0"/></g>' +
   '<path d="M82 106 Q125 138 168 106 L170 118 Q125 150 80 118Z" fill="#d9532f"/>';
 
-function drawing(look: Look): string {
-  const head = `<g transform="${look.headTurn ?? 'rotate(0)'}">${HORNS}${ears(look.ears)}${FACE}${look.face}</g>`;
-  const all = TAIL + (look.legs ?? LEGS) + BODY + head + COLLAR + pager(look.screen ?? CALM_SCREEN) + (look.extra ?? '');
+/** A yellow cap with a lamp. The horns stay outside. */
+const CAP =
+  '<g data-part="gear"><path d="M150 58 Q152 12 198 12 Q244 12 246 58 Q198 40 150 58Z" fill="#ffd02e"/><path d="M146 60 Q198 38 250 60 Q252 68 246 68 Q198 48 150 68 Q144 68 146 60Z" fill="#e0a800"/>' +
+  '<path d="M190 14 Q198 10 206 14 L204 42 H192Z" fill="#e0a800"/><circle cx="198" cy="36" r="9" fill="#14354a"/><circle cx="198" cy="36" r="5.5" fill="#fff6c8"/></g>';
+/** A harness, a coil of rope and an ice axe. */
+const PACK =
+  '<g data-part="gear"><path d="M112 88 Q96 150 118 210 M34 150 Q110 168 160 142" fill="none" stroke="#c0392b" stroke-width="8"/>' +
+  '<path d="M52 196 L112 70" stroke="#8a5a2b" stroke-width="8" stroke-linecap="round"/><path d="M88 62 Q116 56 140 80 L128 82 Q114 72 96 78Z" fill="#8fa3b0"/><path d="M48 204 L56 190 L60 194Z" fill="#8fa3b0"/>' +
+  '<g fill="none" stroke="#e8663d" stroke-width="6"><ellipse cx="78" cy="148" rx="26" ry="32"/><ellipse cx="78" cy="148" rx="18" ry="24"/></g><path d="M62 120 H94 M66 178 H90" stroke="#ffd27a" stroke-width="7" stroke-linecap="round"/>' +
+  '<rect x="122" y="152" width="14" height="22" rx="7" fill="none" stroke="#8fa3b0" stroke-width="5"/></g>';
+/** The cap seen from behind, tilted like the head. */
+const CAP_BEHIND =
+  '<g data-part="gear" transform="rotate(9 125 110)"><path d="M78 56 Q80 8 125 8 Q170 8 172 56 Q125 66 78 56Z" fill="#ffd02e"/><path d="M76 54 Q125 68 174 54 V63 Q125 77 76 63Z" fill="#e0a800"/></g>' +
+  '<g data-part="gear"><path d="M78 150 Q125 178 172 150" fill="none" stroke="#c0392b" stroke-width="7"/><g fill="none" stroke="#e8663d" stroke-width="6"><ellipse cx="166" cy="178" rx="18" ry="24"/><ellipse cx="166" cy="178" rx="11" ry="16"/></g></g>';
+
+function drawing(look: Look, geared: boolean): string {
+  const cap = geared ? CAP : '';
+  const head = `<g transform="${look.headTurn ?? 'rotate(0)'}">${HORNS}${ears(look.ears)}${FACE}${look.face}${cap}</g>`;
+  const all = TAIL + (look.legs ?? LEGS) + BODY + (geared ? PACK : '') + head + COLLAR + pager(look.screen ?? CALM_SCREEN) + (look.extra ?? '');
   return `<g transform="${look.turn ?? 'rotate(0)'}">${all}</g>`;
 }
 
 /** The drawing without its frame, with feet at y = 234. */
-export const goatInner = (pose: Pose): string => (pose === 'peace' ? GOAT_AT_PEACE : drawing(LOOKS[pose]));
+export const goatInner = (pose: Pose, geared = false): string =>
+  pose === 'peace' ? GOAT_AT_PEACE + (geared ? CAP_BEHIND : '') : drawing(LOOKS[pose], geared);
 
-export function goatSvg(pose: Pose): string {
-  const inner = goatInner(pose);
+export function goatSvg(pose: Pose, geared = false): string {
+  const inner = goatInner(pose, geared);
   return `<svg role="img" aria-label="${LABELS[pose]}" viewBox="-20 -10 330 260">${inner}</svg>`;
 }
 

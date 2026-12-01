@@ -6,11 +6,14 @@ import { closenessOf, currentLevel, heightOf, ledgeInCamp } from '../game/state'
 import type { GameState } from '../game/state';
 import type { CampId } from '../game/types';
 import { drawingNode, el } from './dom';
-import { routeView } from './routeView';
+import { LIFT_MS, liftView, routeView } from './routeView';
 
 export interface Stage {
   readonly node: HTMLElement;
   update(s: GameState): void;
+  /** Shows Pixel being carried from another level to this one. */
+  lift(s: GameState, fromIndex: number): void;
+  destroy(): void;
 }
 
 const ledgeOf = (s: GameState): 0 | 1 => (ledgeInCamp(s) % 2 === 0 ? 0 : 1);
@@ -49,13 +52,29 @@ export function createStage(onTapped: () => void): Stage {
   let camp: CampId | undefined;
   let map: HTMLElement | undefined;
 
+  let landing: ReturnType<typeof setTimeout> | undefined;
+  let geared = false;
+
+  const showMap = (next: HTMLElement | undefined): void => {
+    clearTimeout(landing);
+    landing = undefined;
+    map?.remove();
+    map = next;
+    if (map) world.append(map);
+    node.classList.toggle('mapping', map !== undefined);
+  };
+
   const showRoad = (s: GameState): void => {
     const won = s.phase === 'success';
-    if (won === (map !== undefined)) return;
-    map?.remove();
-    map = won ? routeView(s) : undefined;
-    if (map) world.append(map);
-    node.classList.toggle('mapping', won);
+    const inAir = landing !== undefined;
+    // A flight ends by itself, unless the player already fixed something or fell.
+    if (inAir ? s.phase === 'playing' || s.phase === 'checking' : won === (map !== undefined)) return;
+    showMap(won ? routeView(s) : undefined);
+  };
+
+  const lift = (s: GameState, fromIndex: number): void => {
+    showMap(liftView(s, fromIndex));
+    landing = setTimeout(() => showMap(undefined), LIFT_MS);
   };
 
   const update = (s: GameState): void => {
@@ -73,11 +92,12 @@ export function createStage(onTapped: () => void): Stage {
       goat.classList.toggle('arrive', climbed);
     }
     showRoad(s);
-    if (pose !== poseFor(s)) {
+    if (pose !== poseFor(s) || geared !== s.geared) {
       pose = poseFor(s);
+      geared = s.geared;
       goat.dataset['pose'] = pose;
-      goat.replaceChildren(drawingNode(goatSvg(pose)));
+      goat.replaceChildren(drawingNode(goatSvg(pose, geared)));
     }
   };
-  return { node, update };
+  return { node, update, lift, destroy: () => clearTimeout(landing) };
 }

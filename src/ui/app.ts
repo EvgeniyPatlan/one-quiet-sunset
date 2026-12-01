@@ -180,6 +180,7 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
 
   const showGame = (): void => {
     codeOpen = false;
+    stage.destroy();
     stage = createStage(openCode);
     view.replaceChildren(el('main', { class: 'game' }, [stage.node, panel]));
     renderPanel();
@@ -293,6 +294,7 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
     const spoken = announcement(action, state);
     if (spoken !== undefined) announce(announcer, spoken);
     show(before);
+    if (state.notice === 'lift' && action.type === 'cheat') stage.lift(state, before.index);
     if (known && state.index === before.index) focusKey(root, state.helpsTaken ? 'help' : 'heading');
     if (action.type === 'submit' && action.submission.kind === 'sql') void askPostgres(action.submission.text);
   };
@@ -304,6 +306,7 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
     destroyed = true;
     clearInterval(timer);
     clearTimeout(beep);
+    stage.destroy();
     WAKING_EVENTS.forEach((e) => document.removeEventListener(e, unlock, { capture: true }));
     runner?.destroy();
   };
