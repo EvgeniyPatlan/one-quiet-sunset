@@ -4,8 +4,11 @@ import type { Rng } from '../game/draw';
 import { MAX_LIVES } from '../game/state';
 import type { CampId } from '../game/types';
 import { GAMES } from '../games';
+import type { SoundName } from '../sound/sound';
 import type { RunningGame } from '../games/types';
 import { button, el } from './dom';
+import { sceneView } from './sceneView';
+import { prefersStill } from './still';
 import { picture } from './storyView';
 
 interface BreakOptions {
@@ -13,18 +16,19 @@ interface BreakOptions {
   readonly lives: number;
   readonly geared: boolean;
   readonly rng: Rng;
+  readonly play: (name: SoundName) => void;
   readonly onDone: (won: boolean) => void;
 }
 
 export interface BreakView {
   readonly node: HTMLElement;
+  /** Called once the break is on the page. */
+  start(): void;
   destroy(): void;
 }
 
-const isCalm = (): boolean => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-
 /** An ad, a small game and a result. Undefined for a camp without a game. */
-export function breakView({ camp, lives, geared, rng, onDone }: BreakOptions): BreakView | undefined {
+export function breakView({ camp, lives, geared, rng, play: playSound, onDone }: BreakOptions): BreakView | undefined {
   const about = breakFor(camp);
   if (!about) return undefined;
   let game: RunningGame | undefined;
@@ -67,7 +71,7 @@ export function breakView({ camp, lives, geared, rng, onDone }: BreakOptions): B
   };
   const play = (): void => {
     stop();
-    game = GAMES[about.game]({ rng, calm: isCalm(), end: finish });
+    game = GAMES[about.game]({ rng, calm: prefersStill(), end: finish });
     hold(game.node);
     panel.replaceChildren(heading(), el('p', { class: 'how' }, [about.how]), game.node, skip());
     node.classList.add('playing');
@@ -75,12 +79,25 @@ export function breakView({ camp, lives, geared, rng, onDone }: BreakOptions): B
     game.start();
   };
 
-  const node = el('main', { class: 'game' }, [picture('happy', campScene(camp, 0, 0.5), geared), panel]);
-  panel.append(
+  const node = el('main', { class: 'game' });
+  const offer = (): void => {
+    const top = heading();
+    node.replaceChildren(picture('happy', campScene(camp, 0, 0.5), geared), panel);
+    panel.replaceChildren(
     el('aside', { class: 'ad', 'aria-label': BREAKS.adLabel }, [el('b', {}, [BREAKS.adLabel]), el('p', {}, [about.ad])]),
-    heading(),
-    el('p', {}, [about.how]),
-    el('div', { class: 'controls' }, [skip(), playButton(BREAKS.play)]),
-  );
-  return { node, destroy: stop };
+      top,
+      el('p', {}, [about.how]),
+      el('div', { class: 'controls' }, [skip(), playButton(BREAKS.play)]),
+    );
+    top.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  };
+  const scene = sceneView({ camp, geared, play: playSound, onDone: offer });
+  if (scene) node.append(...scene.nodes);
+  else offer();
+  const destroy = (): void => {
+    scene?.destroy();
+    stop();
+  };
+  return { node, start: () => scene?.start(), destroy };
 }

@@ -38,6 +38,33 @@ button { font: inherit; color: inherit; cursor: pointer; min-height: 48px; borde
 .goat[data-pose='paged'] .eyes, .goat[data-pose='sigh'] .eyes, .goat[data-pose='eyeroll'] .eyes { animation: none; }
 .goat[data-pose='sigh'] .puff { animation: puff 1.4s ease-out both; }
 .goat[data-pose='eyeroll'] .pupils { animation: roll 1.3s ease-in-out both; }
+.props { position: absolute; inset: 0; pointer-events: none; }
+.told { display: grid; gap: 8px; min-height: 6.5em; align-content: start; }
+.told p { animation: told 350ms ease-out both; }
+.goat[data-pose='whistle'] .notes { animation: notes 1.5s ease-in-out infinite; }
+.goat[data-pose='cover'] .breath, .goat[data-pose='hide'] .breath { animation: none; }
+.hay-pile, .thrown, .photo, .zzz, .om, .flame, .smoke, .mat { transform-box: fill-box; transform-origin: center; }
+.zzz, .om { animation: drift 2.4s ease-in-out infinite; }
+.photo, .thrown, .smoke { opacity: 0; }
+.flame { animation: flicker 900ms ease-in-out infinite alternate; }
+[data-act='drop'] .hay-pile { animation: hay-away 1.2s ease-in both; }
+[data-act='wake'] .zzz, [data-act='land'] .om { opacity: 0; animation: none; }
+[data-act='click'] .photo { opacity: 1; animation: snap 500ms ease-out; }
+[data-act='throw'] .thrown { animation: away 1.3s ease-in both; }
+[data-act='return'] .thrown { animation: back 900ms ease-out both; }
+[data-act='throw'] .goat [data-part='pager'] { visibility: hidden; }
+[data-act='float'] .goat { animation: float 2.6s ease-in-out infinite; }
+[data-act='blow'] .flame { opacity: 0; animation: none; }
+[data-act='blow'] .smoke { opacity: 0.8; animation: drift 2.4s ease-in-out infinite; }
+@keyframes told { from { opacity: 0; transform: translateY(8px); } }
+@keyframes notes { 50% { transform: translate(5px, -9px); } }
+@keyframes drift { 50% { transform: translate(6px, -12px); } }
+@keyframes flicker { from { transform: scale(1); } to { transform: scale(0.9, 1.1); } }
+@keyframes hay-away { to { transform: translate(220px, 190px) rotate(120deg); opacity: 0; } }
+@keyframes snap { from { opacity: 0; transform: scale(1.15); } }
+@keyframes away { 0% { opacity: 1; } 60% { opacity: 1; transform: translate(260px, -330px) rotate(420deg); } 100% { opacity: 0; transform: translate(560px, -200px) rotate(700deg); } }
+@keyframes back { 0% { opacity: 1; transform: translate(460px, -260px) rotate(500deg); } 90% { opacity: 1; } 100% { opacity: 0; transform: none; } }
+@keyframes float { 0%, 100% { transform: translateY(-9%); } 50% { transform: translateY(-14%); } }
 @keyframes breathe { 50% { transform: scale(1.012, 1.03); } }
 @keyframes wag { 0%, 78%, 100% { transform: rotate(0); } 82%, 90% { transform: rotate(-16deg); } 86%, 94% { transform: rotate(12deg); } }
 @keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.08); } }

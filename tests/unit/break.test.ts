@@ -1,5 +1,6 @@
 import { LEVELS } from '../../src/content';
 import { BREAKS } from '../../src/content/breaks';
+import { SCENES } from '../../src/content/pagerScenes';
 import { STORY } from '../../src/content/story';
 import { loadGame, saveGame } from '../../src/game/save';
 import type { Store } from '../../src/game/save';
@@ -91,6 +92,7 @@ describe('on screen', () => {
   const toBreak = (): void => {
     press(STORY.skip);
     for (const a of CAMP) app.dispatch(a);
+    press(SCENES.next);
   };
   afterEach(() => app.destroy());
 
@@ -121,15 +123,17 @@ describe('on screen', () => {
     toBreak();
     app.destroy();
     mount(storage);
-    press(STORY.resume);
+    press(STORY.resume, SCENES.next);
     expect(root.textContent).toContain(BREAKS.mysql.ad);
   });
 
   test.each(['linux', 'network', 'mysql', 'mongo', 'postgres', 'valkey'] as const)('%s: leaving its game by Skip or by closing leaves nothing running', (camp) => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'requestAnimationFrame', 'cancelAnimationFrame'] });
     const open = () => {
-      const view = breakView({ camp, lives: 5, geared: false, rng: () => 0.5, onDone: () => undefined })!;
+      const view = breakView({ camp, lives: 5, geared: false, rng: () => 0.5, play: () => undefined, onDone: () => undefined })!;
       document.body.replaceChildren(view.node);
+      view.start();
+      [...view.node.querySelectorAll('button')].find((b) => b.textContent === SCENES.next)!.click();
       [...view.node.querySelectorAll('button')].find((b) => b.textContent === BREAKS.play)!.click();
       vi.advanceTimersByTime(700);
       return view;

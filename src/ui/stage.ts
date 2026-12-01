@@ -1,11 +1,13 @@
 import { goatSvg, poseFor } from '../art/goat';
 import type { Pose } from '../art/goat';
 import { campScene } from '../art/camps';
+import { moodFor } from '../art/moods';
 import { UI } from '../content/ui';
 import { closenessOf, currentLevel, heightOf, ledgeInCamp } from '../game/state';
 import type { GameState } from '../game/state';
 import type { CampId } from '../game/types';
 import { drawingNode, el } from './dom';
+import { prefersStill } from './still';
 import { LIFT_MS, liftView, routeView } from './routeView';
 
 export interface Stage {
@@ -22,9 +24,6 @@ const ledgeOf = (s: GameState): 0 | 1 => (ledgeInCamp(s) % 2 === 0 ? 0 : 1);
 
 /** How long Pixel takes to arrive, then to be startled, then to be annoyed. */
 export const PAGE_TIMES = { arrive: 800, buzz: 1000, mood: 1500 } as const;
-const MOODS: readonly Pose[] = ['sigh', 'eyeroll'];
-
-const prefersStill = (): boolean => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 const TAPS = 5;
 const TAP_WINDOW_MS = 3000;
@@ -112,7 +111,7 @@ export function createStage(onTapped: () => void): Stage {
     if (prefersStill()) return onBuzz();
     const steps: readonly (readonly [number, Pose | undefined])[] = [
       [PAGE_TIMES.arrive, 'paged'],
-      [PAGE_TIMES.buzz, MOODS[s.index % MOODS.length]],
+      [PAGE_TIMES.buzz, moodFor(s)],
       [PAGE_TIMES.mood, undefined],
     ];
     const run = ([step, ...rest]: typeof steps): void => {

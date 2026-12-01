@@ -9,7 +9,7 @@ import type { Level } from '../game/types';
 import { STORY } from '../content/story';
 import { shuffle } from '../game/draw';
 import { soundFor } from '../sound/sound';
-import type { Sound } from '../sound/sound';
+import type { Sound, SoundName } from '../sound/sound';
 import type { SqlRunner } from '../sql/runner';
 import { el } from './dom';
 import { newDraft, solvedDraft, submissionOf } from './draft';
@@ -194,10 +194,12 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
     const camp = state.levels[state.index - 1]?.camp;
     const { lives, geared } = state;
     const onDone = (won: boolean): void => dispatch({ type: 'rest', won });
-    rest = camp && breakView({ camp, lives, geared, rng, onDone });
+    const play = (name: SoundName): void => sound?.play(name);
+    rest = camp && breakView({ camp, lives, geared, rng, play, onDone });
     if (!rest) return onDone(false);
     stage.destroy();
     view.replaceChildren(rest.node);
+    rest.start();
   };
 
   const showGame = (): void => {

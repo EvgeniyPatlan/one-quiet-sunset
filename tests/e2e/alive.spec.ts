@@ -15,6 +15,7 @@ test('a question arrives with a buzz and an unhappy Pixel, and can be answered a
   await page.getByRole('button', { name: 'A primary key' }).click();
   await page.getByRole('button', { name: 'Try the fix' }).click();
   await page.getByRole('button', { name: 'Climb on' }).click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await page.getByRole('button', { name: 'Skip the game' }).click();
   await expect(goat).toHaveAttribute('data-pose', 'eyeroll', { timeout: 4000 });
   await page.waitForTimeout(900);

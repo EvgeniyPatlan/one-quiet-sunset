@@ -3,10 +3,9 @@ import { UI } from '../content/ui';
 import { currentLevel, heightAt, routePlace } from '../game/state';
 import type { GameState } from '../game/state';
 import { drawingNode, el } from './dom';
+import { prefersStill } from './still';
 
 const WALK_MS = 1400;
-
-const prefersStill = (): boolean => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 /** Walks Pixel along the road. The drawing already shows the end, so nothing is lost without it. */
 function walk(map: HTMLElement, from: number, to: number): void {
