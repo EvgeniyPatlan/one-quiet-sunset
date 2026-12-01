@@ -1,5 +1,5 @@
 import { UI } from '../content/ui';
-import { HAY_PER_LEVEL, PANIC_SECONDS, currentLevel, hints } from '../game/state';
+import { ATTEMPTS, HAY_PER_LEVEL, MAX_LIVES, PANIC_SECONDS, currentLevel, hints, isCampEnd } from '../game/state';
 import type { Action, GameState } from '../game/state';
 import type { Level } from '../game/types';
 import { codeView } from './codeView';
@@ -89,8 +89,16 @@ function timerView(s: GameState, dispatch: LevelProps['dispatch']): HTMLElement 
   ]);
 }
 
+/** What a wrong answer cost. */
+function costLine(s: GameState, level: Level): string {
+  if (s.lives === 0) return UI.livesGone(UI.camps[level.camp].name);
+  return s.tries >= ATTEMPTS ? UI.lifeLost(s.lives) : UI.attempts(ATTEMPTS - s.tries);
+}
+
 function resultView({ state, dispatch, pagerLine }: LevelProps, level: Level): HTMLElement {
   const won = state.phase === 'success';
+  const extra = won ? (isCampEnd(state) && state.lives < MAX_LIVES ? UI.healed : undefined) : costLine(state, level);
+  const again = state.lives === 0 ? UI.backToCamp : UI.retry;
   const lines =
     state.verdict && !state.verdict.ok
       ? [state.verdict.disaster, ...(state.verdict.reason ? [state.verdict.reason] : [])]
@@ -98,10 +106,11 @@ function resultView({ state, dispatch, pagerLine }: LevelProps, level: Level): H
   return el('div', { class: `result ${won ? 'won' : 'lost'}` }, [
     el('div', { role: 'status', tabindex: '-1', 'data-key': 'status' }, [
       ...lines.map((l) => el('p', {}, [l])),
+      ...(extra ? [el('p', { class: 'cost' }, [extra])] : []),
       ...(won && pagerLine ? [el('p', { class: 'pager-line' }, [pagerLine])] : []),
     ]),
     button({
-      label: won ? UI.climb : UI.retry,
+      label: won ? UI.climb : again,
       key: 'continue',
       className: 'primary',
       onPress: () => dispatch({ type: 'continue' }),
@@ -159,6 +168,7 @@ function playingView(props: LevelProps, level: Level): HTMLElement[] {
     ...(state.phase === 'checking' ? [el('p', { class: 'again-note' }, [UI.checking])] : []),
     ...(state.again === undefined ? [] : [el('p', { class: 'again-note' }, [state.again])]),
     ...hintsView(state),
+    el('p', { class: 'attempts' }, [UI.attempts(ATTEMPTS - state.tries)]),
     controlsView(props, level),
     ...(state.notice ? [el('p', { class: 'notice' }, [UI.notices[state.notice]])] : []),
     ...(props.codeOpen ? [codeView((code) => dispatch({ type: 'cheat', code }))] : []),

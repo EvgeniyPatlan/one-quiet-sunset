@@ -79,6 +79,10 @@ pre { margin: 0; padding: 14px; background: var(--wash); border-radius: 12px; fo
 .result.lost { background: #fde6dc; }
 .result p + p { margin-top: 10px; }
 .trail { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 700; }
+.trail-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.lives { display: flex; gap: 2px; }
+.cost { font-weight: 700; }
+.panel .attempts { font-size: 16px; font-weight: 700; }
 .steps-row { display: flex; gap: 6px; }
 .steps-row > span { display: flex; flex: 1 1 0; gap: 2px; min-width: 0; }
 [data-step] { flex: 1 1 0; min-width: 0; height: 8px; border-radius: 3px; background: #dde5ea; }
