@@ -1101,6 +1101,300 @@ Reason: Stopping the one operation relieves the server without hurting anyone el
 Hay 1: "One guest is eating the whole buffet." Hay 2: "currentOp knows who. killOp asks them to leave."
 Success: *The forest breathes out. The analyst says sorry.*
 
+Gentle: G13 to G27. Steep: G28 to G42.
+
+**G13 · Born with One** (Quick, Choice)
+Scene: A new, ordinary collection has just received its first goat. Nobody has created an index.
+Task: Which index does it already have?
+Answer: A unique index on _id
+✗ None at all: The goat looks under every leaf. One index waves.
+✗ One on every field: It would be a forest of indexes with one goat in it.
+Reason: MongoDB creates a unique index on _id for an ordinary collection.
+Hay 1: "Every document has one name that nobody else has." Hay 2: "It starts with an underscore."
+Success: *Fern: "I know everybody by _id. It saves us both the small talk."*
+
+**G14 · Stages in the Forest** (Build, Pieces: match pairs)
+Scene: Four stages in an explain plan.
+Task: Match them.
+Answer: COLLSCAN → read every document; IXSCAN → walk through an index; FETCH → get the whole document; SORT → order the results in memory or on disk
+Wrong: The goat fetches the index and scans its lunch.
+Reason: Each stage does one job and hands its results to the next.
+Hay 1: "IX is short for index." Hay 2: "An index gives places. Somebody must still go there."
+Success: *Fern reads plans like leaves now.*
+
+**G15 · Names Only, Please** (Build, Pieces)
+Scene: Show the goats of the north herd, with their names and nothing else. Not even _id.
+Task: Build the query.
+Answer: `db.goats.find(` `{herd: "north"},` `{name: 1, _id: 0}` `)`
+Decoys: `{name: 1},`, `{name: 1, age: 0}`, `db.goats.findOne(`
+Wrong: The goats arrive with their _id, their age and their luggage.
+Reason: The second argument is the projection, and _id is included unless it is excluded.
+Hay 1: "First which documents, then which fields." Hay 2: "_id comes along unless you say 0."
+Success: *Twelve names. Three of them are Fern.*
+
+**G16 · The First Visit** (Build, Pieces)
+Scene: The collection visits counts visits. If Pixel has no document yet, one should appear by itself.
+Task: Build the update.
+Answer: `db.visits.updateOne(` `{_id: "Pixel"},` `{$inc: {n: 1}},` `{upsert: true}` `)`
+Decoys: `{$set: {n: 1}},`, `{multi: true}`, `db.visits.insertOne(`
+Wrong: Pixel comes every day. It is always the first time.
+Reason: With upsert, MongoDB inserts a document when none matches, and $inc on a missing field starts from zero.
+Hay 1: "Add one, or begin with one." Hay 2: "Update and insert, in one word."
+Success: *Pixel: 1. Pixel: 2. The moss is suspicious.*
+
+**G17 · Gone in an Hour** (Build, Pieces)
+Scene: Documents in sessions should disappear about an hour after the date in seen.
+Task: Build the index.
+Answer: `db.sessions.createIndex(` `{seen: 1},` `{expireAfterSeconds: 3600}` `)`
+Decoys: `{expireAfterSeconds: 60}`, `{seen: "1 hour"},`, `db.sessions.deleteMany(`
+Wrong: The sessions stay for ever. They have ordered furniture.
+Reason: A TTL index on a date field lets a background task delete expired documents.
+Hay 1: "An index that also cleans up." Hay 2: "An hour has 3600 seconds."
+Success: *The sessions leave quietly, a minute or so late.*
+
+**G18 · Nothing and No Hat** (Quick, Choice)
+Scene: db.goats.find({hat: null}) returns goats whose hat is null.
+Task: Which other goats does it return?
+Answer: Goats that have no hat field at all
+✗ Goats whose hat is an empty string: An empty string is a very small hat. It is not null.
+✗ No others: The hatless goats are offended. They came too.
+Reason: An equality match with null finds both null values and missing fields.
+Hay 1: "What is missing looks like nothing." Hay 2: "To tell them apart, ask about $exists or the type."
+Success: *Two kinds of nothing, one query.*
+
+**G19 · Without Waking the Tree** (Quick, Choice)
+Scene: explain says: totalKeysExamined: 20, totalDocsExamined: 0, nReturned: 20.
+Task: What happened?
+Answer: The index alone answered the query
+✗ Nothing was found: Twenty were found. nReturned is a modest field.
+✗ The collection is empty: Then the index would be a list of rumours.
+Reason: A query is covered when the filter and the returned fields all come from the index.
+Hay 1: "Twenty keys, no documents." Hay 2: "The index knew all the answers."
+Success: *Fern slept through it. That is the idea.*
+
+**G20 · One Hat in the Herd** (Build, Pieces)
+Scene: Herd 1 holds an array: goats: [{name: "Pixel"}, {name: "Fern"}]. Only Pixel gets a red hat.
+Task: Build the update.
+Answer: `db.herds.updateOne(` `{_id: 1, "goats.name": "Pixel"},` `{$set: {"goats.$.hat": "red"}}` `)`
+Decoys: `{_id: 1},`, `{$set: {"goats.hat": "red"}}`, `{$set: {goats: {hat: "red"}}}`
+Wrong: The herd becomes one hat, or nobody gets one. Fern wanted blue anyway.
+Reason: The positional $ updates the first array element that the filter matched.
+Hay 1: "The filter finds the place in the array." Hay 2: "A single dollar stands for the element that was found."
+Success: *Pixel has a hat. Fern has an opinion.*
+
+**G21 · Who Does What** (Build, Pieces: match pairs)
+Scene: Four parts of a sharded cluster.
+Task: Match them.
+Answer: mongos → sends each query to the right shards; config servers → remember which data lives where; shard → holds a part of the data; replica set → keeps copies of the same data
+Wrong: The goat asks the router to remember and the memory to drive.
+Reason: Sharding divides the data, and the replica set behind each shard keeps copies of its part.
+Hay 1: "One routes, one remembers." Hay 2: "Parts are not copies."
+Success: *Fern drew a map. It is mostly trees.*
+
+**G22 · Born on a Tuesday** (Quick, Choice)
+Scene: A document has an ordinary generated ObjectId as _id. Nobody stored the time of creation.
+Task: What can you still learn from the _id?
+Answer: About when it was generated, to the second
+✗ Who created it: No name inside. Fern asked politely.
+✗ How large the document is: An ObjectId is always twelve bytes, whatever it belongs to.
+Reason: An ObjectId begins with a four-byte timestamp.
+Hay 1: "The first four bytes are a clock." Hay 2: "getTimestamp() asks them."
+Success: *A Tuesday. It explains a lot.*
+
+**G23 · E11000** (Quick, Choice)
+Scene: An insert fails with E11000.
+Task: What happened?
+Answer: A unique index already holds that value
+✗ The disk is full: There is plenty of room. Just not for two of the same.
+✗ The primary has gone: It is here. It is the one saying no.
+Reason: E11000 is the duplicate key error.
+Hay 1: "Somebody was here first." Hay 2: "The message goes on: duplicate key."
+Success: *Two goats, one _id. One of them is asked to be somebody else.*
+
+**G24 · Page Forty Thousand** (Quick, Choice)
+Scene: Pages are read with sort({_id: 1}).skip(n).limit(25). The later the page, the slower it is.
+Task: What helps most?
+Answer: Ask for _id greater than the last one seen, and limit 25
+✗ A larger limit: Fewer pages, each with more patience needed.
+✗ Remove the sort: Pages come faster and in no promised order. Some goats come twice.
+Reason: skip has to step over all earlier entries, while a range on an indexed field starts at the right place.
+Hay 1: "skip walks past everything it skips." Hay 2: "Start where you stopped."
+Success: *Page forty thousand is as quick as page one, and as boring.*
+
+**G25 · The Wrong Snack** (Fix, Pieces)
+Scene: {"snacks.kind": "hay", "snacks.kg": {$gt: 5}} also finds a goat with 1 kg of hay and 9 kg of moss.
+Task: Build the query for goats with one snack that is hay and weighs over 5 kg.
+Answer: `db.goats.find({snacks:` `{$elemMatch:` `{kind: "hay", kg: {$gt: 5}}` `}})`
+Decoys: `{$all:`, `["hay", {$gt: 5}]`, `{$in:`
+Wrong: Moss is weighed as hay. The moss is flattered.
+Reason: Separate conditions on an array may be met by different elements, while $elemMatch wants one element to meet them all.
+Hay 1: "Both conditions must meet in one element." Hay 2: "An operator that speaks about one element."
+Success: *Only real hay eaters. The moss goes home.*
+
+**G26 · News from a Secondary** (Quick, Choice)
+Scene: A goat writes with w: 1 and at once reads its document from a secondary. It is not there yet.
+Task: Why?
+Answer: Secondaries replicate a little later, so a read there can be old
+✗ The write failed: It was acknowledged. The news is still travelling.
+✗ Secondaries hold only indexes: They hold everything. Some of it a little later.
+Reason: Replication is asynchronous, so a secondary may be behind the primary.
+Hay 1: "News needs time to cross a forest." Hay 2: "Who was asked, and what had they heard?"
+Success: *A moment later it was there. The goat pretends it had faith.*
+
+**G27 · Four Tools on a Branch** (Build, Pieces: match pairs)
+Scene: Four MongoDB command line tools.
+Task: Match them.
+Answer: mongodump → write the data to BSON files; mongorestore → load BSON dump files; mongoexport → write one collection as JSON or CSV; mongotop → show which collections cost the most read and write time
+Wrong: The goat restores a spreadsheet and exports a tree.
+Reason: Dumps keep BSON, and exports are for people and other programs.
+Hay 1: "BSON or JSON?" Hay 2: "top shows who is busy."
+Success: *All four hang from their branch. mongotop hangs the busiest.*
+
+**G28 · Away Too Long** (Detective, Choice)
+Scene: A secondary was off for a week. The oplog of the others reaches back one day. Now it says it is too stale to catch up.
+Task: What does it need?
+Answer: A new initial sync, or a recent copy of the data from another member
+✗ More time: It waits. The missing days do not come back.
+✗ A vote for primary: A week-old leader. Fern has seen it in other forests.
+Reason: A member can catch up only while its last entry is still in the oplog of another member.
+Hay 1: "The diary starts yesterday." Hay 2: "It cannot replay pages that are gone."
+Success: *It copied everything, and it has questions about the week.*
+
+**G29 · Looking Up, Slowly** (Detective, Choice)
+Scene: An equality $lookup from 50,000 orders into goats takes minutes. Both collections are unsharded. goats has only its _id index, and the join uses goats.name.
+Task: What do you try first?
+Answer: An index on name in goats
+✗ An index on every field of orders: The orders were easy to find. The goats are not.
+✗ A larger screen: The minutes are the same, only wider.
+Reason: Without a useful index on the foreign field, the joined collection may be searched again and again.
+Hay 1: "For each order, somebody must be found." Hay 2: "Which side is searched again and again?"
+Success: *Minutes become moments. Fern had been asked 50,000 times.*
+
+**G30 · The Favourite Snacks** (Order, Order)
+Scene: Each goat has a herd and an array of snacks. Find the three most common snacks of the north herd, with as little work as possible.
+Task: Arrange the pipeline.
+Answer: $match the north herd → $unwind the snacks → $group by snack and count → $sort by count, largest first → $limit to three
+Wrong: The goat takes three goats at random and calls it statistics.
+Reason: Filtering first saves work, and the top three are known only after counting and sorting.
+Hay 1: "Make the pile small before you take it apart." Hay 2: "Count, then sort, then cut."
+Success: *Hay, moss, and one label from a tin.*
+
+**G31 · Somewhere in the Middle** (Detective, Choice)
+Scene: There is an index on name. {name: /^Pix/} reads 12 keys. {name: /ixel/} reads every key.
+Task: Why?
+Answer: An index is sorted by beginnings, and the second pattern does not say how the name begins
+✗ The second name is rare: It may be as rare as it likes. Every key must still be asked.
+✗ Regular expressions cannot use an index: The first one just did. It is a little smug.
+Reason: A case-sensitive anchored prefix becomes a range in the index. Other patterns have to test the keys one by one.
+Hay 1: "Find all words with "ixel" in a dictionary." Hay 2: "A small hat on the pattern makes the difference."
+Success: *The hat ^ has the best job in the forest.*
+
+**G32 · The Chunk That Would Not Split** (Detective, Choice)
+Scene: The shard key is {country: 1}. Most goats live in one country, and their chunk is marked jumbo.
+Task: What is the cause?
+Answer: All documents with one key value stay together, so that chunk cannot be split
+✗ The balancer is too weak: It lifts all it can. This is one piece.
+✗ The chunk was never scrubbed: It is the cleanest chunk in the forest, and the largest.
+Reason: A chunk cannot be split inside a single shard key value. Refining the key with another field makes it possible.
+Hay 1: "One value, one place." Hay 2: "What could split goats of the same country?"
+Success: *A second field joins the key. Now there is somewhere to cut.*
+
+**G33 · The Broken Branch** (Panic, Choice)
+Scene: After a disk failure one of three members cannot open its data files. The other two are healthy and up to date.
+Task: Pick the first move.
+Answer: Set its old files aside, replace the disk and let it do an initial sync
+✗ Run --repair and let it vote: It kept what it could read. What it could not is its secret.
+✗ Copy the files of the running primary as they are: The primary kept writing meanwhile. The copy is many moments at once.
+Reason: A healthy replica set can rebuild a member, and that is safer than trusting salvaged files.
+Hay 1: "Two others know everything." Hay 2: "Do not mend what you can copy in the right way."
+Success: *It learns the forest from its friends.*
+
+**G34 · Does Anybody Need This?** (Order, Order)
+Scene: An index seems to be unused. It should go, but a mistake must be quick to undo.
+Task: Arrange the careful way.
+Answer: look at $indexStats on every member that serves reads → hide the index → watch the queries for a while → drop the index
+Wrong: The index is gone. The weekly report comes by and asks where it lives now.
+Reason: The planner ignores a hidden index, and unhiding it is much quicker than building it again.
+Hay 1: "Look, then pretend, then watch." Hay 2: "A hidden index is still kept up to date."
+Success: *Nobody missed it. It was a very shy index.*
+
+**G35 · Deleted, Still Heavy** (Detective, Choice)
+Scene: Millions of documents were deleted from a WiredTiger collection. Its files on disk are almost as large as before.
+Task: Why?
+Answer: WiredTiger keeps the freed space in the files for new data
+✗ The delete did not work: The documents are gone. Their chairs are still here.
+✗ The oplog stands in the way: The oplog has files of its own, and no opinion.
+Reason: Freed blocks are reused, and compact can try to return the space to the operating system.
+Hay 1: "An empty shelf is still furniture." Hay 2: "New documents may move in."
+Success: *The space is free for the next herd. compact may hand it back.*
+
+**G36 · Moving Day at Noon** (Panic, Choice)
+Scene: At the busiest hour the balancer is moving chunks, and the shards can hardly keep up.
+Task: Pick the first move.
+Answer: Stop the balancer, let the running migration end, and give it a window at night
+✗ Remove a shard: Now everything it holds must move too. At noon.
+✗ Restart the config servers: The map is gone for a moment. The boxes are still on the stairs.
+Reason: Stopping the balancer stops new migrations, and a window keeps them out of busy hours.
+Hay 1: "Nobody has to move house today." Hay 2: "sh.stopBalancer()"
+Success: *The boxes wait. At night they move on tiptoe.*
+
+**G37 · One of Everyone, Except Nobody** (Build, Pieces)
+Scene: Emails must be unique, but many goats have none. A unique index on email refuses the second goat without one.
+Task: Build the index.
+Answer: `db.goats.createIndex(` `{email: 1},` `{unique: true, partialFilterExpression: {email: {$exists: true}}}` `)`
+Decoys: `{unique: true}`, `{unique: false}`, `{email: {$exists: true}},`
+Wrong: The second goat without an email is told it already exists.
+Reason: A unique index treats a missing field as null. A partial index leaves those documents out.
+Hay 1: "Leave out those without an email." Hay 2: "Index only a part of the documents."
+Success: *All emails are unique. Most goats still prefer shouting.*
+
+**G38 · The One Who Only Votes** (Detective, Choice)
+Scene: A set has a primary, a secondary and an arbiter. The secondary is down. The primary stays, but writes with w: "majority" and no wtimeout hang.
+Task: Why?
+Answer: The arbiter votes but holds no data, so only one member can store the write
+✗ The arbiter has not read it yet: It will never read it. It is here for the elections.
+✗ There is no primary: There is one. It is waiting for a second pair of hands.
+Reason: A majority of two is needed here, and an arbiter cannot acknowledge data.
+Hay 1: "A vote is not a copy." Hay 2: "How many members can keep the write?"
+Success: *The secondary is back, and the writes sigh in order.*
+
+**G39 · Totals, Without Yesterday** (Detective, Choice)
+Scene: A nightly pipeline groups today's orders by day and ends with {$out: "totals"}. Every morning only one day is left in totals.
+Task: What do you change?
+Answer: End with $merge into totals
+✗ Run it twice: It replaces today with today.
+✗ Add a $sort at the end: One day, beautifully sorted.
+Reason: $out replaces the target collection, while $merge inserts or updates documents in it.
+Hay 1: "$out replaces the whole collection." Hay 2: "Another last stage adds and updates."
+Success: *All the days live together again.*
+
+**G40 · How Sure Are You?** (Build, Pieces: match pairs)
+Scene: Four read concerns.
+Task: Match them.
+Answer: local → what this member has, even if it may be rolled back; majority → only what a majority has acknowledged; linearizable → one document, after all earlier majority writes; snapshot → one majority-committed moment, also inside transactions
+Wrong: The goat reads something that was later un-happened.
+Reason: A read concern says how certain and how consistent the answer must be.
+Hay 1: "From "I heard" to "I am certain"." Hay 2: "A snapshot is a picture of one moment."
+Success: *Fern is linearizable. It takes a while to get an answer.*
+
+**G41 · Five Kilos of Hay** (Order, Order)
+Scene: Five kilos of hay move from Pixel to Fern, in two documents. Both must change, or neither.
+Task: Arrange the steps.
+Answer: start a session → start a transaction in the session → take from one and give to the other, in the session → commit the transaction → end the session
+Wrong: Pixel has paid. Fern has nothing. The hay is between documents.
+Reason: Operations belong to a transaction only if they are sent with its session.
+Hay 1: "The session is the outer one." Hay 2: "What was opened last is closed first."
+Success: *Five kilos arrived, weighed twice.*
+
+**G42 · A New Major Forest** (Order, Order)
+Scene: A replica set moves to the next major version. Going back should stay easy for as long as possible.
+Task: Arrange the steps.
+Answer: replace the binaries on the secondaries, one by one → step down the primary → replace the binaries on the old primary → run like this for a while → raise featureCompatibilityVersion
+Wrong: The new data formats are on before everybody can read them. Fern uses an old dictionary.
+Reason: Features that older versions cannot read stay off until featureCompatibilityVersion is raised.
+Hay 1: "First the programs, last the formats." Hay 2: "The last switch makes going back hard."
+Success: *New forest, same trees, better signs.*
+
 #### Postgres Cliffs
 
 **P7 · Four Goats, Two Counted** (Fix, Typing, real SQL)
