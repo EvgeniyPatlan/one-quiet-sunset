@@ -13,7 +13,7 @@ export default defineConfig({
     include: ['tests/unit/**/*.test.ts'],
     coverage: {
       provider: 'v8',
-      include: ['src/game/**', 'src/content/**', 'src/ui/**', 'src/sql/**'],
+      include: ['src/game/**', 'src/content/**', 'src/ui/**', 'src/sql/**', 'src/sound/**'],
       // Runs only inside a browser worker; the browser tests cover it.
       exclude: ['src/sql/worker.ts'],
       thresholds: { lines: 80, functions: 80, branches: 80, statements: 80 },

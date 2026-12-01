@@ -8,6 +8,8 @@ import type { SqlOutcome } from '../game/sqlJudge';
 import type { Level } from '../game/types';
 import { STORY } from '../content/story';
 import { shuffle } from '../game/draw';
+import { soundFor } from '../sound/sound';
+import type { Sound } from '../sound/sound';
 import type { SqlRunner } from '../sql/runner';
 import { el } from './dom';
 import { newDraft, solvedDraft, submissionOf } from './draft';
@@ -15,7 +17,8 @@ import type { Draft } from './draft';
 import { levelView, updateSubmit, updateTimer } from './levelView';
 import { UI } from '../content/ui';
 import { createStage } from './stage';
-import { introView, lastAlertView, resumeView } from './storyView';
+import { companyOf, introView, lastAlertView, picnicView, resumeView } from './storyView';
+import { soundButton } from './soundButton';
 import { summitView } from './summitView';
 
 export interface AppOptions {
@@ -30,6 +33,7 @@ export interface AppOptions {
   /** Where a climb is kept, and the levels a kept climb may use. */
   readonly storage?: Store;
   readonly pool?: readonly Level[];
+  readonly sound?: Sound;
 }
 
 export interface AppHandle {
@@ -123,12 +127,13 @@ const needsSql = ({ levels, index }: GameState): boolean =>
 
 /** Waiting for Postgres keeps focus where it is. Coming back goes to the text. */
 function focusFor(before: GameState, s: GameState): 'same' | 'top' | string {
+  if (s.index !== before.index) return 'top';
   if (s.phase === 'checking' || s.phase === before.phase) return 'same';
-  if (s.phase === 'summit' || s.index !== before.index) return 'top';
+  if (s.phase === 'summit') return 'top';
   return RESULT_FOCUS[s.phase] ?? (before.phase === 'checking' ? 'text' : 'heading');
 }
 
-export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story = false, storage, pool = levels }: AppOptions): AppHandle {
+export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story = false, storage, pool = levels, sound }: AppOptions): AppHandle {
   let state = newGame(levels);
   let draft = newDraft(currentLevel(state), rng);
   let codeOpen = false;
@@ -149,7 +154,7 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
   const view = el('div');
   // Stays in place for the whole game, so screen readers notice each new hint.
   const announcer = el('div', { class: 'sr-only', 'aria-live': 'polite', 'data-part': 'announcer' });
-  root.replaceChildren(view, announcer);
+  root.replaceChildren(view, ...(sound ? [soundButton(sound)] : []), announcer);
 
   const pagerLine = (): string | undefined => {
     const line = pagerLines[state.index % pagerLines.length];
@@ -212,11 +217,13 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
 
   const showSunset = (): void => {
     clearTimeout(beep);
-    view.replaceChildren(summitView(state, climbAgain));
+    view.replaceChildren(summitView(state, climbAgain, story ? companyOf(state, false) : ''));
+    sound?.play('sunset');
     if (!story) return;
     beep = setTimeout(() => {
       const line = view.querySelector('[data-part="beep"]');
       if (line) line.textContent = STORY.summit.beep;
+      sound?.play('distant');
     }, BEEP_MS);
   };
 
@@ -225,9 +232,15 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
     openAtTop(root, 'summit');
   };
 
+  const showPicnic = (): void => {
+    view.replaceChildren(picnicView(state, watchSunset));
+    openAtTop(root, 'summit');
+  };
+
   const showSummit = (): void => {
-    if (story) view.replaceChildren(lastAlertView(state, watchSunset));
-    else showSunset();
+    if (!story) return showSunset();
+    sound?.play('page');
+    view.replaceChildren(lastAlertView(state, showPicnic, () => sound?.play('fly')));
   };
 
   const show = (before: GameState): void => {
@@ -252,6 +265,8 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
     const before = state;
     state = reduce(before, action);
     if (state === before) return;
+    const heard = soundFor(before, state, action);
+    if (heard) sound?.play(heard);
     if (action.type === 'tick') {
       updateTimer(root, state);
       stage.update(state);
@@ -263,9 +278,12 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
       warm();
     }
     if (action.type === 'help') draft = solvedDraft(draft, currentLevel(state));
+    const known = action.type === 'cheat' && state.notice !== 'unknown';
+    if (known) codeOpen = false;
     const spoken = announcement(action, state);
     if (spoken !== undefined) announce(announcer, spoken);
     show(before);
+    if (known && state.index === before.index) focusKey(root, state.helpsTaken ? 'help' : 'heading');
     if (action.type === 'submit' && action.submission.kind === 'sql') void askPostgres(action.submission.text);
   };
 
@@ -283,7 +301,7 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
   };
   const begin = (): void => {
     warm();
-    view.replaceChildren(introView(levels.length, start));
+    view.replaceChildren(introView(levels.length, start, () => sound?.play('page')));
   };
 
   const resume = (saved: GameState): void => {

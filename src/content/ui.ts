@@ -10,6 +10,7 @@ export const UI = {
   },
   height: (metres: number): string => `${metres.toLocaleString('en-US')} m`,
   place: (n: number, all: number): string => `Level ${n} of ${all}`,
+  sound: 'Sound',
   submit: 'Try the fix',
   retry: 'Try again',
   climb: 'Climb on',

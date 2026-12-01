@@ -161,7 +161,7 @@ const FAR_RANGE =
   '<path d="M832 496 L900 578 H848 L826 530Z" fill="#5d4196"/>';
 
 /** The ending: one light per level passed, one bale per unused hay. */
-export function sunsetScene(hayLeft: number, lights: number): string {
+export function sunsetScene(hayLeft: number, lights: number, company = ''): string {
   return (
     '<svg role="img" aria-label="Pixel sits on the summit, seen from behind, watching a full sun come out from a snow-tipped mountain" viewBox="0 0 1200 750">' +
     '<rect width="1200" height="750" fill="#3c3766"/>' +
@@ -177,6 +177,7 @@ export function sunsetScene(hayLeft: number, lights: number): string {
     '<path d="M0 750 L40 716 L130 690 L200 640 L280 628 L520 630 L590 652 L680 700 L800 728 L1200 744 V750Z" fill="#2e2850"/>' +
     '<path d="M200 640 L280 628 L520 630 L590 652 L500 644 L300 642Z" fill="#7d6a4e"/>' +
     lightsMarkup(lights) +
+    company +
     balesMarkup(balesShown(hayLeft)) +
     `<g data-part="pixel" transform="translate(300 402)">${GOAT_AT_PEACE}</g></svg>`
   );
