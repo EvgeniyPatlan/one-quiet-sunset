@@ -14,11 +14,11 @@ export function farMountain(closeness: number, x: number, foot: number, drawing:
 const LEDGE_RISE = 130;
 
 const OTTER =
-  '<g transform="translate(500 560)"><ellipse cx="62" cy="92" rx="72" ry="16" fill="#8cc9e0"/>' +
+  '<g transform="translate(500 560)"><g class="keeper"><ellipse cx="62" cy="92" rx="72" ry="16" fill="#8cc9e0"/>' +
   '<path d="M14 92 Q16 50 62 48 Q108 50 110 92Z" fill="#8d5f47"/><circle cx="34" cy="10" r="9" fill="#7b4f3a"/><circle cx="90" cy="10" r="9" fill="#7b4f3a"/>' +
   '<path d="M24 34 Q26 0 62 0 Q98 2 100 36 Q98 70 62 72 Q26 70 24 34Z" fill="#8d5f47"/><ellipse cx="62" cy="54" rx="23" ry="15" fill="#e9cfae"/>' +
   '<circle cx="46" cy="30" r="9" fill="#fff"/><circle cx="78" cy="30" r="9" fill="#fff"/><circle cx="46" cy="32" r="3" fill="#14354a"/><circle cx="78" cy="32" r="3" fill="#14354a"/>' +
-  '<ellipse cx="62" cy="46" rx="6" ry="4" fill="#14354a"/><path d="M50 62 q6 -6 12 0 q6 6 12 0" fill="none" stroke="#14354a" stroke-width="3"/></g>';
+  '<ellipse cx="62" cy="46" rx="6" ry="4" fill="#14354a"/><path d="M50 62 q6 -6 12 0 q6 6 12 0" fill="none" stroke="#14354a" stroke-width="3"/></g></g>';
 
 const SKIES = [
   { sky: '#bfe0ea', sun: '#ffe2a0', sunY: 150 },
