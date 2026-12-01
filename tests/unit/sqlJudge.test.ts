@@ -68,3 +68,18 @@ test('a level without SQL is refused', () => {
 test('a huge error is cut short', () => {
   expect(UI.sqlError('x'.repeat(5000)).length).toBeLessThan(340);
 });
+
+test('the right columns may be spread among others, but not in another order', () => {
+  const answer = { ...p1.answer, rows: [['a', '1'], ['b', '2']] } as typeof p1.answer;
+  const spread = (list: readonly Row[]) => judgeSql({ ...p1, answer }, 'x', rows(list));
+  expect(spread([['a', 'x', '1'], ['b', 'y', '2']])).toEqual({ again: UI.extraColumns });
+  expect(spread([['1', 'x', 'a'], ['2', 'y', 'b']])).toMatchObject({ ok: false });
+});
+
+test('a very wide result is judged quickly', () => {
+  const answer = { ...p1.answer, rows: [['a', '1']] } as typeof p1.answer;
+  const wide = [Array.from({ length: 300 }, (_, i) => `c${i}`)];
+  const before = performance.now();
+  expect(judgeSql({ ...p1, answer }, 'x', rows(wide))).toMatchObject({ ok: false });
+  expect(performance.now() - before).toBeLessThan(500);
+});

@@ -19,11 +19,22 @@ function sameRows(a: readonly Row[], b: readonly Row[]): boolean {
   return x.length === y.length && x.every((row, i) => row === y[i]);
 }
 
-/** True if some column, or neighbouring columns, hold exactly the expected rows. */
+/** Wider results are not searched: nobody selects that many columns by accident. */
+const WIDEST = 12;
+
+/** Every way to keep `width` of the columns, in their order. */
+function keeps(columns: number, width: number, from = 0): readonly (readonly number[])[] {
+  if (width === 0) return [[]];
+  const firsts = Array.from({ length: Math.max(0, columns - from - width + 1) }, (_, i) => from + i);
+  return firsts.flatMap((first) => keeps(columns, width - 1, first + 1).map((rest) => [first, ...rest]));
+}
+
+/** True if some of the columns, in their order, hold exactly the expected rows. */
 function hidesRows(rows: readonly Row[], columns: number, expected: readonly Row[]): boolean {
-  const width = expected[0]?.length ?? 0;
-  const starts = Array.from({ length: Math.max(0, columns - width + 1) }, (_, i) => i);
-  return starts.some((start) => sameRows(rows.map((row) => row.slice(start, start + width)), expected));
+  if (columns > WIDEST) return false;
+  return keeps(columns, expected[0]?.length ?? 0).some((kept) =>
+    sameRows(rows.map((row) => kept.map((i) => row[i] ?? null)), expected),
+  );
 }
 
 /** SQL with case and spacing evened out, except inside quotes. */
