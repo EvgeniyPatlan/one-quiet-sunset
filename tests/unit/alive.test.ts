@@ -42,9 +42,11 @@ describe('a page', () => {
     stage.update(s);
     return stage;
   };
+  let buzzed: ReturnType<typeof vi.fn>;
   const still = (on: boolean) => vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: on } as MediaQueryList);
   beforeEach(() => {
     vi.useFakeTimers();
+    buzzed = vi.fn();
     still(false);
   });
   afterEach(() => {
@@ -54,10 +56,12 @@ describe('a page', () => {
 
   test('buzzes, annoys Pixel, and then Pixel gets to work', () => {
     const stage = make(climb);
-    stage.page(climb);
+    stage.page(climb, buzzed);
     expect(pose(stage.node)).toBe('ready');
+    expect(buzzed).not.toHaveBeenCalled();
     vi.advanceTimersByTime(PAGE_TIMES.arrive);
     expect(pose(stage.node)).toBe('paged');
+    expect(buzzed).toHaveBeenCalledTimes(1);
     vi.advanceTimersByTime(PAGE_TIMES.buzz);
     expect(pose(stage.node)).toBe('sigh');
     vi.advanceTimersByTime(PAGE_TIMES.mood);
@@ -69,7 +73,7 @@ describe('a page', () => {
     const moods = [0, 1].map((index) => {
       const s = { ...climb, index };
       const stage = make(s);
-      stage.page(s);
+      stage.page(s, buzzed);
       vi.advanceTimersByTime(PAGE_TIMES.arrive + PAGE_TIMES.buzz);
       return pose(stage.node);
     });
@@ -79,7 +83,7 @@ describe('a page', () => {
   test('an answer ends the mood at once', () => {
     for (const [action, expected] of [[RIGHT, 'happy'], [WRONG, 'tumble']] as const) {
       const stage = make(climb);
-      stage.page(climb);
+      stage.page(climb, buzzed);
       vi.advanceTimersByTime(PAGE_TIMES.arrive + 10);
       stage.update(reduce(climb, action));
       expect(pose(stage.node)).toBe(expected);
@@ -90,7 +94,7 @@ describe('a page', () => {
 
   test('redraws in between do not end it, and leaving does', () => {
     const stage = make(climb);
-    stage.page(climb);
+    stage.page(climb, buzzed);
     vi.advanceTimersByTime(PAGE_TIMES.arrive + 10);
     stage.update({ ...climb, hayUsed: 1 });
     expect(pose(stage.node)).toBe('paged');
@@ -101,19 +105,91 @@ describe('a page', () => {
   test('with reduced motion Pixel keeps calm', () => {
     still(true);
     const stage = make(climb);
-    stage.page(climb);
+    stage.page(climb, buzzed);
     expect(vi.getTimerCount()).toBe(0);
     expect(pose(stage.node)).toBe('ready');
+    expect(buzzed).toHaveBeenCalledTimes(1);
+  });
+
+  test('what Pixel puts on meanwhile stays on', () => {
+    const stage = make(climb);
+    stage.page(climb, buzzed);
+    vi.advanceTimersByTime(PAGE_TIMES.arrive + 10);
+    stage.update({ ...climb, geared: true });
+    vi.advanceTimersByTime(PAGE_TIMES.buzz);
+    expect(pose(stage.node)).toBe('sigh');
+    expect(stage.node.querySelector('[data-part="gear"]')).not.toBeNull();
+    vi.advanceTimersByTime(PAGE_TIMES.mood);
+    expect(stage.node.querySelector('[data-part="gear"]')).not.toBeNull();
+  });
+
+  test('an answer before the buzz keeps it quiet', () => {
+    const stage = make(climb);
+    stage.page(climb, buzzed);
+    stage.update(reduce(climb, RIGHT));
+    vi.advanceTimersByTime(10000);
+    expect(buzzed).not.toHaveBeenCalled();
   });
 });
 
-test('each new question buzzes once, and a second try does not', () => {
-  const played: SoundName[] = [];
+describe('in the game', () => {
+  let played: SoundName[];
   const sound: Sound = { isOn: () => true, toggle: () => undefined, play: (n) => { played.push(n); }, unlock: () => undefined };
-  const root = document.createElement('div');
-  document.body.replaceChildren(root);
-  const app = mountApp(root, { levels: climb.levels, rng: () => 0.5, sound });
-  for (const a of [WRONG, NEXT, RIGHT, NEXT]) app.dispatch(a);
-  app.destroy();
-  expect(played).toEqual(['fall', 'win', 'buzz']);
+  const buzzes = () => played.filter((n) => n === 'buzz').length;
+  let root: HTMLElement;
+  const start = (options: Partial<Parameters<typeof mountApp>[1]> = {}) => {
+    root = document.createElement('div');
+    document.body.replaceChildren(root);
+    return mountApp(root, { levels: climb.levels, pool: LEVELS, rng: () => 0.5, sound, ...options });
+  };
+  const press = (name: string): void => [...root.querySelectorAll('button')].find((b) => b.textContent === name)!.click();
+  beforeEach(() => {
+    vi.useFakeTimers();
+    played = [];
+  });
+  afterEach(() => vi.useRealTimers());
+
+  test('each new question buzzes once, and a second try does not', () => {
+    const app = start();
+    app.dispatch(WRONG);
+    app.dispatch(NEXT);
+    vi.advanceTimersByTime(5000);
+    expect(buzzes()).toBe(0);
+    app.dispatch(RIGHT);
+    app.dispatch(NEXT);
+    vi.advanceTimersByTime(5000);
+    expect(buzzes()).toBe(1);
+    app.destroy();
+  });
+
+  test('the first question, a continued climb and a new climb buzz too', () => {
+    let text: string | null = null;
+    const storage = { getItem: () => text, setItem: (_: string, v: string) => { text = v; }, removeItem: () => { text = null; } };
+    const first = start({ story: true, storage });
+    press('Skip the story');
+    vi.advanceTimersByTime(5000);
+    expect(buzzes()).toBe(1);
+    first.dispatch({ type: 'hay' });
+    first.destroy();
+    const again = start({ story: true, storage });
+    press('Continue the climb');
+    vi.advanceTimersByTime(5000);
+    expect(buzzes()).toBe(2);
+    again.destroy();
+    const short = start({ levels: climb.levels.slice(0, 1) });
+    short.dispatch(RIGHT);
+    short.dispatch(NEXT);
+    press('Climb again');
+    vi.advanceTimersByTime(5000);
+    expect(buzzes()).toBe(3);
+    short.destroy();
+  });
+
+  test('after a page the gone stage stays silent', () => {
+    const app = start({ story: true });
+    press('Skip the story');
+    app.destroy();
+    vi.advanceTimersByTime(5000);
+    expect(buzzes()).toBe(0);
+  });
 });

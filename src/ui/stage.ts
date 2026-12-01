@@ -14,7 +14,7 @@ export interface Stage {
   /** Shows Pixel being carried from another level to this one. */
   lift(s: GameState, fromIndex: number): void;
   /** The pager buzzes, and Pixel is not pleased. */
-  page(s: GameState): void;
+  page(s: GameState, onBuzz: () => void): void;
   destroy(): void;
 }
 
@@ -64,6 +64,7 @@ export function createStage(onTapped: () => void): Stage {
   let landing: ReturnType<typeof setTimeout> | undefined;
   let geared = false;
   let mood: Pose | undefined;
+  let latest: GameState | undefined;
   let pageTimer: ReturnType<typeof setTimeout> | undefined;
 
   const showMap = (next: HTMLElement | undefined): void => {
@@ -106,9 +107,9 @@ export function createStage(onTapped: () => void): Stage {
     mood = undefined;
   };
 
-  const page = (s: GameState): void => {
+  const page = (s: GameState, onBuzz: () => void): void => {
     calm();
-    if (prefersStill()) return;
+    if (prefersStill()) return onBuzz();
     const steps: readonly (readonly [number, Pose | undefined])[] = [
       [PAGE_TIMES.arrive, 'paged'],
       [PAGE_TIMES.buzz, MOODS[s.index % MOODS.length]],
@@ -118,9 +119,10 @@ export function createStage(onTapped: () => void): Stage {
       if (!step) return;
       pageTimer = setTimeout(() => {
         mood = step[1];
+        if (mood === 'paged') onBuzz();
         // Otherwise Pixel would hop again when it gets back to work.
         goat.classList.remove('arrive');
-        showPose(s);
+        showPose(latest ?? s);
         run(rest);
       }, step[0]);
     };
@@ -128,6 +130,7 @@ export function createStage(onTapped: () => void): Stage {
   };
 
   const update = (s: GameState): void => {
+    latest = s;
     height.textContent = UI.height(heightOf(s));
     const here = currentLevel(s).camp;
     bubble.hidden = ledgeInCamp(s) > 0;

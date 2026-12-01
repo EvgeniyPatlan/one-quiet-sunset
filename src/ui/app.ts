@@ -215,8 +215,7 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, runner, story
 
   /** A new question: the pager buzzes. */
   const page = (): void => {
-    stage.page(state);
-    sound?.play('buzz');
+    stage.page(state, () => sound?.play('buzz'));
   };
 
   const climbAgain = (): void => {

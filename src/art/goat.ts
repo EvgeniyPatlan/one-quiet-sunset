@@ -19,9 +19,10 @@ const COLLAR = '<path d="M152 122 Q196 158 244 118 L246 130 Q196 170 152 134Z" f
 
 /** The left ear, then the right one. */
 function ears(d: string): string {
-  const [left = '', right = ''] = d.split(/(?<=Z) /);
-  const ear = (path: string): string => `<path d="${path}" fill="#f3b9ad"/>`;
-  return movable('ear-left', [154, 70], ear(left)) + movable('ear-right', [240, 66], ear(right));
+  // No lookbehind in the pattern: older iPhones refuse the whole script because of it.
+  const [left = '', right = ''] = d.split('Z ');
+  const ear = (path: string): string => `<path d="${path}Z" fill="#f3b9ad"/>`;
+  return movable('ear-left', [154, 70], ear(left)) + movable('ear-right', [240, 66], ear(right.replace('Z', '')));
 }
 const eyes = (inner: string): string => movable('eyes', [199, 76], inner);
 
