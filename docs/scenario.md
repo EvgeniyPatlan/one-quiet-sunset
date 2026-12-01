@@ -1160,6 +1160,289 @@ Reason: A slot keeps the WAL its consumer has not confirmed, even when that cons
 Hay 1: "Somebody asked Postgres to wait." Hay 2: "They are not coming. Let it stop waiting."
 Success: *Crag: "It waited for them since spring. I respect that."*
 
+Gentle: P13 to P27. Steep: P28 to P42.
+
+**P13 · What Is on the Menu?** (Write, Typing, real SQL)
+Scene: The table is goats(id, name, lunch). Some lunches are unknown, and nobody wants to read "hay" twice.
+Task: Return every known lunch once.
+Answer: rows hay; moss. Reference: `SELECT DISTINCT lunch FROM goats WHERE lunch IS NOT NULL`
+Wrong: The menu offers hay, moss and the great unknown.
+Hay 1: "Once each, and nothing unknown." Hay 2: "DISTINCT keeps one NULL, unless you filter it out."
+Success: *Crag: "A short menu. See page 12, Salads."*
+
+**P14 · Nothing for Lunch** (Write, Typing, real SQL)
+Scene: The table is goats(id, name, lunch).
+Task: Return every name with its lunch, and the word nothing where lunch is unknown.
+Answer: rows Pixel, hay; Bramble, nothing; Nub, nothing; Clover, moss. Reference: `SELECT name, coalesce(lunch, 'nothing') FROM goats`
+Wrong: Two plates are empty in a way nobody can describe. COALESCE fills in the unknown.
+Hay 1: "The first value that is not NULL." Hay 2: "There is a function that means "else"."
+Success: *Bramble: "Nothing. Finally somebody wrote it down."*
+
+**P15 · The Vanishing Sentence** (Fix, Typing, real SQL)
+Scene: Two of the four sentences come back empty.
+Code: `SELECT name || ' eats ' || lunch FROM goats`
+Task: Return one sentence for each goat, such as "Pixel eats hay", with nothing as the unknown lunch.
+Answer: rows Pixel eats hay; Bramble eats nothing; Nub eats nothing; Clover eats moss. Reference: `SELECT name || ' eats ' || coalesce(lunch, 'nothing') FROM goats`
+Wrong: One unknown word, and the whole sentence falls off the cliff.
+Reason: With ||, one NULL makes the whole result NULL.
+Hay 1: "Text joined to NULL is NULL." Hay 2: "Replace the unknown before you join."
+Success: *Four sentences, none of them true at dinner time.*
+
+**P16 · Roll Call** (Write, Typing, real SQL)
+Scene: The table is pg_stat_activity(pid, state, query).
+Task: Return each state with its number of sessions.
+Answer: rows idle in transaction, 2; active, 1; idle, 1. Reference: `SELECT state, count(*) FROM pg_stat_activity GROUP BY state`
+Wrong: The sessions are counted as one large, unhappy session.
+Hay 1: "One row for each state." Hay 2: "Group, then count."
+Success: *Two dreaming, one working, one waiting. A normal Tuesday.*
+
+**P17 · The Full Treatment** (Quick, Choice)
+Scene: Autovacuum keeps up, but a colleague wants to run VACUUM FULL on the busiest table at noon "to be safe".
+Task: What is the problem?
+Answer: It rewrites the whole table and locks everyone out, even readers
+✗ It skips the indexes: It rebuilds them too. Everybody has time to watch.
+✗ It deletes live rows: No row is lost. Only lunch, for all users.
+Reason: VACUUM FULL writes a new copy of the table under an ACCESS EXCLUSIVE lock.
+Hay 1: "Plain vacuum tidies the room. FULL moves the house." Hay 2: "Who may enter during the move?"
+Success: *Crag: "FULL. A word I would not shout at noon."*
+
+**P18 · Backslashes** (Build, Pieces: match pairs)
+Scene: Four psql commands, four wishes.
+Task: Match them.
+Answer: \d goats → describe a table; \l → list the databases; \timing → show how long each query takes; \x → show wide rows one column per line
+Wrong: The goat asks for the time and receives a list of databases.
+Reason: psql handles backslash commands itself.
+Hay 1: "d describes, l lists." Hay 2: "x is for expanded."
+Success: *Crag: "Four backslashes. My youth in one line."*
+
+**P19 · What Time Is It There?** (Quick, Choice)
+Scene: A goat in Kyiv saves a timestamptz. A goat in Lisbon reads it, with its own session time zone.
+Task: What does Lisbon see?
+Answer: The same moment, shown in the time zone of the Lisbon session
+✗ Kyiv's clock and Kyiv's zone: The zone of the writer is not kept. Only the moment is.
+✗ The text exactly as it was typed: It was understood, not copied.
+Reason: timestamptz stores a point in time, and the session TimeZone decides how it is shown.
+Hay 1: "It keeps a moment, not a place." Hay 2: "The reader decides how to show it."
+Success: *Both goats are late, at the same moment.*
+
+**P20 · pixel, Pixel, PIXEL** (Fix, Pieces)
+Scene: This query ignores the index on name: WHERE lower(name) = 'pixel'.
+Task: Build an index that fits it.
+Answer: `CREATE INDEX` `ON goats` `(lower(name))`
+Decoys: `(name)`, `(upper(name))`, `ON lower(goats)`
+Wrong: The index knows Pixel. The query asks for somebody else.
+Reason: An expression index stores the result that the condition asks for.
+Hay 1: "Index what the query compares." Hay 2: "An expression can be indexed too."
+Success: *PIXEL was found. It did not need to be shouted.*
+
+**P21 · Just Explaining** (Quick, Choice)
+Scene: Somebody runs EXPLAIN ANALYZE DELETE FROM goats; "only to see the plan".
+Task: What happens?
+Answer: The rows are really deleted, unless the transaction is rolled back
+✗ Only the plan is shown: The plan is shown. The goats are gone.
+✗ It is refused: Crag would have refused. Postgres is more trusting.
+Reason: EXPLAIN alone only plans. With ANALYZE it executes the statement.
+Hay 1: "ANALYZE means: do it and measure." Hay 2: "BEGIN first, ROLLBACK after."
+Success: *ROLLBACK. Four goats reappear and pretend they were here all along.*
+
+**P22 · The Reader** (Build, Pieces)
+Scene: The role reader may already use the schema hay. It should be able to read every table that is in it today.
+Task: Build the grant.
+Answer: `GRANT SELECT` `ON ALL TABLES IN SCHEMA hay` `TO reader`
+Decoys: `GRANT ALL`, `ON DATABASE hay`, `TO PUBLIC`
+Wrong: Everybody may now do everything, and the reader reads about it in the news.
+Reason: ON ALL TABLES covers the tables that exist now. Default privileges cover later ones.
+Hay 1: "Reading only, and only for one." Hay 2: "All tables in the schema, at once."
+Success: *The reader reads. Tomorrow's tables need a grant of their own.*
+
+**P23 · Inside the Document** (Quick, Choice)
+Scene: doc is jsonb. The condition doc @> '{"lunch": "hay"}' scans everything.
+Task: Which index type can help?
+Answer: GIN
+✗ A B-tree on doc: It can tell whether two documents are equal. It cannot look inside.
+✗ BRIN: It remembers the largest document of each block. Nobody asked.
+Reason: A GIN index on jsonb lists the keys and values inside each document, and supports @>.
+Hay 1: "One row holds many keys and values." Hay 2: "An index for finding things inside things."
+Success: *Found in two milliseconds. The hay was under "lunch", as always.*
+
+**P24 · Four Kinds of Index** (Build, Pieces: match pairs)
+Scene: Four index types, four talents.
+Task: Match them.
+Answer: B-tree → equal, less, more and sorted; GIN → many values inside one row; GiST → overlapping ranges and shapes; BRIN → huge tables stored in the order of the column
+Wrong: The goat sorts shapes and overlaps numbers. Both are offended.
+Reason: Each index type supports its own set of operators.
+Hay 1: "The usual one, the inside one, the overlapping one, the tiny one." Hay 2: "BRIN remembers only a summary of each block range."
+Success: *Crag recites all four without breathing in.*
+
+**P25 · The Compressed Cliff** (Quick, Choice)
+Scene: A backup was made with pg_dump -Fc. psql shows only strange signs when it is fed the file.
+Task: What restores it?
+Answer: pg_restore
+✗ psql with more patience: More strange signs, read more slowly.
+✗ Renaming it to .sql: The file has a new name and the same opinion.
+Reason: psql reads plain SQL scripts. Archive formats are read by pg_restore.
+Hay 1: "The custom format is not a script." Hay 2: "Dump has a sibling."
+Success: *The cliff is back, one table at a time, or eight with -j 8.*
+
+**P26 · Who Are You Now?** (Build, Pieces)
+Scene: A new goat is inserted into goats(id, name), and the id is made by the database.
+Task: Build one statement that inserts Fig and gives back the new id.
+Answer: `INSERT INTO goats (name)` `VALUES ('Fig')` `RETURNING id`
+Decoys: `SELECT max(id)`, `ORDER BY id DESC`, `INTO id`
+Wrong: The goat looks for the largest id. Somebody else was faster.
+Reason: RETURNING hands back values of exactly the row that was inserted.
+Hay 1: "Ask while you insert." Hay 2: "The last word gives something back."
+Success: *Fig: "I am number five. Good to know."*
+
+**P27 · Sorted on the Floor** (Quick, Choice)
+Scene: EXPLAIN ANALYZE says: Sort Method: external merge  Disk: 90112kB.
+Task: What does it tell you?
+Answer: The sort did not fit into work_mem and used temporary files
+✗ The table is corrupt: It is fine. It is only waiting for a larger desk.
+✗ An index was sorted: No index was involved, and it feels left out.
+Reason: When a sort needs more memory than allowed, its runs are written to disk and merged.
+Hay 1: "The desk was too small." Hay 2: "work_mem is the desk."
+Success: *A little more work_mem, and the papers stay on the desk.*
+
+**P28 · Missing Numbers** (Write, Typing, real SQL)
+Scene: The table is goats(id, name, lunch). Ids from 1 to 6 should exist.
+Task: Return the ids from 1 to 6 that no goat has.
+Answer: rows 5; 6. Reference: `SELECT n FROM generate_series(1, 6) AS n WHERE NOT EXISTS (SELECT 1 FROM goats g WHERE g.id = n)`
+Wrong: The goat looks for missing goats among the present ones.
+Hay 1: "First make all the numbers." Hay 2: "generate_series, then keep those without a match."
+Success: *5 and 6 are missing. They say they were never invited.*
+
+**P29 · Two Counts, One Row** (Write, Typing, real SQL)
+Scene: The table is goats(id, name, lunch).
+Task: Return one row: how many eat hay, then how many have no known lunch.
+Answer: rows 1, 2. Reference: `SELECT count(*) FILTER (WHERE lunch = 'hay'), count(*) FILTER (WHERE lunch IS NULL) FROM goats`
+Wrong: The counts come in the wrong number, the wrong order or the wrong shape. One row, two columns.
+Hay 1: "Each count has its own condition." Hay 2: "FILTER (WHERE ...) goes behind the aggregate."
+Success: *One eats hay, two eat hope.*
+
+**P30 · The Swollen Index** (Detective, Choice)
+Scene: Millions of rows were deleted and vacuumed. An index is still far larger than its few entries need, and the table is busy.
+Task: What do you do?
+Answer: REINDEX INDEX CONCURRENTLY
+✗ VACUUM it ten more times: It can reuse the empty pages. It does not pull the half-empty ones together.
+✗ Drop the index and hope: The queries find out before you do.
+Reason: Vacuum seldom shrinks a B-tree. A concurrent rebuild replaces it while writes go on.
+Hay 1: "Build a slim one beside the fat one." Hay 2: "Without locking out the writers."
+Success: *The index steps on the scale. It smiles.*
+
+**P31 · Everybody Meets Everybody** (Write, Typing, real SQL)
+Scene: The table is goats(id, name, lunch).
+Task: Return every pair of names once, the goat with the smaller id first.
+Answer: rows Pixel, Bramble; Pixel, Nub; Pixel, Clover; Bramble, Nub; Bramble, Clover; Nub, Clover. Reference: `SELECT a.name, b.name FROM goats a JOIN goats b ON a.id < b.id`
+Wrong: Pixel shakes hands with Pixel. Everybody looks away.
+Hay 1: "Join the table to itself." Hay 2: "Smaller id on the left, so that no pair comes twice."
+Success: *Six handshakes. Clover kept the score.*
+
+**P32 · Take a Number** (Write, Typing, real SQL)
+Scene: The table is pg_stat_activity(pid, state, query).
+Task: Return each pid with its number inside its own state, the smallest pid being 1.
+Answer: rows 4211, 1; 4214, 2; 4212, 1; 4213, 1. Reference: `SELECT pid, row_number() OVER (PARTITION BY state ORDER BY pid) FROM pg_stat_activity`
+Wrong: One long queue for everybody. The active one is furious.
+Hay 1: "Start again for each state." Hay 2: "row_number, with PARTITION BY and ORDER BY."
+Success: *4214 is second in line for doing nothing.*
+
+**P33 · Found, Then Thrown Away** (Detective, Choice)
+Scene: The plan shows an Index Scan with: Rows Removed by Filter: 9000000. It returns three rows.
+Task: What does it say?
+Answer: The index finds far too many rows, so add the filtered column to it or use a better index
+✗ The filter is wrong: It is right nine million times.
+✗ The index is corrupt: It did exactly what it was asked.
+Reason: Rows removed by a filter were fetched first, and that work is wasted.
+Hay 1: "An index can help and still not be enough." Hay 2: "Who was picked up and thrown away?"
+Success: *Three rows found, three rows kept.*
+
+**P34 · The Great Move** (Order, Order)
+Scene: A cluster moves to a new major version with pg_upgrade.
+Task: Arrange the steps.
+Answer: install the new version beside the old one → create a new, empty cluster with it → run pg_upgrade --check → stop the old server → run pg_upgrade → start the new server and refresh missing statistics
+Wrong: The goat stops the old server first and then looks for the new one. The shop is closed.
+Reason: The check finds problems while the old server still works, and the upgrade needs it stopped.
+Hay 1: "Prepare everything while the old one still runs." Hay 2: "Check first, then stop, then move."
+Success: *Crag moved all 3,000 pages. None were bent.*
+
+**P35 · Three Hundred Gigabytes of Maybe** (Panic, Choice)
+Scene: The data disk is nearly full. pgsql_tmp has grown to 300 GB, because of one running report.
+Task: Pick the first move.
+Answer: Cancel that query, and set a temp_file_limit before it comes back
+✗ Delete the files in pgsql_tmp: The report is still writing. Now it is writing into nothing.
+✗ Delete old WAL files by hand: That space had a job: bringing the database back.
+Reason: Temporary files are removed when their query ends.
+Hay 1: "The files belong to somebody." Hay 2: "Stop the owner and the files go home."
+Success: *The report is cancelled. 300 GB were a missing join condition.*
+
+**P36 · Fast Five Times** (Detective, Choice)
+Scene: A prepared statement is fast the first five times. From the sixth on it is slow, for this one customer only.
+Task: What do you suspect?
+Answer: Postgres switched to a generic plan that does not suit this value
+✗ The cache is full after five: Nothing is counted in fives except the first plans.
+✗ The customer is cursed: Crag checks page 2,013. No curses.
+Reason: After five executions Postgres may choose one generic plan, which ignores the actual values.
+Hay 1: "Five plans made to measure, then one for everyone." Hay 2: "plan_cache_mode can be told."
+Success: *force_custom_plan. The customer is ordinary again.*
+
+**P37 · Cancelled by the Past** (Detective, Choice)
+Scene: Long reports on a standby fail: canceling statement due to conflict with recovery.
+Task: What is going on?
+Answer: The primary removed row versions the report still needs, and replay could not wait any longer
+✗ The report is too long to be legal: There is no law. There is max_standby_streaming_delay.
+✗ The standby is broken: It is doing its job: following.
+Reason: You choose: delay the replay, hold back cleanup on the primary, or lose the report.
+Hay 1: "The standby must repeat what the primary cleaned up." Hay 2: "Either replay waits, or the primary keeps the old rows."
+Success: *hot_standby_feedback is on. The primary sighs and keeps the old rows.*
+
+**P38 · Invalid Page** (Panic, Choice)
+Scene: invalid page in block 41 of relation goats. A healthy standby with data checksums is up to date.
+Task: Pick the first move.
+Answer: Switch to the healthy standby and keep the broken files for study
+✗ SET zero_damaged_pages = on: The page is gone, and so are the goats that lived on it.
+✗ VACUUM FULL the table: It reads every page, including the one that cannot be read.
+Reason: Zeroing a page destroys its rows, while a verified standby still has them.
+Hay 1: "You have a good copy." Hay 2: "Do not repair the only evidence."
+Success: *The standby takes over. The old disk is sent on a long holiday.*
+
+**P39 · A Drawer for 2026** (Build, Pieces)
+Scene: logs is partitioned by range on day, a date column.
+Task: Build the partition for the whole of 2026.
+Answer: `CREATE TABLE logs_2026` `PARTITION OF logs` `FOR VALUES FROM ('2026-01-01') TO ('2027-01-01')`
+Decoys: `FOR VALUES FROM ('2026-01-01') TO ('2026-12-31')`, `INHERITS (logs)`, `PARTITION BY logs`
+Wrong: New Year's Eve has no drawer. It was going to be a good party.
+Reason: In range partitions the lower bound is inclusive and the upper bound exclusive.
+Hay 1: "The upper end is not included." Hay 2: "FROM is in, TO is out."
+Success: *The drawer closes softly. 31 December fits.*
+
+**P40 · How a Query Thinks** (Order, Order)
+Scene: SELECT herd, count(*) FROM goats WHERE hay > 3 GROUP BY herd HAVING count(*) > 1 ORDER BY herd
+Task: Arrange the parts in the order in which they logically happen.
+Answer: FROM → WHERE → GROUP BY → HAVING → the SELECT list → ORDER BY
+Wrong: The goat sorts rows it has not found yet.
+Reason: WHERE sees rows before grouping, HAVING sees groups, and ORDER BY can use names from the SELECT list.
+Hay 1: "It is written in another order than it is thought." Hay 2: "Rows, then groups, then columns, then sorting."
+Success: *Crag: "It thinks like me. From the bottom of the cliff."*
+
+**P41 · Locked Out by a Line** (Panic, Choice)
+Scene: After an edit of pg_hba.conf and a reload, all new logins fail. Open sessions still work.
+Task: Pick the first move.
+Answer: Put the old line back from an open session or the server, check pg_hba_file_rules, and reload
+✗ Set everything to trust: Everybody is in. Everybody.
+✗ Restart the server: Now the open sessions are gone too.
+Reason: pg_hba.conf is checked when a connection starts, so open sessions can still help.
+Hay 1: "Somebody is still inside." Hay 2: "Only new logins read the rules."
+Success: *The line is back. A comma had wanted to be a space.*
+
+**P42 · How They Meet** (Build, Pieces: match pairs)
+Scene: Four plan nodes, four habits.
+Task: Match them.
+Answer: Nested Loop → for each row, look on the other side; Hash Join → put one side in a hash table, then probe it; Merge Join → walk along two sorted inputs together; Bitmap Heap Scan → collect the places first, then visit the pages in order
+Wrong: The goat walks two unsorted lists hand in hand. They do not meet.
+Reason: Each node suits other sizes, orders and indexes.
+Hay 1: "Loops repeat, merges need order." Hay 2: "A bitmap is a list of pages to visit."
+Success: *Four habits, one wedding.*
+
 #### Valkey Ridge
 
 **V7 · A Very Large Goodbye** (Quick, Choice)
