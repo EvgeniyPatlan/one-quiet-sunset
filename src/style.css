@@ -78,6 +78,15 @@ pre { margin: 0; padding: 14px; background: var(--wash); border-radius: 12px; fo
 .result { display: flex; flex-direction: column; gap: 16px; border-radius: 16px; padding: 18px; background: #e4f2dc; }
 .result.lost { background: #fde6dc; }
 .result p + p { margin-top: 10px; }
+.pager-line { font-weight: 700; border-top: 2px dashed #8aa796; padding-top: 10px; }
+.intro { background: #2e2850; }
+.rules { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+.choices { display: flex; flex-wrap: wrap; gap: 10px; }
+.last-pager { position: absolute; left: 24%; top: 76%; width: 3.2%; animation: buzz 500ms linear 3; }
+.last-pager.flies { opacity: 0; animation: fly 1600ms ease-in; }
+@keyframes buzz { 25% { transform: rotate(-9deg); } 75% { transform: rotate(9deg); } }
+@keyframes fly { 0% { opacity: 1; } 45% { transform: translate(900%, -700%) rotate(400deg); } 100% { opacity: 1; transform: translate(2000%, 500%) rotate(900deg); } }
+.card [data-part='beep']:empty { display: none; }
 .timer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; font-weight: 700; }
 .track { height: 12px; border-radius: 6px; background: var(--wash); overflow: hidden; }
 .bar { display: block; height: 100%; background: #e8663d; }

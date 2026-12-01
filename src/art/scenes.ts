@@ -50,6 +50,27 @@ export function lakeScene(ledge: 0 | 1): string {
   );
 }
 
+/** Before dawn, at the foot of the mountain. */
+export function dawnScene(): string {
+  return (
+    '<svg aria-hidden="true" viewBox="0 0 1200 750">' +
+    '<rect width="1200" height="750" fill="#2e2850"/>' +
+    '<path d="M0 250 Q300 226 600 248 Q900 270 1200 240 V750 H0Z" fill="#4a3f74"/>' +
+    '<path d="M0 360 Q320 338 640 358 Q940 376 1200 350 V750 H0Z" fill="#7d5f92"/>' +
+    '<path d="M0 440 Q300 424 600 438 Q900 452 1200 430 V750 H0Z" fill="#c98fa0"/>' +
+    '<g fill="#fff4e2"><circle cx="90" cy="170" r="3"/><circle cx="250" cy="220" r="2"/><circle cx="330" cy="90" r="3"/><circle cx="600" cy="110" r="3"/><circle cx="720" cy="190" r="2"/><circle cx="860" cy="60" r="3"/><circle cx="1110" cy="96" r="3"/></g>' +
+    mountain('320,380 420,520 220,520', '#54467f') +
+    mountain('600,370 700,520 500,520', '#54467f') +
+    mountain('470,150 650,520 290,520', '#3c3368') +
+    '<path d="M470 150 L497 206 L482 201 L470 218 L458 199 L443 206Z" fill="#fff1e0"/>' +
+    mountain('390,340 490,520 290,520', '#332b5c') +
+    '<path d="M0 500 L160 476 L360 500 L560 480 L780 506 L1200 476 V750 H0Z" fill="#3b4a5c"/>' +
+    '<path d="M0 610 Q380 570 760 606 Q980 626 1200 596 V750 H0Z" fill="#2c3a4a"/>' +
+    ledgeLand(0, { rock: '#1d2440', top: '#466356' }) +
+    '</svg>'
+  );
+}
+
 const CLIFF_SKIES = [
   { sky: '#f3dca8', sun: '#fff0c4', sunY: 130 },
   { sky: '#f5d194', sun: '#ffe2a0', sunY: 160 },

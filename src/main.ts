@@ -13,4 +13,6 @@ const root = document.getElementById('app');
 if (!root) throw new Error('Missing #app element');
 const draw = () => drawClimb(Object.values(CAMPS), Math.random);
 const forced = import.meta.env.DEV ? forcedLevels(location.search, LEVELS) : undefined;
-mountApp(root, { levels: forced ?? draw(), rng: Math.random, redraw: draw, runner: browserRunner() });
+// Chosen levels start at once, unless the story is asked for too.
+const story = !forced || new URLSearchParams(location.search).has('story');
+mountApp(root, { levels: forced ?? draw(), rng: Math.random, redraw: draw, runner: browserRunner(), story });

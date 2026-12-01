@@ -20,6 +20,8 @@ export interface LevelProps {
   /** Remembers typed text without a redraw, which would disturb the caret. */
   readonly setText: (text: string) => void;
   readonly submit: () => void;
+  /** What the Pager has to say once this level is won. */
+  readonly pagerLine?: string;
 }
 
 function answerView(level: Level, props: LevelProps): HTMLElement {
@@ -86,14 +88,17 @@ function timerView(s: GameState, dispatch: LevelProps['dispatch']): HTMLElement 
   ]);
 }
 
-function resultView({ state, dispatch }: LevelProps, level: Level): HTMLElement {
+function resultView({ state, dispatch, pagerLine }: LevelProps, level: Level): HTMLElement {
   const won = state.phase === 'success';
   const lines =
     state.verdict && !state.verdict.ok
       ? [state.verdict.disaster, ...(state.verdict.reason ? [state.verdict.reason] : [])]
       : [level.success];
   return el('div', { class: `result ${won ? 'won' : 'lost'}` }, [
-    el('div', { role: 'status', tabindex: '-1', 'data-key': 'status' }, lines.map((l) => el('p', {}, [l]))),
+    el('div', { role: 'status', tabindex: '-1', 'data-key': 'status' }, [
+      ...lines.map((l) => el('p', {}, [l])),
+      ...(won && pagerLine ? [el('p', { class: 'pager-line' }, [pagerLine])] : []),
+    ]),
     button({
       label: won ? UI.climb : UI.retry,
       key: 'continue',

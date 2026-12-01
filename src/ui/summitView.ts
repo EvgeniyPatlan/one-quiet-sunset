@@ -11,6 +11,7 @@ export function summitView(s: GameState, onAgain: () => void): HTMLElement {
     el('section', { class: 'card', tabindex: '-1', 'data-key': 'summit' }, [
       el('h1', {}, [UI.finalLine(s.passed)]),
       ...lines.map((l) => el('p', {}, [l])),
+      el('p', { 'data-part': 'beep', 'aria-live': 'polite' }),
       button({ label: UI.again, key: 'again', className: 'again', onPress: onAgain }),
     ]),
   ]);

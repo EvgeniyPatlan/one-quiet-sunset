@@ -1,0 +1,80 @@
+import { goatSvg } from '../art/goat';
+import type { Pose } from '../art/goat';
+import { dawnScene, sunsetScene } from '../art/scenes';
+import { STORY } from '../content/story';
+import type { GameState } from '../game/state';
+import { button, drawingNode, el } from './dom';
+
+const PAGER =
+  '<svg aria-hidden="true" viewBox="0 0 32 24"><rect width="32" height="24" rx="5" fill="#14354a"/><rect x="6" y="5" width="20" height="7" fill="#ffd27a"/></svg>';
+
+function picture(pose: Pose): HTMLElement {
+  return el('div', { class: 'stage', 'data-ledge': '0' }, [
+    el('div', { class: 'world' }, [
+      el('div', { class: 'scene' }, [drawingNode(dawnScene())]),
+      el('div', { class: 'goat', 'data-pose': pose }, [drawingNode(goatSvg(pose))]),
+    ]),
+  ]);
+}
+
+/** What was just said, where focus goes next, so it is read out. */
+const spoken = (...lines: readonly string[]): HTMLElement =>
+  el('div', { tabindex: '-1', 'data-key': 'story' }, lines.map((l) => el('p', {}, [l])));
+
+const focusStory = (node: HTMLElement): void => node.querySelector<HTMLElement>('[data-key="story"]')?.focus();
+
+/** The opening: one alert, then rather more. */
+export function introView(alerts: number, onStart: () => void): HTMLElement {
+  const node = el('main', { class: 'game intro' });
+  const second = (): void => {
+    const panel = el('section', { class: 'panel' }, [
+      el('h1', {}, [STORY.title]),
+      spoken(STORY.looked, STORY.pager(STORY.correction(alerts))),
+      el('h2', {}, [STORY.rulesTitle]),
+      el('ul', { class: 'rules' }, STORY.rules.map((rule) => el('li', {}, [rule]))),
+      button({ label: STORY.start, key: 'start', className: 'primary', onPress: onStart }),
+    ]);
+    node.replaceChildren(picture('paged'), panel);
+    focusStory(node);
+    window.scrollTo(0, 0);
+  };
+  const first = el('section', { class: 'panel' }, [
+    el('h1', { tabindex: '-1', 'data-key': 'heading' }, [STORY.title]),
+    el('p', {}, [STORY.premise]),
+    el('p', { class: 'task' }, [STORY.pager(STORY.alert)]),
+    el('div', { class: 'controls' }, [
+      button({ label: STORY.skip, key: 'skip', className: 'quiet', onPress: onStart }),
+      button({ label: STORY.look, key: 'look', className: 'primary', onPress: second }),
+    ]),
+  ]);
+  node.append(picture('ready'), first);
+  return node;
+}
+
+/** The last alert. Every answer is the right one. */
+export function lastAlertView(s: GameState, onWatch: () => void): HTMLElement {
+  const { summit } = STORY;
+  const pager = el('div', { class: 'last-pager', 'data-part': 'pager' }, [drawingNode(PAGER)]);
+  const card = el('section', { class: 'card', tabindex: '-1', 'data-key': 'summit' });
+  const answer = (reply: string, flies: boolean): void => {
+    pager.classList.toggle('flies', flies);
+    card.replaceChildren(
+      spoken(reply),
+      button({ label: summit.watch, key: 'watch', className: 'again', onPress: onWatch }),
+    );
+    focusStory(card);
+  };
+  const choices = summit.choices.map(({ label, reply }) =>
+    button({ label, key: label, className: 'again', onPress: () => answer(reply, label === 'Headbutt') }),
+  );
+  card.append(
+    el('h1', {}, [summit.title]),
+    el('p', {}, [summit.intro]),
+    el('p', {}, [STORY.pager(summit.alert)]),
+    el('div', { class: 'choices' }, choices),
+  );
+  return el('main', { class: 'summit' }, [
+    el('div', { class: 'world' }, [drawingNode(sunsetScene(s.hayLeftTotal, s.passed)), pager]),
+    card,
+  ]);
+}
