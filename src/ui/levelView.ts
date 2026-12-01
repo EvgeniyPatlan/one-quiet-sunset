@@ -12,6 +12,8 @@ import { piecesView } from './pieces';
 import { PLACE_ID, trailView } from './trail';
 import { typingView } from './typing';
 
+const WARNING_ID = 'hay-warning';
+
 export interface LevelProps {
   readonly state: GameState;
   readonly draft: Draft;
@@ -135,6 +137,7 @@ function controlsView(props: LevelProps, level: Level): HTMLElement {
       label: UI.hay(left),
       key: 'hay',
       className: 'hay',
+      describedBy: left === 1 ? WARNING_ID : undefined,
       spent: checking || left === 0,
       onPress: () => dispatch({ type: 'hay' }),
     }),
@@ -169,6 +172,7 @@ function playingView(props: LevelProps, level: Level): HTMLElement[] {
     ...(state.again === undefined ? [] : [el('p', { class: 'again-note' }, [state.again])]),
     ...hintsView(state),
     el('p', { class: 'attempts' }, [UI.attempts(ATTEMPTS - state.tries)]),
+    ...(state.hayUsed === HAY_PER_LEVEL - 1 ? [el('p', { class: 'again-note', id: WARNING_ID }, [UI.hayWarning])] : []),
     controlsView(props, level),
     ...(state.notice ? [el('p', { class: 'notice' }, [UI.notices[state.notice]])] : []),
     ...(props.codeOpen ? [codeView((code) => dispatch({ type: 'cheat', code }))] : []),

@@ -26,6 +26,7 @@ function store(): Store & { values: Map<string, string> } {
 
 function fakeContext() {
   const started: number[] = [];
+  const woken: number[] = [];
   const param = () => ({ value: 0, setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() });
   const context = {
     currentTime: 0,
@@ -34,9 +35,12 @@ function fakeContext() {
     destination: {},
     resume: vi.fn(() => Promise.resolve()),
     createOscillator: () => ({ type: 'sine', frequency: param(), connect: vi.fn(), start: (t: number) => started.push(t), stop: vi.fn() }),
+    sampleRate: 44100,
+    createBuffer: vi.fn(() => ({})),
+    createBufferSource: () => ({ buffer: null, connect: vi.fn(), start: () => woken.push(1) }),
     createGain: () => ({ gain: param(), connect: vi.fn() }),
   };
-  return { started, make: vi.fn(() => context as unknown as AudioContext), context };
+  return { started, woken, make: vi.fn(() => context as unknown as AudioContext), context };
 }
 
 test('sound is on from the start, but no audio is made before there is something to hear', () => {
@@ -73,6 +77,43 @@ test.each(['suspended', 'interrupted'])('%s audio is woken first, so notes are n
   wake();
   await Promise.resolve();
   expect(started).toHaveLength(TUNES.win.length);
+});
+
+test.each(['suspended', 'interrupted'])('a tap wakes %s audio at once, inside the tap, as iPhones need', (stopped) => {
+  const { make, woken, context } = fakeContext();
+  const sound = createSound(make, store());
+  context.state = stopped;
+  sound.unlock();
+  expect(context.resume).toHaveBeenCalledTimes(1);
+  expect(woken).toHaveLength(1);
+  context.state = 'running';
+  sound.unlock();
+  expect(woken).toHaveLength(1);
+  expect(make).toHaveBeenCalledTimes(1);
+});
+
+test('a tap makes no audio when sound is off, and never breaks without audio', () => {
+  const { make } = fakeContext();
+  const sound = createSound(make, store());
+  sound.toggle();
+  sound.unlock();
+  expect(make).not.toHaveBeenCalled();
+  expect(() => createSound(() => { throw new Error('no audio'); }, store()).unlock()).not.toThrow();
+});
+
+test('a phone that needs a second to wake still plays', async () => {
+  const { make, started, context } = fakeContext();
+  const sound = createSound(make, store());
+  context.state = 'suspended';
+  let wake = (): void => undefined;
+  context.resume = vi.fn(() => new Promise<void>((r) => { wake = r; }));
+  const now = vi.spyOn(performance, 'now').mockReturnValue(0);
+  sound.play('page');
+  now.mockReturnValue(1200);
+  wake();
+  await Promise.resolve();
+  now.mockRestore();
+  expect(started).toHaveLength(TUNES.page.length);
 });
 
 test('a sound that could not wake in time is dropped', async () => {
@@ -136,6 +177,7 @@ describe('in the game', () => {
   let root: HTMLElement;
   let app: AppHandle;
   let played: SoundName[];
+  let unlocks: number;
   const press = (...names: string[]): void => {
     for (const name of names) [...root.querySelectorAll('button')].find((b) => b.textContent === name)!.click();
   };
@@ -143,7 +185,8 @@ describe('in the game', () => {
   function mount(withSound = true): void {
     let on = false;
     played = [];
-    const sound: Sound = { isOn: () => on, toggle: () => { on = !on; }, play: (n) => { played.push(n); } };
+    unlocks = 0;
+    const sound: Sound = { isOn: () => on, toggle: () => { on = !on; }, play: (n) => { played.push(n); }, unlock: () => { unlocks++; } };
     root = document.createElement('div');
     document.body.replaceChildren(root);
     app = mountApp(root, { levels: ['M2', 'P2'].map(byId), rng: () => 0.5, story: true, sound: withSound ? sound : undefined });
@@ -173,6 +216,18 @@ describe('in the game', () => {
     expect(toggle()!.getAttribute('aria-pressed')).toBe('true');
     press(STORY.skip);
     expect(toggle()).not.toBeNull();
+  });
+
+  test('every tap and key wakes the audio, until the game is over', () => {
+    mount();
+    press(STORY.look);
+    expect(unlocks).toBe(1);
+    root.dispatchEvent(new Event('touchend', { bubbles: true }));
+    root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    expect(unlocks).toBe(3);
+    app.destroy();
+    root.dispatchEvent(new Event('touchend', { bubbles: true }));
+    expect(unlocks).toBe(3);
   });
 
   test('without sound there is no button', () => {

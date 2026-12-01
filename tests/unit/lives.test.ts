@@ -64,6 +64,32 @@ test('finishing a camp gives one life back, never more than all', () => {
   expect(play(start(), RIGHT, NEXT, RIGHT, NEXT).lives).toBe(5);
 });
 
+const HAY: Action = { type: 'hay' };
+
+test('two bales are free, and the third costs a life once', () => {
+  expect(play(start(), HAY, HAY)).toMatchObject({ hayUsed: 2, lives: 5 });
+  expect(play(start(), HAY, HAY, HAY)).toMatchObject({ phase: 'playing', hayUsed: 3, lives: 4, tries: 0 });
+  expect(play(start(), HAY, HAY, HAY, HAY).lives).toBe(4);
+  expect(play(start(), ...times(2, WRONG, NEXT), HAY, HAY, HAY)).toMatchObject({ lives: 4, tries: 0 });
+  expect(play(start(), HAY, HAY, HAY, RIGHT, NEXT, HAY, HAY, HAY).lives).toBe(3);
+  expect(play(start(), HAY, HAY, HAY, WRONG, NEXT, HAY).lives).toBe(4);
+});
+
+test('the third bale of the last life shows the answer and leads back to camp', () => {
+  const last = play(inPostgres(), RIGHT, NEXT, ...times(12, WRONG, NEXT));
+  expect(last).toMatchObject({ lives: 1, index: 3 });
+  const out = play(last, HAY, HAY, HAY);
+  expect(out).toMatchObject({ phase: 'disaster', lives: 0, disasters: last.disasters });
+  expect(out.verdict).toMatchObject({ ok: false, reason: expect.stringContaining('Something holding old row versions') });
+  expect(play(out, NEXT)).toMatchObject({ phase: 'playing', index: 2, lives: 5, hayUsed: 0, passed: 2 });
+});
+
+test('the third bale sounds like a lost life', () => {
+  const two = play(start(), HAY, HAY);
+  expect(soundFor(start(), reduce(start(), HAY), HAY)).toBe('munch');
+  expect(soundFor(two, reduce(two, HAY), HAY)).toBe('life');
+});
+
 test('losing a life sounds worse than a fall', () => {
   const s = play(start(), ...times(2, WRONG, NEXT));
   expect(soundFor(start(), reduce(start(), WRONG), WRONG)).toBe('fall');
@@ -168,6 +194,30 @@ describe('on screen', () => {
     expect(document.activeElement).toBe(root.querySelector('h1'));
   });
 
+  test('the third bale warns first, then says what it cost', () => {
+    expect(root.querySelector('.panel')!.textContent).not.toContain(UI.hayWarning);
+    press('Eat hay (3 left)');
+    const announced = () => root.querySelector('[data-part="announcer"]')!.textContent;
+    expect(announced()).not.toContain(UI.hayWarning);
+    press('Eat hay (2 left)');
+    expect(announced()).toContain(UI.hayWarning);
+    expect(root.querySelector('.panel')!.textContent).toContain(UI.hayWarning);
+    const button = [...root.querySelectorAll('button')].find((b) => b.textContent === 'Eat hay (1 left)')!;
+    expect(root.querySelector(`#${button.getAttribute('aria-describedby')}`)!.textContent).toBe(UI.hayWarning);
+    press('Eat hay (1 left)');
+    expect(root.querySelector('.panel')!.textContent).not.toContain(UI.hayWarning);
+    expect(lives().getAttribute('aria-label')).toBe(UI.lives(4, 5));
+    expect(root.querySelector('[data-part="announcer"]')!.textContent).toBe(`Answer: A primary key. ${UI.hayCost(4)}`);
+  });
+
+  test('on the last life only the result is read out, not the answer twice', () => {
+    for (const a of [...times(12, WRONG, NEXT), HAY, HAY]) app.dispatch(a);
+    app.dispatch(HAY);
+    expect(status()).toContain('Answer: A primary key');
+    expect(root.querySelector('[data-part="announcer"]')!.textContent).not.toContain('Answer');
+    expect(document.activeElement).toBe(root.querySelector('[role="status"]'));
+  });
+
   test('a life given back is announced with the last level of a camp', () => {
     for (const a of [...times(3, WRONG, NEXT), RIGHT]) app.dispatch(a);
     expect(status()).not.toContain(UI.healed);
@@ -175,6 +225,14 @@ describe('on screen', () => {
     app.dispatch(RIGHT);
     expect(status()).toContain(UI.healed);
   });
+});
+
+test('closing the tab on the last bale still leads back to camp', () => {
+  let text: string | null = null;
+  const store: Store = { getItem: () => text, setItem: (_, v) => { text = v; }, removeItem: () => { text = null; } };
+  const last = play(inPostgres(), RIGHT, NEXT, ...times(12, WRONG, NEXT));
+  saveGame(store, play(last, HAY, HAY, HAY));
+  expect(loadGame(store, LEVELS)).toMatchObject({ index: 2, lives: 5 });
 });
 
 test('the rules on the first pages tell about lives and attempts', () => {

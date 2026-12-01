@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { LEVELS } from '../../src/content';
+import { answerText } from '../../src/game/check';
 
 const SHOTS = 'test-results/shots';
 const LAST = 42;
@@ -7,10 +9,12 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 const noSideScroll = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
-/** Eats all the hay and reads the answer from the third bale. */
+/** The answer from the level data, because the third bale costs a life. */
 async function readAnswer(page: Page): Promise<string> {
-  for (const n of [3, 2, 1]) await button(page, `Eat hay (${n} left)`).click();
-  return (await page.locator('.hints li').last().textContent())!.replace('Answer: ', '');
+  const name = await page.locator('h1').textContent();
+  const level = LEVELS.find((l) => l.name === name);
+  if (!level) throw new Error(`No level called "${name}"`);
+  return answerText(level);
 }
 
 async function putPieces(page: Page, answer: string): Promise<void> {
