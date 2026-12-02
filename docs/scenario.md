@@ -975,6 +975,302 @@ Reason: Caches and open connections still lead to the old server, so its writes 
 Hay 1: "Two things are wrong: where they go, and what they can do there." Hay 2: "Stop the writes while the caches forget."
 Success: *Five minutes of silence. Then everybody is home.*
 
+Gentle: N13 to N27. Steep: N28 to N42.
+
+**N13 · Home Is Where the Container Is** (Quick, Choice)
+Scene: The app runs in a container and connects to 127.0.0.1:5432. Postgres runs on the host. Connection refused.
+Task: Why?
+Answer: Inside the container, 127.0.0.1 is the container itself, not the host
+✗ Postgres hates containers: Postgres has no opinion. It never heard the knock.
+✗ Port 5432 is reserved for the host: Ports are not reserved like seats. The knock went to the wrong house.
+Reason: Each container has its own network namespace, with its own loopback.
+Hay 1: "Whose loopback is it?" Hay 2: "Every container has its own little 127.0.0.1."
+Success: *Troll: "You were knocking on your own door. I watched. It was sweet."*
+
+**N14 · The Note on the Fridge** (Quick, Choice)
+Scene: dig db.goat says 10.0.0.9, the new server. The app on the same machine still connects to 10.0.0.5.
+Task: What do you check first?
+Answer: /etc/hosts, for example with getent hosts db.goat
+✗ The DNS server, again: The goat asks DNS eleven times. DNS says 10.0.0.9 eleven times.
+✗ The app's font settings: The wrong address is now in a lovely serif.
+Reason: dig always asks DNS, while the system resolver usually reads /etc/hosts first.
+Hay 1: "dig asks DNS and nothing else." Hay 2: "The system checks a local file first."
+Success: *An old line in /etc/hosts, from 2019. It had seen things.*
+
+**N15 · Twenty Thousand Goodbyes** (Quick, Choice)
+Scene: The app opens a new connection for every query. ss shows 20,000 sockets in TIME-WAIT on the app server.
+Task: What are they?
+Answer: Connections this side closed, remembered for about a minute. Harmless, unless they use up the local ports
+✗ Attacks: The goat calls security. Security finds the app saying goodbye, often.
+✗ Queries still running: The queries finished long ago. Only the goodbyes linger.
+Reason: The side that closes first waits a while, so late packets cannot confuse a new connection.
+Hay 1: "They are already closed." Hay 2: "The side that hangs up first keeps the memory."
+Success: *Troll: "Fewer goodbyes. Try saying hello once and staying."*
+
+**N16 · Not From Around Here** (Quick, Choice)
+Scene: Three addresses are on the whiteboard.
+Task: Which one is private and cannot be reached from the internet directly?
+Answer: 10.20.0.5
+✗ 172.32.0.1: It looks private. The private range stops at 172.31.
+✗ 8.8.4.4: A very public address. It answers questions from the whole world.
+Reason: The private ranges are 10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16.
+Hay 1: "10, 172.16 to 172.31, 192.168." Hay 2: "Read the second number twice."
+Success: *Troll: "10 is ours. Everybody else uses the bridge."*
+
+**N17 · Whispering to a Stranger** (Quick, Choice)
+Scene: The app connects to Postgres with sslmode=require and has no root certificate file.
+Task: What is it NOT protected from?
+Answer: Someone in the middle pretending to be the server. The talk is encrypted, but nobody checks with whom
+✗ Anyone reading the packets: They are encrypted. Reading them gives only noise.
+✗ Nothing, it is fully safe: The goat whispers secrets to a very polite wolf.
+Reason: Without a root certificate, require encrypts the connection but does not check who is on the other end.
+Hay 1: "Encrypted is not the same as verified." Hay 2: "verify-full checks the certificate and the name."
+Success: *Troll: "verify-full. Now I check your papers. And mine."*
+
+**N18 · Five Hundred and Four** (Quick, Choice)
+Scene: The proxy in front of the API answers 504 Gateway Timeout.
+Task: What happened?
+Answer: The proxy waited for the server behind it, and that server did not answer in time
+✗ The proxy is broken: The proxy is fine. It is just tired of waiting.
+✗ The client typed a wrong address: A missing page gets 404. This one got as far as waiting.
+Reason: A 504 means the proxy got no answer in time from the server behind it, either when connecting or while waiting for a reply.
+Hay 1: "Gateway means the proxy." Hay 2: "Timeout means it waited."
+Success: *The slow query behind the API is found. It was counting goats.*
+
+**N19 · Stars on the Road** (Quick, Choice)
+Scene: traceroute to db.goat shows * * * at hop 5. Hops 6 to 9 answer, and the database works.
+Task: Is hop 5 a problem?
+Answer: Probably not. That router just does not answer traceroute, and it still passes traffic on
+✗ Yes, the road is broken there: The goat sends a repair crew. Traffic walks past them.
+✗ Yes, hop 5 is under attack: It is only shy.
+Reason: Routers may ignore or limit traceroute probes and still forward packets.
+Hay 1: "The later hops answered." Hay 2: "Something that blocked everything would block them too."
+Success: *Hop 5 waves silently. It always has.*
+
+**N20 · From the Future** (Quick, Choice)
+Scene: One client says the server certificate is "not yet valid". All other clients are happy.
+Task: What do you check first?
+Answer: The clock on that one client
+✗ The certificate: The certificate is fine for everyone else.
+✗ The server clock: The server does not check its own certificate. The client does.
+Reason: The client compares the certificate dates with its own clock.
+Hay 1: "Only one client complains." Hay 2: "Not yet. According to whom?"
+Success: *The client thought it was last March. It has caught up.*
+
+**N21 · Ask One Server** (Build, Pieces)
+Scene: Two DNS servers disagree. Ask only the one at 10.0.0.53.
+Task: Build the command for the A record of db.goat.
+Answer: `dig` `@10.0.0.53` `db.goat` `A`; or `dig` `@10.0.0.53` `A` `db.goat`; or `dig` `db.goat` `@10.0.0.53` `A`; or `dig` `db.goat` `A` `@10.0.0.53`; or `dig` `A` `@10.0.0.53` `db.goat`; or `dig` `A` `db.goat` `@10.0.0.53`
+Decoys: `#10.0.0.53`, `MX`, `ping`
+Wrong: The goat asks the whole village. The village still disagrees.
+Reason: dig @server asks that server directly instead of the system resolver.
+Hay 1: "The @ picks the server." Hay 2: "dig, server, name, type."
+Success: *Troll: "One server, one answer. How restful."*
+
+**N22 · Show Me Your Papers** (Build, Pieces)
+Scene: Clients doubt the certificate Postgres offers on db.goat:5432.
+Task: Build a command that shows it.
+Answer: `openssl s_client` `-connect db.goat:5432` `-starttls postgres`; or `openssl s_client` `-starttls postgres` `-connect db.goat:5432`
+Decoys: `-connect db.goat:443`, `x509`, `-starttls smtp`
+Wrong: The goat asks the web server instead. It shows a different certificate, proudly.
+Reason: The client asks for TLS inside the Postgres protocol, and -starttls postgres speaks that first. Since Postgres 17 a client may also start TLS directly.
+Hay 1: "Classic Postgres starts plainly, then the client asks for TLS." Hay 2: "openssl knows how Postgres asks for TLS."
+Success: *The papers say db.goat, valid until next year. The troll stamps them.*
+
+**N23 · A Door for One Street** (Build, Pieces)
+Scene: Postgres on this host should accept the app subnet 10.0.1.0/24 and nobody else.
+Task: Build the rule that lets the app in, placed before any others.
+Answer: `iptables -I INPUT` `-p tcp` `--dport 5432` `-s 10.0.1.0/24` `-j ACCEPT`; or `iptables -I INPUT` `-p tcp` `--dport 5432` `-j ACCEPT` `-s 10.0.1.0/24`; or `iptables -I INPUT` `-p tcp` `-s 10.0.1.0/24` `--dport 5432` `-j ACCEPT`; or `iptables -I INPUT` `-p tcp` `-s 10.0.1.0/24` `-j ACCEPT` `--dport 5432`; or `iptables -I INPUT` `-p tcp` `-j ACCEPT` `--dport 5432` `-s 10.0.1.0/24`; or `iptables -I INPUT` `-p tcp` `-j ACCEPT` `-s 10.0.1.0/24` `--dport 5432`; or `iptables -I INPUT` `-s 10.0.1.0/24` `-p tcp` `--dport 5432` `-j ACCEPT`; or `iptables -I INPUT` `-s 10.0.1.0/24` `-p tcp` `-j ACCEPT` `--dport 5432`; or `iptables -I INPUT` `-s 10.0.1.0/24` `-j ACCEPT` `-p tcp` `--dport 5432`; or `iptables -I INPUT` `-j ACCEPT` `-p tcp` `--dport 5432` `-s 10.0.1.0/24`; or `iptables -I INPUT` `-j ACCEPT` `-p tcp` `-s 10.0.1.0/24` `--dport 5432`; or `iptables -I INPUT` `-j ACCEPT` `-s 10.0.1.0/24` `-p tcp` `--dport 5432`
+Decoys: `--sport 5432`, `-d 10.0.1.0/24`, `-j DROP`
+Wrong: The door opens for the database to visit the app. Nobody needed that.
+Reason: -s matches where packets come from and --dport the port they go to.
+Hay 1: "Who comes from where, to which port." Hay 2: "-s is the source, --dport the door they knock on."
+Success: *One street may cross. The troll waves at each car.*
+
+**N24 · Listen at the Door** (Build, Pieces)
+Scene: Watch the MySQL traffic on interface eth0.
+Task: Build the command.
+Answer: `tcpdump` `-i eth0` `port 3306`; or `tcpdump` `port 3306` `-i eth0`
+Decoys: `host 3306`, `-i 3306`, `port 5432`
+Wrong: The goat listens to the wrong door. Elephants talk there.
+Reason: -i picks the interface and the filter keeps only packets to or from port 3306.
+Hay 1: "Interface first, then a filter." Hay 2: "MySQL listens on 3306."
+Success: *Packets fly by. The goat recognises some of its own queries.*
+
+**N25 · The Toolbox** (Build, Pieces: match pairs)
+Scene: Four tools, four jobs.
+Task: Match them.
+Answer: dig → asks DNS about a name; traceroute → shows the routers on the way; ss → lists the sockets on this host; tcpdump → shows the packets themselves
+Wrong: The goat asks traceroute for a name. It answers with a long list of strangers.
+Reason: Each tool looks at a different part of the road.
+Hay 1: "One is about names, one about the road." Hay 2: "ss looks inside this host, tcpdump at the wire."
+Success: *Troll: "A goat with tools. Bridge maintenance at last."*
+
+**N26 · States of Mind** (Build, Pieces: match pairs)
+Scene: ss shows TCP sockets in four states.
+Task: Match them.
+Answer: LISTEN → waiting for new connections; SYN-SENT → asked to connect, no answer yet; ESTAB → connected and talking; TIME-WAIT → closed, remembered for a short while
+Wrong: The goat waits for an answer from a connection that ended an hour ago.
+Reason: A connection moves through these states from the first knock to the goodbye.
+Hay 1: "SYN is the first knock." Hay 2: "ESTAB is short for established."
+Success: *Every socket in its place. One is waiting, as sockets do.*
+
+**N27 · How Big Is the Field?** (Build, Pieces: match pairs)
+Scene: Four network sizes.
+Task: Match them.
+Answer: /32 → one address; /24 → 256 addresses; /16 → 65,536 addresses; /8 → 16,777,216 addresses
+Wrong: The goat builds a fence for a whole city around one address.
+Reason: The number counts the fixed bits, and the remaining bits number the addresses.
+Hay 1: "A bigger number after the slash is a smaller field." Hay 2: "Each step of eight bits multiplies by 256."
+Success: *Troll: "/32. Cosy. Just you and me."*
+
+**N28 · After Lunch** (Detective, Choice)
+Scene: Every day after lunch the first queries hang, then fail with "connection reset". The pool connections were idle for over an hour.
+Task: What do you suspect?
+Answer: A firewall or NAT forgot the idle connections. Use keepalives or recycle pool connections before that timeout
+✗ The database sleeps after lunch: The database never sleeps. It tried once.
+✗ The queries are too heavy after lunch: They are the same queries as before lunch. Only the wait changed.
+Reason: Stateful firewalls drop connections that were idle too long, and neither end is told.
+Hay 1: "Something in the middle has a short memory." Hay 2: "Silent connections look dead to a firewall."
+Success: *Keepalive every five minutes. The firewall remembers everybody now.*
+
+**N29 · Two Kinds of Home** (Detective, Choice)
+Scene: Valkey listens on 127.0.0.1 only. valkey-cli -h 127.0.0.1 works. The app, set to localhost, gets connection refused. It only tries the first address it gets.
+Task: Why?
+Answer: localhost resolves to ::1 first, and nothing listens there
+✗ The app has the wrong password: It never got as far as a password.
+✗ localhost is blocked by the firewall: The firewall is not involved. The kernel refuses because nothing listens on ::1.
+Reason: A name can resolve to IPv6 and IPv4, and a client that tries only one may pick the wrong one.
+Hay 1: "localhost has two addresses." Hay 2: "getent ahosts localhost shows the order."
+Success: *Valkey now listens on ::1 too. Zip waves from both.*
+
+**N30 · Out of Doors** (Detective, Choice)
+Scene: Under load the app fails to connect with "Cannot assign requested address". It opens a new connection for every request.
+Task: What is running out?
+Answer: Local ports on the app side, held by closed connections in TIME-WAIT. Reuse connections
+✗ Memory on the database: The database has room. The app cannot even leave home.
+✗ IP addresses in the subnet: Nobody new joined the subnet. One app just knocks too often.
+Reason: Every outgoing connection uses a local port, and short connections leave them in TIME-WAIT.
+Hay 1: "It fails before reaching the database." Hay 2: "Each connection needs a local port."
+Success: *A connection pool. Ten connections, used all day, very calm.*
+
+**N31 · Too Big for the Envelope** (Detective, Choice)
+Scene: The firewall allows DNS only over UDP port 53. Most names resolve. One name with many addresses never does.
+Task: Why?
+Answer: Large answers come back truncated, and the client retries over TCP port 53, which is blocked
+✗ The name has too many letters: It has eleven. DNS allows more.
+✗ DNS does not support many addresses: It does. The answer just needs a bigger envelope.
+Reason: When an answer does not fit in UDP, the client asks again over TCP.
+Hay 1: "Big answers change how they travel." Hay 2: "DNS uses TCP too."
+Success: *TCP 53 is opened. The big name arrives, a little out of breath.*
+
+**N32 · The Narrow Pipe** (Detective, Choice)
+Scene: Replication across the ocean uses one TCP connection, with 100 ms round trips. The link is 1 Gbit/s, but replication never goes above 5 MB/s. The TCP window is capped at 512 KB.
+Task: Why?
+Answer: One connection can only send a window of data per round trip, and 512 KB every 100 ms is about 5 MB/s
+✗ The link is really slower: The link moves 100 MB/s for everybody else.
+✗ The replica disk is slow: The disk is bored. It writes 5 MB/s and naps.
+Reason: Throughput of one TCP connection is limited to its window divided by the round trip time.
+Hay 1: "Divide the window by the round trip." Hay 2: "Far away needs a bigger window."
+Success: *Bigger buffers. The replica catches up and sends a postcard.*
+
+**N33 · Knocks, Not Answers** (Detective, Choice)
+Scene: After a failover, the load balancer still sends some writes to the old primary, now a read-only replica. Its health check only tests whether port 3306 is open.
+Task: What is wrong?
+Answer: The port is open on both. The check must ask the database whether it is the writable one
+✗ The load balancer is too slow: It is fast. It is quickly sending writes to the wrong place.
+✗ The replica should close port 3306: Then reads could not use it either.
+Reason: A port check only proves something is listening, not what role it has.
+Hay 1: "An open door says nothing about who lives there." Hay 2: "Ask the database itself."
+Success: *The check now asks: "Are you the primary?" Only one answers yes.*
+
+**N34 · The Full Guest Book** (Detective, Choice)
+Scene: New connections time out at random. dmesg says: nf_conntrack: table full, dropping packet.
+Task: What is happening?
+Answer: The firewall connection tracking table is full, so new connections are dropped. Raise the limit and reduce connection churn
+✗ The network card is broken: The card is fine. The guest book is full.
+✗ The database rejects them: The packets never reach the database to be rejected.
+Reason: Each tracked connection takes a slot, and when the table is full new packets are dropped.
+Hay 1: "The firewall keeps a list of every connection." Hay 2: "The kernel told you in dmesg."
+Success: *A bigger guest book. And a pool, so fewer guests.*
+
+**N35 · Exactly Thirty Seconds** (Detective, Choice)
+Scene: Long reports through the proxy always die after exactly 30 seconds with "server closed the connection unexpectedly". The same query works when connected directly.
+Task: What do you check?
+Answer: The idle timeout of the proxy
+✗ The database statement timeout: Then it would fail directly too.
+✗ The network cable: Cables do not count to thirty.
+Reason: A proxy can close a connection that sends nothing for a while, even when the query is still running.
+Hay 1: "It works without the proxy." Hay 2: "A round number is a setting."
+Success: *The proxy now waits for reports. The reports are still long.*
+
+**N36 · Moving House** (Order, Order)
+Scene: The database moves to a new address. Its DNS record has a TTL of one day.
+Task: Arrange the move.
+Answer: a day ahead, lower the TTL to 60 seconds → wait until the old TTL has passed → change the record to the new server → watch the old server until nobody connects → when the old server is quiet, raise the TTL again
+Wrong: The record changes first. Half the herd keeps visiting the old house for a day.
+Reason: Caches keep an answer for the TTL they received with it, so it must be short before the change.
+Hay 1: "Caches keep the old TTL until it runs out." Hay 2: "Shorten the memory first, then move."
+Success: *Troll: "One minute of confusion. A personal best."*
+
+**N37 · New Papers, No Fuss** (Order, Order)
+Scene: The database certificate expires next month.
+Task: Arrange a calm rotation.
+Answer: request a new certificate with the same names → check its names and chain → install it on the server → reload the service → connect from a client and check the dates
+Wrong: The new certificate is installed before anyone checked its names. Clients reject it at once.
+Reason: Checking first catches wrong names or chains before clients see them.
+Hay 1: "Check before you install." Hay 2: "Prove it from the side that matters."
+Success: *Valid for another year. The troll stamps it twice for luck.*
+
+**N38 · Four Ways to Fail** (Build, Pieces: match pairs)
+Scene: Four error messages.
+Task: Match each with what it most likely means.
+Answer: Connection refused → the host answered, nothing accepts on that port; Connection timed out → no answer at all, packets are probably dropped; No route to host → the host or path is unreachable, or a firewall rejected it; Name or service not known → the name does not resolve
+Wrong: The goat fixes the DNS for a port that was closed.
+Reason: Each message tells which step failed: the name, the road, or the door.
+Hay 1: "Refused is an answer, timed out is silence." Hay 2: "One is about names, not addresses."
+Success: *Troll: "Four errors. I made two of them myself."*
+
+**N39 · The Side Road** (Build, Pieces)
+Scene: The database network 10.20.0.0/16 is reached through router 10.0.0.1. This host sends that traffic to its default gateway, which drops it.
+Task: Build the route.
+Answer: `ip route add` `10.20.0.0/16` `via 10.0.0.1`; or `ip route add` `via 10.0.0.1` `10.20.0.0/16`
+Decoys: `via 10.20.0.1`, `10.0.0.1/16`, `ip addr add`
+Wrong: The goat gives the host a new address instead of a new road.
+Reason: A more specific route wins over the default route.
+Hay 1: "Where to, then through whom." Hay 2: "ip route, not ip addr."
+Success: *The packets take the side road. The default gateway enjoys the quiet.*
+
+**N40 · The Crowded Bridge** (Panic, Choice)
+Scene: A huge backup copy fills the link to the other region. The replica there is hours behind and falling further.
+Task: Pick the first move.
+Answer: Pause or throttle the backup copy, then let the replica catch up
+✗ Restart the replica: It restarts, and joins the same crowded bridge.
+✗ Turn off replication until the backup is done: The replica falls even further behind, on purpose.
+Reason: Replication and the copy share the same link, and only the copy can wait.
+Hay 1: "Two travellers, one bridge." Hay 2: "Which one can wait?"
+Success: *Troll: "One at a time. The backup can walk later."*
+
+**N41 · Cut in Two** (Panic, Choice)
+Scene: The link between two data centres is cut. Two of three database members are in east. The old primary is in west, alone, still accepting writes.
+Task: Pick the first move.
+Answer: Fence west so it stops taking writes, then promote a new primary in east, which has the majority
+✗ Let both sides take writes until the link is back: Two histories grow. Merging them is a long, sad meeting.
+✗ Wait for the link: The writes in west pile up, and so does the meeting.
+Reason: Only the side with a majority may elect a primary, so the other side must stop.
+Hay 1: "Only one side may write." Hay 2: "Who has more than half?"
+Success: *East writes. West waits. The meeting is cancelled.*
+
+**N42 · Locked Out** (Panic, Choice)
+Scene: A new firewall rule just dropped everything to the database hosts, including SSH. The databases are fine but nobody can reach them.
+Task: Pick the first move.
+Answer: Log in through the out-of-band console, remove the rule, and next time apply rules with an automatic rollback
+✗ Reboot every host: Some come back with the rule saved. They are fine, and unreachable.
+✗ Wait for the rule to expire: Firewall rules do not expire. The goat checked a calendar.
+Reason: A console path does not go through the firewall, and an automatic rollback saves you next time.
+Hay 1: "SSH is not the only way in." Hay 2: "There is a door the firewall does not guard."
+Success: *The rule is gone. A timer now undoes the next one unless someone confirms.*
+
 #### MySQL Lake
 
 **M7 · The Missing Goat** (Quick, Choice)

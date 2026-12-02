@@ -8,7 +8,7 @@ function seeded(seed: number): () => number {
 }
 
 const camps = Object.values(CAMPS);
-const climbs = Array.from({ length: 100 }, (_, seed) => drawRoute(CAMPS, { ...CHOICE, perCamp: 6 }, seeded(seed * 37)));
+const climbs = Array.from({ length: 200 }, (_, seed) => drawRoute(CAMPS, { ...CHOICE, perCamp: 6 }, seeded(seed * 37)));
 
 test('the longest climb has six different levels of each camp, in camp order', () => {
   for (const climb of climbs) {
