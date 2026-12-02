@@ -169,11 +169,11 @@ export const GOAT_AT_PEACE =
 
 /** A yellow cap with a lamp. The horns stay outside. */
 const CAP =
-  '<g data-part="gear"><path d="M150 58 Q152 12 198 12 Q244 12 246 58 Q198 40 150 58Z" fill="#ffd02e"/><path d="M146 60 Q198 38 250 60 Q252 68 246 68 Q198 48 150 68 Q144 68 146 60Z" fill="#e0a800"/>' +
+  '<g data-part="gear" data-piece="cap"><path d="M150 58 Q152 12 198 12 Q244 12 246 58 Q198 40 150 58Z" fill="#ffd02e"/><path d="M146 60 Q198 38 250 60 Q252 68 246 68 Q198 48 150 68 Q144 68 146 60Z" fill="#e0a800"/>' +
   '<path d="M190 14 Q198 10 206 14 L204 42 H192Z" fill="#e0a800"/><circle cx="198" cy="36" r="9" fill="#14354a"/><circle cx="198" cy="36" r="5.5" fill="#fff6c8"/></g>';
 /** A harness, a coil of rope and an ice axe. */
 const PACK =
-  '<g data-part="gear"><path d="M112 88 Q96 150 118 210 M34 150 Q110 168 160 142" fill="none" stroke="#c0392b" stroke-width="8"/>' +
+  '<g data-part="gear" data-piece="pack"><path d="M112 88 Q96 150 118 210 M34 150 Q110 168 160 142" fill="none" stroke="#c0392b" stroke-width="8"/>' +
   '<path d="M52 196 L112 70" stroke="#8a5a2b" stroke-width="8" stroke-linecap="round"/><path d="M88 62 Q116 56 140 80 L128 82 Q114 72 96 78Z" fill="#8fa3b0"/><path d="M48 204 L56 190 L60 194Z" fill="#8fa3b0"/>' +
   '<g fill="none" stroke="#e8663d" stroke-width="6"><ellipse cx="78" cy="148" rx="26" ry="32"/><ellipse cx="78" cy="148" rx="18" ry="24"/></g><path d="M62 120 H94 M66 178 H90" stroke="#ffd27a" stroke-width="7" stroke-linecap="round"/>' +
   '<rect x="122" y="152" width="14" height="22" rx="7" fill="none" stroke="#8fa3b0" stroke-width="5"/></g>';

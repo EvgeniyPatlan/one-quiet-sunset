@@ -8,6 +8,7 @@ import { loadGame, saveGame } from '../../src/game/save';
 import { localCodes } from './localCodes';
 import { mountApp } from '../../src/ui/app';
 import type { AppHandle } from '../../src/ui/app';
+import { DASH_MS, DRESS_MS } from '../../src/ui/gearView';
 
 const [m1, m2, , , m5, m6] = MYSQL_LEVELS as unknown as [typeof MYSQL_LEVELS[0], typeof MYSQL_LEVELS[0], unknown, unknown, typeof MYSQL_LEVELS[0], typeof MYSQL_LEVELS[0]];
 const cheat = (code: string): Action => ({ type: 'cheat', code });
@@ -226,10 +227,69 @@ describe('on screen', () => {
     expect(document.activeElement).toBe(root.querySelector('h1'));
   });
 
-  test('gear shows on Pixel at once', () => {
+  test('gear goes on piece by piece, then Pixel runs up the road to the last level', () => {
+    vi.useFakeTimers();
     mount([m2, m5, m6]);
     enter(gear);
+    expect(root.querySelector('.dressing [data-piece="pack"]')).not.toBeNull();
+    expect(root.querySelector('.dressing [data-piece="cap"]')).not.toBeNull();
+    expect(root.querySelector('.panel')!.textContent).toContain('Yellow cap on');
+    expect(root.querySelector('.controls')).toBeNull();
+    vi.advanceTimersByTime(DRESS_MS);
+    expect(root.querySelector('.dashing [data-part="hiker"] [data-part="gear"]')).not.toBeNull();
+    vi.advanceTimersByTime(DASH_MS);
+    expect(root.querySelector('h1')!.textContent).toBe(m6.name);
     expect(goat().querySelector('[data-part="gear"]')).not.toBeNull();
+    expect(document.activeElement).toBe(root.querySelector('h1'));
+    vi.useRealTimers();
+  });
+
+  test('the gear-up can be cut short, and leaves nothing behind', () => {
+    vi.useFakeTimers();
+    mount([m2, m5, m6]);
+    enter(gear);
+    button('Continue')!.click();
+    expect(root.querySelector('h1')!.textContent).toBe(m6.name);
+    const panel = root.querySelector('.panel');
+    vi.advanceTimersByTime(10000);
+    expect(root.querySelector('.panel')).toBe(panel);
+    app.destroy();
+    mount([m2, m5, m6]);
+    enter(gear);
+    app.destroy();
+    expect(vi.getTimerCount()).toBe(0);
+    vi.useRealTimers();
+  });
+
+  test('on the last level Pixel only gears up, with no road to run', () => {
+    vi.useFakeTimers();
+    mount([m6]);
+    enter(gear);
+    expect(root.querySelector('.dressing')).not.toBeNull();
+    vi.advanceTimersByTime(DRESS_MS);
+    expect(root.querySelector('[data-part="hiker"]')).toBeNull();
+    expect(root.querySelector('h1')!.textContent).toBe(m6.name);
+    vi.useRealTimers();
+  });
+
+  test('a Panic clock waits until Pixel has arrived', () => {
+    vi.useFakeTimers();
+    mount([m2, m6]);
+    enter(gear);
+    vi.advanceTimersByTime(DRESS_MS + DASH_MS);
+    expect(app.getState()).toMatchObject({ secondsLeft: 30, faints: 0 });
+    vi.useRealTimers();
+  });
+
+  test('an answer given during the gear-up ends it at once', () => {
+    vi.useFakeTimers();
+    mount([m2, m5, m6]);
+    enter(gear);
+    app.dispatch(RIGHT);
+    app.dispatch(NEXT);
+    vi.advanceTimersByTime(10000);
+    expect(root.textContent).toContain('1 incident fixed.');
+    vi.useRealTimers();
   });
 
   test('the lift flies over the road, and then it is the end', () => {

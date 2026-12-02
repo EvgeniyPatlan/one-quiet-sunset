@@ -183,6 +183,13 @@ pre { margin: 0; padding: 14px; background: var(--wash); border-radius: 12px; fo
 .rotor { transform-box: fill-box; transform-origin: center; animation: rotor 500ms ease-in-out infinite alternate; }
 @keyframes rotor { from { transform: scaleX(1); } to { transform: scaleX(0.72); } }
 @keyframes walked { from { stroke-dashoffset: 1; } }
+/* The gear goes on piece by piece: first the pack, then the cap drops onto the head. */
+.dressing [data-piece] { animation: don 700ms 300ms ease-out backwards; }
+.dressing [data-piece='cap'] { animation: drop-cap 800ms 1100ms ease-in backwards; }
+.dressing .goat { animation: bounce 500ms 1900ms ease-out; }
+@keyframes don { from { opacity: 0; transform: translateY(-40px); } }
+@keyframes drop-cap { from { opacity: 0; transform: translateY(-180px); } 75% { opacity: 1; transform: translateY(6px); } }
+.dashing .walked { animation-duration: 2400ms; }
 .ad { background: #fff4d8; border: 2px dashed #e0a800; border-radius: 12px; padding: 10px 14px; }
 .ad b { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; }
 .break > .quiet { align-self: flex-start; }

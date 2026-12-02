@@ -8,11 +8,11 @@ import { prefersStill } from './still';
 const WALK_MS = 1400;
 
 /** Walks Pixel along the road. The drawing already shows the end, so nothing is lost without it. */
-function walk(map: HTMLElement, from: number, to: number): void {
+function walk(map: HTMLElement, from: number, to: number, duration = WALK_MS): void {
   const hiker = map.querySelector<SVGElement>('[data-part="hiker"]');
   if (!hiker || typeof hiker.animate !== 'function' || prefersStill()) return;
   const steps = pointsBetween(from, to).map(([x, y]) => ({ transform: `translate(${x}px, ${y}px)` }));
-  hiker.animate(steps, { duration: WALK_MS, easing: 'ease-in-out' });
+  hiker.animate(steps, { duration, easing: 'ease-in-out' });
 }
 
 function roadMap(s: GameState, from: number, index: number, lifted: boolean): HTMLElement {
@@ -53,5 +53,13 @@ export function liftView(s: GameState, fromIndex: number): HTMLElement {
   const top = s.levels.length;
   const map = roadMap(s, from, top, true);
   requestAnimationFrame(() => fly(map, from, routePlace(s, top)));
+  return map;
+}
+
+/** Pixel, fully equipped, runs up the road from a level to the one it is on now. */
+export function dashView(s: GameState, fromIndex: number, duration: number): HTMLElement {
+  const from = routePlace(s, fromIndex);
+  const map = roadMap(s, from, s.index, false);
+  requestAnimationFrame(() => walk(map, from, routePlace(s, s.index), duration));
   return map;
 }
