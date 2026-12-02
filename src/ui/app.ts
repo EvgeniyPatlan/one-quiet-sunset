@@ -21,6 +21,7 @@ import { createStage } from './stage';
 import { breakView } from './breakView';
 import type { BreakView } from './breakView';
 import { flightView } from './flightView';
+import { gearView } from './gearView';
 import type { FlightView } from './flightView';
 import { companyOf, introView, lastAlertView, picnicView, resumeView, routeView } from './storyView';
 import type { RouteSetting } from './storyView';
@@ -164,6 +165,7 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, route, runner
   let waiting: string = UI.checking;
   let rest: BreakView | undefined;
   let flight: FlightView | undefined;
+  let gearing: FlightView | undefined;
   // Set when the player starts over, so the first action replaces the kept climb.
   let startingOver = false;
   let beep: ReturnType<typeof setTimeout> | undefined;
@@ -302,6 +304,27 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, route, runner
     view.replaceChildren(flight.node);
   };
 
+  /** The gear goes on, then Pixel runs up the road to the last level. */
+  const showGear = (fromIndex: number): void => {
+    stage.destroy();
+    gearing = gearView(state, fromIndex, () => {
+      gearing = undefined;
+      showGame();
+      openAtTop(root, 'heading');
+      page();
+    });
+    view.replaceChildren(gearing.node);
+    openAtTop(root, 'gear-heading');
+  };
+
+  /** Anything that happens while the gear goes on ends it at once. */
+  const endGear = (): void => {
+    if (!gearing) return;
+    gearing.destroy();
+    gearing = undefined;
+    showGame();
+  };
+
   const showSummit = (): void => {
     stage.destroy();
     if (!story) return showSunset();
@@ -309,7 +332,9 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, route, runner
     view.replaceChildren(lastAlertView(state, showPicnic, () => sound?.play('fly')));
   };
 
-  const show = (before: GameState): void => {
+  const show = (before: GameState, gearUp: boolean): void => {
+    endGear();
+    if (gearUp) return showGear(before.index);
     const place = placeIn(root);
     if (before.phase === 'break') {
       endBreak();
@@ -334,6 +359,8 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, route, runner
 
   const dispatch = (action: Action): void => {
     if (reading) return;
+    // The clock waits while Pixel gears up and runs to the last level.
+    if (gearing && action.type === 'tick') return;
     const before = state;
     state = reduce(before, action);
     if (state === before) return;
@@ -354,8 +381,9 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, route, runner
     if (known) codeOpen = false;
     const spoken = state.phase === 'checking' ? waiting : announcement(action, state);
     if (spoken !== undefined) announce(announcer, spoken);
-    show(before);
-    if (known && state.index === before.index) focusKey(root, state.helpsTaken ? 'help' : 'heading');
+    const gearUp = known && state.notice === 'gear';
+    show(before, gearUp);
+    if (known && !gearUp && state.index === before.index) focusKey(root, state.helpsTaken ? 'help' : 'heading');
     if (action.type === 'submit' && action.submission.kind === 'sql') void askPostgres(action.submission.text);
   };
 
@@ -368,6 +396,7 @@ export function mountApp(root: HTMLElement, { levels, rng, redraw, route, runner
     clearTimeout(beep);
     endBreak();
     flight?.destroy();
+    gearing?.destroy();
     stage.destroy();
     WAKING_EVENTS.forEach((e) => document.removeEventListener(e, unlock, { capture: true }));
     runner?.destroy();

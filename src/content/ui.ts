@@ -22,6 +22,7 @@ export const UI = {
   hayLastLife: 'Pixel eats the third bale and finds the answer inside.',
   backToCamp: 'Back to camp',
   flight: 'To the top',
+  gearUp: 'Fully equipped',
   land: 'Continue',
   summit: 'Summit',
   route: (height: string, summit: string): string => `The road up the mountain. Pixel climbs to ${height} of ${summit}.`,

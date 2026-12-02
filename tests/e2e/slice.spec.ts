@@ -183,7 +183,12 @@ test('secret codes work', async ({ page }) => {
   await button(page, 'Percona help (10 left)').click();
   await page.screenshot({ path: `${SHOTS}/help-wide.png`, fullPage: true });
   await whisper(codes!.jumps[0]!);
-  await expect(page.getByRole('heading', { name: 'Flooded with Binlogs' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Fully equipped' })).toBeVisible();
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: `${SHOTS}/gear-dressing.png` });
+  await page.waitForTimeout(1800);
+  await page.screenshot({ path: `${SHOTS}/gear-dash.png` });
+  await expect(page.getByRole('heading', { name: 'Flooded with Binlogs' })).toBeVisible({ timeout: 10000 });
   await button(page, 'Percona help (9 left)').click();
   await button(page, 'Try the fix').click();
   await button(page, 'Climb on').click();
