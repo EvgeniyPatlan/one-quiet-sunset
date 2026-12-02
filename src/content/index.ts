@@ -1,5 +1,6 @@
 import type { CampId, Level } from '../game/types';
 import { CLOUD_LEVELS } from './cloud';
+import { CLOUD_MORE_GENTLE, CLOUD_MORE_STEEP } from './cloudMore';
 import { LINUX_LEVELS } from './linux';
 import { LINUX_MORE_GENTLE, LINUX_MORE_STEEP } from './linuxMore';
 import { MONGO_LEVELS } from './mongo';
@@ -27,7 +28,7 @@ export const CAMPS: Readonly<Record<CampId, readonly Level[]>> = {
   mongo: withMore(MONGO_LEVELS, MONGO_MORE_GENTLE, MONGO_MORE_STEEP),
   postgres: withMore(POSTGRES_LEVELS, POSTGRES_MORE_GENTLE, POSTGRES_MORE_STEEP),
   valkey: withMore(VALKEY_LEVELS, VALKEY_MORE_GENTLE, VALKEY_MORE_STEEP),
-  cloud: CLOUD_LEVELS,
+  cloud: withMore(CLOUD_LEVELS, CLOUD_MORE_GENTLE, CLOUD_MORE_STEEP),
 };
 
 export const LEVELS: readonly Level[] = Object.values(CAMPS).flat();
