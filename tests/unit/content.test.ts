@@ -85,3 +85,9 @@ const fresh = LEVELS.filter((l) => l.camp !== 'mysql' || Number(l.id.slice(1)) >
 test.each(fresh.map((l) => [l.id, l] as const))('%s is told in the words of the scenario', (_, level) => {
   for (const line of copyOf(level)) expect(scenario).toContain(flat(line));
 });
+
+test('camps that have grown hold forty-two levels each', () => {
+  for (const id of ['linux', 'network', 'mysql', 'mongo', 'postgres', 'valkey'] as const) {
+    expect(CAMPS[id]).toHaveLength(42);
+  }
+});
