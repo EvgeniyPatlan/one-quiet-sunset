@@ -10,6 +10,7 @@ import { NETWORK_LEVELS } from './network';
 import { POSTGRES_LEVELS } from './postgres';
 import { POSTGRES_MORE_GENTLE, POSTGRES_MORE_STEEP } from './postgresMore';
 import { VALKEY_LEVELS } from './valkey';
+import { VALKEY_MORE_GENTLE, VALKEY_MORE_STEEP } from './valkeyMore';
 
 /** Each half of a camp grows on its own: gentle levels first, then steep ones. */
 function withMore(levels: readonly Level[], gentle: readonly Level[], steep: readonly Level[]): readonly Level[] {
@@ -24,7 +25,7 @@ export const CAMPS: Readonly<Record<CampId, readonly Level[]>> = {
   mysql: withMore(MYSQL_LEVELS, MYSQL_MORE_GENTLE, MYSQL_MORE_STEEP),
   mongo: withMore(MONGO_LEVELS, MONGO_MORE_GENTLE, MONGO_MORE_STEEP),
   postgres: withMore(POSTGRES_LEVELS, POSTGRES_MORE_GENTLE, POSTGRES_MORE_STEEP),
-  valkey: VALKEY_LEVELS,
+  valkey: withMore(VALKEY_LEVELS, VALKEY_MORE_GENTLE, VALKEY_MORE_STEEP),
   cloud: CLOUD_LEVELS,
 };
 
