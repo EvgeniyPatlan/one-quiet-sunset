@@ -42,7 +42,7 @@ test('complete camps have their six levels in order, and every id is unique', ()
     // Panic is never gentle.
     expect(camp.slice(0, numbers.length / 2).some((l) => l.type === 'Panic')).toBe(false);
   }
-  expect(LEVELS.length).toBeGreaterThanOrEqual(84);
+  expect(LEVELS.length).toBe(294);
   expect(new Set(LEVELS.map((l) => l.name)).size).toBe(LEVELS.length);
   expect(new Set(LEVELS.map((l) => l.id)).size).toBe(LEVELS.length);
 });
@@ -86,8 +86,8 @@ test.each(fresh.map((l) => [l.id, l] as const))('%s is told in the words of the 
   for (const line of copyOf(level)) expect(scenario).toContain(flat(line));
 });
 
-test('camps that have grown hold forty-two levels each', () => {
-  for (const id of ['linux', 'network', 'mysql', 'mongo', 'postgres', 'valkey'] as const) {
+test('every camp holds forty-two levels', () => {
+  for (const id of ['linux', 'network', 'mysql', 'mongo', 'postgres', 'valkey', 'cloud'] as const) {
     expect(CAMPS[id]).toHaveLength(42);
   }
 });

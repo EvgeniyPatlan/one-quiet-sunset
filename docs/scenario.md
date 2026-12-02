@@ -2744,6 +2744,302 @@ Reason: A published secret must be treated as stolen, and only revoking it stops
 Hay 1: "Assume somebody has it." Hay 2: "Make the key useless before you tidy up."
 Success: *Cumulus: "It was used once. Somebody bought a very small cloud."*
 
+Gentle: C13 to C27. Steep: C28 to C42.
+
+**C13 · No Room at the Inn** (Quick, Choice)
+Scene: The new database pod stays Pending. Its events say: 0/3 nodes are available: Insufficient memory.
+Task: What does it mean?
+Answer: No node has enough unrequested memory left for what the pod requests
+✗ The database inside is out of memory: The database has not started yet. It is still waiting for a bed.
+✗ The image is too big: The image was never pulled. The pod never found a node.
+Reason: The scheduler only places a pod on a node with room for its requests.
+Hay 1: "Pending means it has not been placed." Hay 2: "The scheduler counts requests, not real use."
+Success: *A bigger node joins. Cumulus: "Welcome. That will be extra."*
+
+**C14 · The Disk That Forgot** (Quick, Choice)
+Scene: The database kept its data on the fast local instance disk. After a stop and start for maintenance, the data directory is empty.
+Task: Why?
+Answer: Local instance disks are wiped when the instance stops
+✗ Somebody deleted it during the night: Nobody did. The disk was handed to a stranger and cleaned.
+✗ The disk needs time to remember: It will not remember. It was never told to.
+Reason: Instance storage lives on the host, and a stopped instance may start on another host.
+Hay 1: "The disk belonged to the machine, not to you." Hay 2: "A stop can move you to other hardware."
+Success: *The data comes back from a replica. Cumulus: "Local disks. Very fast. Very forgetful."*
+
+**C15 · A Copy Is Not a Backup** (Quick, Choice)
+Scene: "We have a read replica in another zone, so we do not need backups."
+Task: What is wrong with that?
+Answer: A mistake like DROP TABLE is copied to the replica within seconds
+✗ Replicas are slower: Speed is not the problem. Obedience is.
+✗ Nothing, a replica is a backup: The replica drops the table too, promptly and perfectly.
+Reason: A replica protects against losing a server, not against a bad command.
+Hay 1: "A replica does exactly what the primary does." Hay 2: "Even the mistakes."
+Success: *Backups are turned back on. The replica is relieved.*
+
+**C16 · Like a Power Cut** (Quick, Choice)
+Scene: A disk snapshot is taken of the one disk holding a running database.
+Task: What do you get?
+Answer: A copy like after a power cut: the database recovers it by replaying its log
+✗ A perfect copy, as if the database had stopped: It did not stop. It was in the middle of a sentence.
+✗ Nothing usable, ever: It is usable. It just has to recover first.
+Reason: A snapshot of one disk is crash consistent, and the database recovers it like after a crash.
+Hay 1: "The database did not know it was being photographed." Hay 2: "Crash safe databases can handle a crash."
+Success: *Cumulus: "Crash consistent. Nobody crashed. Lovely."*
+
+**C17 · Nobody Behind the Sign** (Quick, Choice)
+Scene: The Service goat-db exists, but kubectl get endpoints goat-db shows none. Apps cannot connect.
+Task: What do you check?
+Answer: Whether the Service's selector matches the labels of ready pods
+✗ The database password: The app never reached a database to try it.
+✗ The node CPU: The nodes are fine. The sign points at nobody.
+Reason: A Service sends traffic only to ready pods whose labels match its selector.
+Hay 1: "A Service finds pods by their labels." Hay 2: "No endpoints, no pods matched."
+Success: *The label said goat-dbb. A goat typed it.*
+
+**C18 · Slow, Not Dead** (Quick, Choice)
+Scene: A database container reaches its CPU limit.
+Task: What happens?
+Answer: It is throttled and runs slower
+✗ It is killed: That is the memory limit. CPU only makes it wait.
+✗ It gets more CPU from the node: The limit is a limit. The node keeps its spare CPU.
+Reason: Going over a CPU limit means throttling, while going over a memory limit means being killed.
+Hay 1: "CPU can be shared out in slices." Hay 2: "Memory cannot be handed back like that."
+Success: *The container waits its turn. It does not enjoy it.*
+
+**C19 · Cheap Seats** (Quick, Choice)
+Scene: To save money, someone wants to run the primary database on spot instances.
+Task: What is the risk?
+Answer: The provider can take a spot instance back with only a short warning
+✗ Spot instances are slower: They are the same machines. They just leave early.
+✗ Spot instances cannot have disks: They can. They just cannot promise to stay.
+Reason: Spot capacity is cheap because the provider may reclaim it at almost any time.
+Hay 1: "The discount has a reason." Hay 2: "Who decides when it ends?"
+Success: *Cumulus: "Spot for the batch jobs. The primary sits in a proper chair."*
+
+**C20 · Next Door, Not Same Room** (Quick, Choice)
+Scene: The provider offers three availability zones in a region.
+Task: What is a zone?
+Answer: One or more data centres in the region with their own power and network
+✗ A different country: Countries are further apart. Zones are close enough to talk quickly.
+✗ A rack in the same room: A fire in that room would visit every rack.
+Reason: Zones are separate enough to fail independently and near enough for fast links.
+Hay 1: "Close, but not too close." Hay 2: "They fail separately."
+Success: *Three zones. Cumulus bills for the walk between them.*
+
+**C21 · Three Goats Please** (Build, Pieces)
+Scene: The StatefulSet goat-db has one pod and should have three.
+Task: Build the command.
+Answer: `kubectl scale` `statefulset/goat-db` `--replicas=3`; or `kubectl scale` `--replicas=3` `statefulset/goat-db`
+Decoys: `deployment/goat-db`, `--replicas=0`, `kubectl rollout`
+Wrong: The goat scales a Deployment that does not exist. Nothing happens, loudly.
+Reason: By default a StatefulSet adds its pods one by one, each with its own name.
+Hay 1: "Scale, what, how many." Hay 2: "Databases live in a StatefulSet here."
+Success: *goat-db-1 and goat-db-2 arrive, in that order by default.*
+
+**C22 · Inside the Pod** (Build, Pieces)
+Scene: Open psql inside the pod goat-db-0.
+Task: Build the command.
+Answer: `kubectl exec` `-it` `goat-db-0` `--` `psql`; or `kubectl exec` `goat-db-0` `-it` `--` `psql`
+Decoys: `kubectl logs`, `ssh`, `-p`
+Wrong: The goat reads the logs of psql. There are none. It has not started.
+Reason: -it gives an interactive terminal, and -- separates kubectl options from the command.
+Hay 1: "exec runs a command in the container." Hay 2: "Everything after -- is the command."
+Success: *goat=# The goat is in.*
+
+**C23 · A Door on Your Laptop** (Build, Pieces)
+Scene: Reach Postgres in pod goat-db-0 on port 5433 of your laptop.
+Task: Build the command.
+Answer: `kubectl port-forward` `pod/goat-db-0` `5433:5432`
+Decoys: `5432:5433`, `kubectl expose`, `svc/5432`
+Wrong: The goat opens 5432 on the laptop and knocks on 5433 in the pod. A confused mole answers.
+Reason: port-forward takes local port then remote port, and keeps the tunnel open while it runs.
+Hay 1: "Your port first, then the pod port." Hay 2: "Forwarding, not exposing."
+Success: *psql -p 5433. The cluster is on the laptop. Sort of.*
+
+**C24 · What Just Happened** (Build, Pieces)
+Scene: Something keeps happening in namespace db. Show recent events in order.
+Task: Build the command.
+Answer: `kubectl get events` `-n db` `--sort-by=.lastTimestamp`; or `kubectl get events` `--sort-by=.lastTimestamp` `-n db`
+Decoys: `--sort-by=.metadata.name`, `kubectl top`, `-n default`
+Wrong: The events arrive in alphabetical order. The story makes no sense.
+Reason: Events come in no useful order, and --sort-by puts them on a timeline. kubectl events does this by default.
+Hay 1: "Events are not sorted by time unless you ask." Hay 2: "Sort by the last time they happened."
+Success: *Pulled, Created, Started, Killing, Pulled. A short, sad story.*
+
+**C25 · Four Kinds of Storage** (Build, Pieces: match pairs)
+Scene: Four kinds of cloud storage.
+Task: Match them.
+Answer: block storage → a disk attached to one server; object storage → files by name over HTTP, good for backups; file storage → a shared filesystem many servers mount; instance store → a fast local disk, wiped when stopped
+Wrong: The goat runs the database on a bucket. Every write is a new file.
+Reason: Databases want block storage, backups like object storage.
+Hay 1: "One is good for backups, not for running databases." Hay 2: "One forgets."
+Success: *Cumulus: "Four kinds, four prices. I love all of them."*
+
+**C26 · Who Is Who in the Cluster** (Build, Pieces: match pairs)
+Scene: Four Kubernetes objects.
+Task: Match them.
+Answer: StatefulSet → pods with stable names and their own disks; Deployment → pods that can replace each other; Service → a stable name and address for pods; PersistentVolumeClaim → a request for a disk
+Wrong: The database runs in a Deployment. Two pods share a disk and argue.
+Reason: Each object does one job, and databases usually need a StatefulSet.
+Hay 1: "Databases care about names." Hay 2: "A claim asks, a volume answers."
+Success: *Everyone knows their role. Even the Service, which only points.*
+
+**C27 · Four Bad Moods** (Build, Pieces: match pairs)
+Scene: Four pod states.
+Task: Match them.
+Answer: Pending → waiting for a node or a disk; CrashLoopBackOff → keeps crashing, waits longer each time; OOMKilled → went over its memory limit; ImagePullBackOff → cannot fetch its image
+Wrong: The goat gives a pod more memory because it cannot find its image.
+Reason: Each state points at a different place to look.
+Hay 1: "BackOff means waiting before trying again." Hay 2: "OOM is short for out of memory."
+Success: *Cumulus: "Four moods. I bill for all of them."*
+
+**C28 · Stuck in Zone A** (Detective, Choice)
+Scene: A node in zone a died. The database pod is Pending, with "volume node affinity conflict". All healthy nodes are in zone b.
+Task: Why?
+Answer: Its disk lives in zone a, and a pod can only run where its disk can be attached
+✗ Zone b has no memory: Zone b has plenty. It does not have the disk.
+✗ The pod is shy: It is not shy. It is tied to its disk.
+Reason: Most cloud disks belong to one zone, so their pods must run there too.
+Hay 1: "A zonal disk does not travel between zones." Hay 2: "Where is the volume?"
+Success: *A node in zone a returns. The pod runs home.*
+
+**C29 · The Neighbours Are Busy** (Detective, Choice)
+Scene: The database VM is slow. top shows only 50% user CPU, but 30% st.
+Task: What is st telling you?
+Answer: Steal time: the hypervisor gives this VM's CPU to others. Resize or move it
+✗ The database is stealing memory: st is about CPU, and it is not the database doing it.
+✗ The disk is slow: Disk waiting shows as wa, not st.
+Reason: Steal time is time the VM wanted the CPU but the hypervisor ran something else.
+Hay 1: "It is time you were promised and did not get." Hay 2: "The neighbours are using it."
+Success: *A bigger instance. No neighbours. Cumulus: "Privacy costs extra."*
+
+**C30 · Average Is a Liar** (Detective, Choice)
+Scene: A container has a CPU limit of 1. Average use is 40%, but queries get sudden pauses of tens of milliseconds.
+Task: What do you suspect?
+Answer: CPU throttling: short bursts use up the limit in each period and must wait
+✗ The network: The pauses happen inside the container. The network is asleep.
+✗ Too little memory: Memory trouble usually ends in a kill, not in neat little pauses.
+Reason: The CPU limit is enforced per short period, so bursts are throttled even when the average is low.
+Hay 1: "The limit is counted in short periods." Hay 2: "An average hides the peaks."
+Success: *The limit is raised. The pauses go on holiday.*
+
+**C31 · Every Sunday at Three** (Detective, Choice)
+Scene: The managed database restarts every Sunday at 03:00 for a minute.
+Task: What do you check first?
+Answer: Its maintenance window and automatic minor upgrades
+✗ The weather on Sundays: Sunny. The restarts continue.
+✗ A bug in the app: The app is asleep at three. The database is not.
+Reason: Managed services restart to patch, at the time you allow them.
+Hay 1: "It happens on a schedule." Hay 2: "Who planned it?"
+Success: *The window moves to Tuesday at 05:00. Nobody notices. That is the point.*
+
+**C32 · My Old Name** (Detective, Choice)
+Scene: A user changes their name and the next page still shows the old one. Reads go to an asynchronous replica.
+Task: Why?
+Answer: The replica had not caught up yet. Read your own writes from the primary
+✗ The browser cache: The page is fresh. The data is not.
+✗ The write failed: It worked. The replica just has not heard about it.
+Reason: An asynchronous replica can be behind, so reads right after a write may be stale.
+Hay 1: "Asynchronous means a little later." Hay 2: "Where did the write go, where did the read go?"
+Success: *The profile page asks the primary now. The user feels seen.*
+
+**C33 · The Address That Would Not Change** (Detective, Choice)
+Scene: After a managed failover, DNS points at the new primary. One app keeps connecting to the old IP until it is restarted.
+Task: Why?
+Answer: The app caches DNS answers for longer than the TTL, so check its DNS cache settings
+✗ DNS is wrong: dig gives the new address, everywhere.
+✗ The old primary is calling the app: Servers do not call apps. Not even old ones.
+Reason: Some runtimes and connection pools cache DNS for a long time, and many managed failovers only move a DNS name.
+Hay 1: "Only one app has the problem." Hay 2: "Something inside it remembers."
+Success: *The cache now lives for 30 seconds. The app moves with the database.*
+
+**C34 · Killed While Healing** (Detective, Choice)
+Scene: After a crash, the database pod needs ten minutes of recovery. Every 30 seconds it is restarted, and recovery begins again.
+Task: What do you suspect?
+Answer: The liveness probe fails during recovery. Give it a startup probe or more time
+✗ The disk is broken: The disk is fine. It is just never given time.
+✗ Recovery is impossible: It is possible. It needs ten quiet minutes.
+Reason: A liveness probe that fails restarts the container, even when it is busy recovering.
+Hay 1: "Something checks it too early." Hay 2: "Kubernetes kills what it thinks is dead."
+Success: *A startup probe. Ten minutes later, a database.*
+
+**C35 · The Bill That Grows Alone** (Detective, Choice)
+Scene: The database size has been flat for a year, but the storage bill grows every month.
+Task: Where do you look first?
+Answer: At snapshots and backups that never expire
+✗ At the size of the database again: It is still flat. It was flat last time too.
+✗ At the price list: Cumulus changes prices rarely. This is something you keep.
+Reason: Snapshots and backups cost storage until they are removed.
+Hay 1: "Something is being kept forever." Hay 2: "What was never told to leave?"
+Success: *Two thousand snapshots. A retention policy. Cumulus sighs.*
+
+**C36 · Maintenance, Politely** (Order, Order)
+Scene: A Kubernetes node that runs a database pod needs a kernel patch.
+Task: Arrange the steps.
+Answer: cordon the node → drain it so the pods move elsewhere → check the database pods are healthy elsewhere → patch and reboot the node → uncordon the node
+Wrong: The node reboots first. The pods learn about it from the floor.
+Reason: Cordon stops new pods, drain moves the old ones, and uncordon lets them back.
+Hay 1: "Stop new pods arriving first." Hay 2: "Let them leave before the reboot."
+Success: *Cumulus: "No downtime. I was hoping for overtime."*
+
+**C37 · A Big Version Jump** (Order, Order)
+Scene: The managed database needs a major version upgrade.
+Task: Arrange the steps.
+Answer: take a snapshot as your way back → restore it to a test instance and upgrade that → test the app against it → upgrade production in a quiet hour → check the app and the logs
+Wrong: Production is upgraded first. The app learns the new version by surprise.
+Reason: A rehearsal on a copy shows problems before production sees them.
+Hay 1: "Try it on a copy first." Hay 2: "Keep a way back."
+Success: *The upgrade takes twelve minutes. It took eleven on the copy.*
+
+**C38 · Who Does What, Managed** (Build, Pieces: match pairs)
+Scene: The database is a managed service.
+Task: Match each job with who does it.
+Answer: patching the operating system → the provider, in the maintenance window; physical security of the servers → the provider, behind locked doors; database users and their rights → you, with the least rights that work; indexes and slow queries → you, with EXPLAIN
+Wrong: The goat waits for the provider to add an index. It is still waiting.
+Reason: In a managed service the provider runs the platform, and you run what you put in it.
+Hay 1: "The provider runs the building." Hay 2: "What happens inside the database is yours."
+Success: *Cumulus: "I do the roof. You do the furniture."*
+
+**C39 · Never All at Once** (Build, Pieces)
+Scene: Three database pods have the label app=goat-db. Node drains must never take more than one of them at a time.
+Task: Build the command.
+Answer: `kubectl create pdb goat-db` `--selector=app=goat-db` `--max-unavailable=1`; or `kubectl create pdb goat-db` `--max-unavailable=1` `--selector=app=goat-db`
+Decoys: `--max-unavailable=3`, `--selector=goat-db`, `--min-available=0`
+Wrong: All three pods leave for maintenance together. The database leaves with them.
+Reason: A PodDisruptionBudget limits how many pods voluntary disruptions may take at once.
+Hay 1: "A disruption budget." Hay 2: "Select by label, allow one to be away."
+Success: *A drain waits politely for the first pod to come back.*
+
+**C40 · No Room Left** (Panic, Choice)
+Scene: Managed Postgres storage is 100% full and the database is refusing writes. Storage autoscaling is off.
+Task: Pick the first move.
+Answer: Increase the allocated storage now, then find out what filled it
+✗ Delete files from the WAL directory: You cannot, and you should not. The database needs them.
+✗ Restart the instance: It restarts, still full, now also restarting.
+Reason: Growing the storage stops the outage, and the cause can be found calmly after.
+Hay 1: "Room first, questions second." Hay 2: "Managed storage can usually grow online."
+Success: *More room. Then the cause: a log table nobody read since 2021.*
+
+**C41 · Two Hundred Nodes a Minute** (Panic, Choice)
+Scene: A bug creates pods in a loop. The cluster autoscaler adds nodes every minute, and the bill climbs.
+Task: Pick the first move.
+Answer: Scale the runaway workload to zero and cap the autoscaler, then find the bug
+✗ Delete the pods one by one: They come back faster than you can delete them.
+✗ Wait for the month to end: Cumulus would love that. Your finance team would not.
+Reason: Removing pods one by one does nothing while the controller keeps making new ones.
+Hay 1: "Stop the source, not the symptoms." Hay 2: "Something keeps asking for more."
+Success: *The nodes go home. Cumulus buys a boat anyway.*
+
+**C42 · Deleted by Mistake** (Panic, Choice)
+Scene: The production database instance was deleted by mistake. Deletion protection was off, but a final snapshot was taken.
+Task: Pick the first move.
+Answer: Restore the final snapshot to a new instance, point the apps at it, then turn on deletion protection
+✗ Recreate an empty instance with the same name: The name is back. The data is not.
+✗ Open a ticket and wait: The ticket is acknowledged. The database is still gone.
+Reason: A final snapshot can be restored, and deletion protection stops the next accident.
+Hay 1: "Something was saved on the way out." Hay 2: "Restore, then make sure it cannot happen again."
+Success: *The database is back, minus a few minutes. Deletion protection: on.*
+
 ## 7. Summit [call, except the sunset: user]
 
 1. Pixel steps onto the summit. The sky is gold. The Pager buzzes one last time:
